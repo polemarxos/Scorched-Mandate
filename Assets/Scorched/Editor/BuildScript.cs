@@ -101,7 +101,7 @@ namespace Scorched.EditorTools
             };
             var report = BuildPipeline.BuildPlayer(opts);
             Debug.Log($"[Scorched] build {report.summary.result} {report.summary.totalSize} bytes, {report.summary.totalErrors} errors -> {path}");
-            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+            if (report.summary.result != BuildResult.Succeeded || report.summary.totalErrors > 0) EditorApplication.Exit(1);
 
         }
 

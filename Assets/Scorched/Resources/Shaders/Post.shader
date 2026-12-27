@@ -15,7 +15,7 @@ Shader "Scorched/Post"
     float3 aces(float3 v) { v = mul(float3x3(.59719, .35458, .04823, .07600, .90834, .01566, .02840, .13383, .83777), v); float3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; return saturate(mul(float3x3(1.60475, -.53108, -.07367, -.10208, 1.10813, -.00605, -.00327, -.07276, 1.07602), a / b)); }
     float4 fin(v2f i) : SV_Target
     {
-        float3 c = tex2D(_MainTex, i.uv).rgb + tex2D(_BloomTex, i.uv).rgb * _Amount; c = aces(c * 1.05 / .6); float g = dot(c, float3(.3, .59, .11)); c = lerp(g, c, 1.06); float2 q = i.uv - .5; c *= 1 - .22 * smoothstep(.3, .8, length(q)); c = lerp(c, float3(1, .93, .8), saturate(_White)); return float4(c, 1);
+        float3 c = tex2D(_MainTex, i.uv).rgb + tex2D(_BloomTex, i.uv).rgb * _Amount; c = aces(c * 1.28); float g = dot(c, float3(.3, .59, .11)); c = lerp(g, c, 1.06); float2 q = i.uv - .5; c *= 1 - .22 * smoothstep(.3, .8, length(q)); c = lerp(c, float3(1, .93, .8), saturate(_White)); return float4(c, 1);
     }
     ENDCG
     SubShader

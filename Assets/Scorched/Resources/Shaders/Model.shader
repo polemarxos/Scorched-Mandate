@@ -18,7 +18,7 @@ Shader "Scorched/Model"
         void vert(inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; o.col = v.color; o.mx = v.texcoord; o.wn = UnityObjectToWorldNormal(v.normal); }
         void surf(Input i, inout SurfaceOutputStandard o)
         {
-            float4 ia = UNITY_ACCESS_INSTANCED_PROP(_IA, _IA); float3 w = i.worldPos; clip(ia.z < 90 ? ia.z - w.y : 1);
+            float4 ia = UNITY_ACCESS_INSTANCED_PROP(P, _IA); float3 w = i.worldPos; clip(ia.z < 90 ? ia.z - w.y : 1);
             float3 an = abs(i.on); an /= an.x + an.y + an.z + 1e-4; float3 L = i.op; float3 q = tex2D(_Nz, L.zy * .55).rgb * an.x + tex2D(_Nz, L.xz * .55).rgb * an.y + tex2D(_Nz, L.xy * .55).rgb * an.z; float3 q2 = tex2D(_Nz, L.xz * .13 + L.y * .09).rgb;
             float nt = floor(ia.w * .5 + .01), fire = ia.w - nt * 2, role = i.mx.w, em = i.mx.z; float3 c = GammaToLinearSpace(i.col.rgb);
             if (nt > .5 && role > .2 && role < .8) { int ix = (int)(nt - .5) * 3 + (role < .375 ? 0 : role < .625 ? 1 : 2); c = _Pal[ix].rgb; }
