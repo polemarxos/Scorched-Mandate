@@ -22,7 +22,7 @@ Shader "Scorched/Model"
             UNITY_DEFINE_INSTANCED_PROP(float4, _IA)
         UNITY_INSTANCING_BUFFER_END(P)
         struct ad { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float4 color : COLOR; float4 texcoord : TEXCOORD0; float4 texcoord1 : TEXCOORD1; float4 texcoord2 : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
-        struct Input { float3 worldPos; float3 op; float3 on; float4 col; float4 mx; float2 ty; float3 worldNormal; INTERNAL_DATA };
+        struct Input { float3 worldPos; float3 op; float3 on; float4 col; float4 mx; float2 ty; float3 worldNormal; float side : VFACE; INTERNAL_DATA };
         void vert(inout ad v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; o.col = v.color; o.mx = v.texcoord; o.ty = v.texcoord1.xy * float2(255, 1);
@@ -32,7 +32,7 @@ Shader "Scorched/Model"
         void surf(Input i, inout SurfaceOutputStandard o)
         {
             float4 ia = UNITY_ACCESS_INSTANCED_PROP(P, _IA); float3 w = i.worldPos; clip(ia.z < 90 ? ia.z - w.y : 1);
-            float3 L = i.op, on = normalize(i.on), wn0 = UnityObjectToWorldNormal(on); int ty = (int)(i.ty.x + .5); float edge = i.ty.y; bool rock = ty == 12, leaf = ty == 11;
+            float3 L = i.op, on = normalize(i.on) * (i.side < 0 && i.ty.x < 10.5 ? -1 : 1), wn0 = UnityObjectToWorldNormal(on); int ty = (int)(i.ty.x + .5); float edge = i.ty.y; bool rock = ty == 12, leaf = ty == 11;
             float3 an = abs(on), an1 = an / (an.x + an.y + an.z); float3 q = tex2D(_Nz, L.zy * .55).rgb * an1.x + tex2D(_Nz, L.xz * .55).rgb * an1.y + tex2D(_Nz, L.xy * .55).rgb * an1.z; float3 dLx = ddx(L), dLy = ddy(L), dWx = ddx(w), dWy = ddy(w); float stk = tex2D(_Nz, float2(L.x + L.z, L.y * .12) * .9).g; float3 q2 = tex2D(_Nz, L.xz * .13 + L.y * .09).rgb;
             float nt = floor(ia.w * .5 + .01), fire = ia.w - nt * 2, role = i.mx.w, em = i.mx.z; float3 c = GammaToLinearSpace(i.col.rgb); float rough = i.mx.x, metal = i.mx.y, ao = lerp(1, i.col.a, .95), burn = saturate(ia.y); float4 pal = 0; int part = role < .2 ? 0 : role < .375 ? 1 : role < .625 ? 2 : role < .8 ? 3 : 0;
             if (nt > .5 && part > 0) { pal = _Pal[(int)(nt - .5) * 3 + part - 1]; c = pal.rgb; }
@@ -68,7 +68,7 @@ Shader "Scorched/Model"
             float glow = em * 2.1 * (1 - burn); o.Emission += GammaToLinearSpace(i.col.rgb) * glow + float3(1, .5, .25) * ia.x * .12 + float3(1, .25, .04) * burn * smoothstep(.62, .75, q.b) * (.5 + .5 * sin(_MapN.w * 7 + L.x * 3)) * fire * 2.6; if (ia.z < 90) o.Emission += float3(1, .6, .15) * smoothstep(.22, 0, ia.z - w.y) * 2;
             // surface normal: bent in the space of the model, then into the frame that the light uses
             float3 wn = rock ? normalize(wn0 + tn * .9) : leaf ? wn0 : normalize(UnityObjectToWorldNormal(normalize(on + tn * .75 * (1 - sn))));
-            float3 wT = WorldNormalVector(i, float3(1, 0, 0)), wB = WorldNormalVector(i, float3(0, 1, 0)), wN = WorldNormalVector(i, float3(0, 0, 1)); o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), max(.05, dot(wn, wN))));
+            float3 wT = WorldNormalVector(i, float3(1, 0, 0)), wB = WorldNormalVector(i, float3(0, 1, 0)), wN = WorldNormalVector(i, float3(0, 0, 1)); o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), dot(wn, wN)));
             o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao;
         }
         void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb *= FowAt(p) * Clouds(p); }

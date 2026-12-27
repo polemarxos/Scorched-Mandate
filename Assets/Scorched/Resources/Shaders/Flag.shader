@@ -16,7 +16,7 @@ Shader "Scorched/Flag"
             UNITY_INITIALIZE_OUTPUT(Input, o); float t = _MapN.w + _Ph; float2 u = v.texcoord.xy; float h = H(u, t), e = .02, hx = (H(u + float2(e, 0), t) - h) / e, hy = (H(u + float2(0, e), t) - h) / e;
             v.vertex.z += h; v.vertex.y -= u.x * u.x * .22 + .06 * sin(t * 2.3 + u.x * 4) * u.x; v.vertex.x *= .97; v.normal = normalize(float3(-hx * .33, -hy * .5, 1)); o.fold = hx;
         }
-        void surf(Input i, inout SurfaceOutputStandard o) { float3 c = tex2D(_MainTex, i.uv_MainTex).rgb; o.Albedo = c * (.86 - .10 * clamp(i.fold, -1.5, 1.5)); o.Smoothness = .18; o.Emission = c * .06; }
+        void surf(Input i, inout SurfaceOutputStandard o) { float3 c = tex2D(_MainTex, i.uv_MainTex).rgb; o.Albedo = c * (.86 - .10 * clamp(i.fold, -1.5, 1.5)); o.Smoothness = .18; o.Emission = c * (.30 - .10 * clamp(i.fold, -1.5, 1.5)); }
         void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb *= FowAt(p) * Clouds(p); }
         ENDCG
     }
