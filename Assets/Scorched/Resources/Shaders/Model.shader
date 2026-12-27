@@ -61,7 +61,7 @@ Shader "Scorched/Model"
                 float wear = saturate(edge * smoothstep(.36, .6, q.r) + smoothstep(.66, .74, q.b) * .35) * (ty == 0 || ty == 9 || ty == 1 ? 1 : 0) * (1 - em); c = lerp(c, max(c * 2.1, .16), wear * .6); rough = lerp(rough, .42, wear * .5); metal = lerp(metal, .7, wear * .35);
                 if (edge > .5 && (ty == 3 || ty == 6 || ty == 7 || ty == 5)) c *= 1.18;
                 // dust and mud from below, dirt running down the walls
-                float3 mud = _Theme > 1.5 ? float3(.3, .32, .35) : _Theme > .5 ? float3(.13, .10, .06) : float3(.40, .30, .18); float dirt = (1 - smoothstep(0, 1.5, w.y + (q.g - .5) * 1.1)) * .66 + smoothstep(.42, .75, q2.g + q.b * .2) * wn0.y * (wn0.y > 0) * .42; c = lerp(c, mud, dirt * (1 - em)); rough = lerp(rough, .95, dirt); c *= lerp(1, .72, smoothstep(.46, .62, stk) * (1 - an.y) * (ty == 9 || ty == 3 || ty == 6 ? 1 : .4));
+                float3 mud = _Theme > 1.5 ? float3(.3, .32, .35) : _Theme > .5 ? float3(.13, .10, .06) : float3(.40, .30, .18); float dirt = (1 - smoothstep(0, 1.5, w.y + (q.g - .5) * 1.1)) * .66 + smoothstep(.42, .75, q2.g + q.b * .2) * wn0.y * (wn0.y > 0) * .3; c = lerp(c, mud, dirt * (1 - em)); rough = lerp(rough, .95, dirt); c *= lerp(1, .72, smoothstep(.46, .62, stk) * (1 - an.y) * (ty == 9 || ty == 3 || ty == 6 ? 1 : .4));
             }
             else if (ty == 8) { c = float3(.02, .035, .045); rough = .06; metal = .2; }
             c *= lerp(1, ao, rock || leaf ? .55 : .6); c = lerp(c, float3(.014, .012, .011) * (.6 + q.r), burn * (.7 + .3 * q.r));
