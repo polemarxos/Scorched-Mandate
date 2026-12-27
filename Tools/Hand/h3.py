@@ -1,0 +1,5 @@
+focus(); click(175,508); time.sleep(22); focus()
+key('n'); shot('1ranks'); click(600,135); shot('2pick'); key('n')
+key('q'); mv(330,330); time.sleep(2*P); shot('3ghost'); click(330,330); time.sleep(12); shot('4built')
+click(910,122); time.sleep(P); shot('5side')
+key('Escape'); time.sleep(P); shot('6esc'); key('Escape'); time.sleep(P); shot('7'); key('Escape'); time.sleep(P); shot('8')
