@@ -1,43 +1,77 @@
 Shader "Scorched/Model"
 {
-    Properties { _Nz ("noise", 2D) = "gray" {} _RockC ("", 2D) = "gray" {} _RockN ("", 2D) = "bump" {} _IA ("hit burn clip side", Vector) = (0,0,99,0) }
+    // every model has colours and a kind of material per corner; the photographed surface is laid on from the sides, in the space of the model
+    Properties { _Nz ("noise", 2D) = "gray" {} _MatC ("", 2DArray) = "" {} _MatN ("", 2DArray) = "" {} _IA ("hit burn clip side", Vector) = (0,0,99,0) }
     SubShader
     {
-        Tags { "RenderType"="Opaque" } LOD 200
+        Tags { "RenderType"="Opaque" } LOD 200 Cull Off
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows addshadow vertex:vert finalcolor:fin
         #pragma multi_compile_instancing
         #pragma instancing_options assumeuniformscaling
         #pragma target 4.0
         #include "Fow.cginc"
-        sampler2D _Nz, _RockC, _RockN; float4 _Pal[30];
+        sampler2D _Nz; float4 _Pal[30];
+        #if defined(SHADER_TARGET_SURFACE_ANALYSIS)
+        #define SMP(t, uv, dx, dy) float4((uv).xyz, 1)
+        #else
+        Texture2DArray _MatC; SamplerState sampler_MatC; Texture2DArray _MatN; SamplerState sampler_MatN;
+        #define SMP(t, uv, dx, dy) t.SampleGrad(sampler##t, uv, dx, dy)
+        #endif
         UNITY_INSTANCING_BUFFER_START(P)
             UNITY_DEFINE_INSTANCED_PROP(float4, _IA)
         UNITY_INSTANCING_BUFFER_END(P)
-        struct Input { float3 worldPos; float3 op; float3 on; float4 col; float4 mx; float3 wn; };
-        void vert(inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; o.col = v.color; o.mx = v.texcoord; o.wn = UnityObjectToWorldNormal(v.normal); }
+        struct ad { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float4 color : COLOR; float4 texcoord : TEXCOORD0; float4 texcoord1 : TEXCOORD1; float4 texcoord2 : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct Input { float3 worldPos; float3 op; float3 on; float4 col; float4 mx; float2 ty; float3 worldNormal; INTERNAL_DATA };
+        void vert(inout ad v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; o.col = v.color; o.mx = v.texcoord; o.ty = v.texcoord1.xy * float2(255, 1);
+            v.tangent = float4(normalize(cross(v.normal, abs(v.normal.y) < .9 ? float3(0, 1, 0) : float3(1, 0, 0))), -1);
+            if (o.ty.x > 10.5 && o.ty.x < 11.5) { float3 w = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz; float g = .5 + .5 * sin(_MapN.w * .7 + w.x * .05 + w.z * .04); v.vertex.xyz += float3(sin(_MapN.w * 1.9 + w.x * .8 + w.y), sin(_MapN.w * 3.1 + w.z * 2.3) * .3, cos(_MapN.w * 1.6 + w.z * .7 + w.y)) * .014 * (.4 + g) * min(v.vertex.y, 5); }
+        }
         void surf(Input i, inout SurfaceOutputStandard o)
         {
             float4 ia = UNITY_ACCESS_INSTANCED_PROP(P, _IA); float3 w = i.worldPos; clip(ia.z < 90 ? ia.z - w.y : 1);
-            float3 an = abs(i.on); an /= an.x + an.y + an.z + 1e-4; float3 L = i.op; float3 q = tex2D(_Nz, L.zy * .55).rgb * an.x + tex2D(_Nz, L.xz * .55).rgb * an.y + tex2D(_Nz, L.xy * .55).rgb * an.z; float3 q2 = tex2D(_Nz, L.xz * .13 + L.y * .09).rgb;
-            float nt = floor(ia.w * .5 + .01), fire = ia.w - nt * 2, role = i.mx.w, em = i.mx.z; float3 c = GammaToLinearSpace(i.col.rgb);
-            if (nt > .5 && role > .2 && role < .8) { int ix = (int)(nt - .5) * 3 + (role < .375 ? 0 : role < .625 ? 1 : 2); c = _Pal[ix].rgb; }
-            float rock = step(.9, role); float rough = i.mx.x, metal = i.mx.y;
-            if (rock > .5)
-            {   // cliffs: a photographed rock from three sides
-                float3 b = pow(abs(normalize(i.wn)), 4); b /= b.x + b.y + b.z; float3 p = w * .16; float3 t = tex2D(_RockC, p.zy).rgb * b.x + tex2D(_RockC, p.xz).rgb * b.y + tex2D(_RockC, p.xy).rgb * b.z; float3 t2 = tex2D(_RockC, p.zy * .31 + .3).rgb * b.x + tex2D(_RockC, p.xz * .31 + .3).rgb * b.y + tex2D(_RockC, p.xy * .31 + .3).rgb * b.z;
-                float g = dot(t2, .333); c = lerp(t * 1.5, t2 * 1.6, .35) * lerp(float3(1.12, 1, .84), float3(.62, .66, .72), saturate(_MapN.z * .8)) * (.75 + g); rough = .94; metal = 0;
-            }
-            else
+            float3 L = i.op, on = normalize(i.on), wn0 = UnityObjectToWorldNormal(on); int ty = (int)(i.ty.x + .5); float edge = i.ty.y; bool rock = ty == 12, leaf = ty == 11;
+            float3 an = abs(on), an1 = an / (an.x + an.y + an.z); float3 q = tex2D(_Nz, L.zy * .55).rgb * an1.x + tex2D(_Nz, L.xz * .55).rgb * an1.y + tex2D(_Nz, L.xy * .55).rgb * an1.z; float3 dLx = ddx(L), dLy = ddy(L), dWx = ddx(w), dWy = ddy(w); float stk = tex2D(_Nz, float2(L.x + L.z, L.y * .12) * .9).g; float3 q2 = tex2D(_Nz, L.xz * .13 + L.y * .09).rgb;
+            float nt = floor(ia.w * .5 + .01), fire = ia.w - nt * 2, role = i.mx.w, em = i.mx.z; float3 c = GammaToLinearSpace(i.col.rgb); float rough = i.mx.x, metal = i.mx.y, ao = lerp(1, i.col.a, .95), burn = saturate(ia.y); float4 pal = 0; int part = role < .2 ? 0 : role < .375 ? 1 : role < .625 ? 2 : role < .8 ? 3 : 0;
+            if (nt > .5 && part > 0) { pal = _Pal[(int)(nt - .5) * 3 + part - 1]; c = pal.rgb; }
+            // camouflage in the two colours of the army and a darker one
+            if (ty == 0 && part == 1 && nt > .5)
             {
-                float gr = smoothstep(.42, .72, q.r * .6 + q2.g * .5); c *= lerp(1.18, .66, gr * (1 - em)); c = lerp(c, float3(.24, .188, .128) * (1 - .4 * _MapN.z), (1 - smoothstep(0, .9, w.y)) * .38 * (1 - em)); float sc = smoothstep(.62, .7, q.b) * (1 - metal) * (1 - em); c = lerp(c, c * 1.6 + .03, sc * .5);
+                float st = pal.a; float3 B = _Pal[(int)(nt - .5) * 3 + 1].rgb; float2 u = L.xz * .21 + L.y * float2(.13, .17); if (st > 1.5 && st < 2.5) u = floor(u * 34) / 34; if (st > 2.5) u = u * float2(1.9, .5) + L.y * .1;
+                float a = tex2Dlod(_Nz, float4(u, 0, 0)).r, b = tex2Dlod(_Nz, float4(u * 1.3 + .37, 0, 0)).g; float k = st > 1.5 && st < 2.5 ? .004 : .012; float m = st > .5 ? 1 : .25; c = lerp(c, B, smoothstep(.53 - k, .53 + k, a) * m); c = lerp(c, B * .42, smoothstep(.565 - k, .565 + k, b) * m); c = lerp(c, pal.rgb * 1.35 + .02, smoothstep(.40 + k, .40 - k, a) * m * .6);
             }
-            float ao = lerp(1, i.col.a, .92); c *= lerp(1, ao, .55); float burn = saturate(ia.y); c = lerp(c, float3(.018, .015, .013), burn * (.72 + .28 * q.r));
-            float sn = _MapN.z * smoothstep(.45, .8, i.wn.y + (q.g - .5) * .5) * (nt < .5 ? 1 : 0) * (1 - burn); c = lerp(c, .82, sn); rough = lerp(rough, .85, sn);
-            float glow = em * 1.9 * (1 - burn); o.Emission = GammaToLinearSpace(i.col.rgb) * glow + float3(1, .5, .25) * ia.x * .12 + float3(1, .25, .04) * burn * smoothstep(.62, .75, q.b) * (.5 + .5 * sin(_MapN.w * 7 + L.x * 3)) * fire * 2.2; if (ia.z < 90) o.Emission += float3(1, .6, .15) * smoothstep(.22, 0, ia.z - w.y) * 2;
-            o.Albedo = c; o.Smoothness = 1 - clamp(rough + (q.g - .5) * .35 + burn * .4, .12, 1); o.Metallic = metal * .7 * (1 - burn); o.Occlusion = ao;
+            float3 tn = 0; float3 onn = on;
+            if (rock)
+            {
+                float3 b = pow(abs(wn0), 5); b /= b.x + b.y + b.z; float3 p = w * .13, dx = dWx * .13, dy = dWy * .13;
+                float3 t = SMP(_MatC, float3(p.zy, 8), dx.zy, dy.zy).rgb * b.x + SMP(_MatC, float3(p.xz, 8), dx.xz, dy.xz).rgb * b.y + SMP(_MatC, float3(p.xy, 8), dx.xy, dy.xy).rgb * b.z;
+                float2 nx = SMP(_MatN, float3(p.zy, 8), dx.zy, dy.zy).rg * 2 - 1, ny = SMP(_MatN, float3(p.xz, 8), dx.xz, dy.xz).rg * 2 - 1, nz = SMP(_MatN, float3(p.xy, 8), dx.xy, dy.xy).rg * 2 - 1; tn = float3(0, nx.y, nx.x) * b.x + float3(ny.x, 0, ny.y) * b.y + float3(nz.x, nz.y, 0) * b.z;
+                float3 tint = _Theme > 1.5 ? float3(.62, .68, .76) : _Theme > .5 ? float3(.78, .76, .68) : float3(1.18, .93, .66); c = c * 1.25 * tint * lerp(1, t * 2.5, .85); rough = .93; metal = 0;
+                float moss = _Theme > .5 && _Theme < 1.5 ? smoothstep(.6, .9, wn0.y + (q2.r - .5) * .9) : 0; c = lerp(c, float3(.13, .16, .045) * (.6 + t.g), moss * .8); float sand = _Theme < .5 ? smoothstep(.75, .95, wn0.y + (q2.g - .5)) * .45 : 0; c = lerp(c, float3(.47, .36, .22), sand);
+            }
+            else if (leaf) { rough = .75; metal = 0; c *= 1.15; o.Emission = c * float3(1.1, 1.2, .5) * .10 * ao; }
+            else if (ty != 10 && ty != 8)
+            {
+                float id = ty == 9 ? 0 : ty; float s = ty == 0 ? .5 : ty == 9 ? .3 : ty == 1 ? .4 : ty == 2 ? 1.4 : ty == 3 ? .3 : ty == 4 ? .55 : ty == 5 ? 1.1 : ty == 6 ? .32 : .6;
+                float3 p = L * s, dx = dLx * s, dy = dLy * s; float2 u, ux, uy; float3 T, B; if (an.y >= an.x && an.y >= an.z) { u = p.xz; ux = dx.xz; uy = dy.xz; T = float3(1, 0, 0); B = float3(0, 0, 1); } else if (an.x >= an.z) { u = p.zy; ux = dx.zy; uy = dy.zy; T = float3(0, 0, 1); B = float3(0, 1, 0); } else { u = p.xy; ux = dx.xy; uy = dy.xy; T = float3(1, 0, 0); B = float3(0, 1, 0); }
+                u += float2(.13, .27); float3 t = SMP(_MatC, float3(u, id), ux, uy).rgb * 2.5; float3 n = SMP(_MatN, float3(u, id), ux, uy).rgb; n.xy = n.xy * 2 - 1; tn = (T * n.x + B * n.y) * (ty == 9 ? .8 : 1); c *= lerp(1, t, ty == 5 ? .7 : 1); rough = saturate(lerp(rough, n.z, .55));
+                float wear = saturate(edge * smoothstep(.36, .6, q.r) + smoothstep(.66, .74, q.b) * .35) * (ty == 0 || ty == 9 || ty == 1 ? 1 : 0) * (1 - em); c = lerp(c, max(c * 2.1, .16), wear * .6); rough = lerp(rough, .42, wear * .5); metal = lerp(metal, .7, wear * .35);
+                if (edge > .5 && (ty == 3 || ty == 6 || ty == 7 || ty == 5)) c *= 1.18;
+                // dust and mud from below, dirt running down the walls
+                float3 mud = _Theme > 1.5 ? float3(.3, .32, .35) : _Theme > .5 ? float3(.13, .10, .06) : float3(.40, .30, .18); float dirt = (1 - smoothstep(0, 1.1, w.y + (q.g - .5) * .9)) * .62 + smoothstep(.5, .75, q2.g + q.b * .2) * an.y * .22; c = lerp(c, mud, dirt * (1 - em)); rough = lerp(rough, .95, dirt); c *= lerp(1, .72, smoothstep(.46, .62, stk) * (1 - an.y) * (ty == 9 || ty == 3 || ty == 6 ? 1 : .4));
+            }
+            else if (ty == 8) { c = float3(.02, .035, .045); rough = .06; metal = .2; }
+            c *= lerp(1, ao, rock || leaf ? .55 : .6); c = lerp(c, float3(.014, .012, .011) * (.6 + q.r), burn * (.7 + .3 * q.r));
+            float up = wn0.y + (q.g - .5) * .5, sn = _MapN.z * smoothstep(.45, .8, up) * (nt < .5 ? 1 : .55 * smoothstep(.42, .6, q2.r + q.b * .15)) * (1 - burn) * (1 - em) * (leaf ? .8 : 1); c = lerp(c, .8, sn); rough = lerp(rough, .82, sn); metal *= 1 - sn;
+            float glow = em * 2.1 * (1 - burn); o.Emission += GammaToLinearSpace(i.col.rgb) * glow + float3(1, .5, .25) * ia.x * .12 + float3(1, .25, .04) * burn * smoothstep(.62, .75, q.b) * (.5 + .5 * sin(_MapN.w * 7 + L.x * 3)) * fire * 2.6; if (ia.z < 90) o.Emission += float3(1, .6, .15) * smoothstep(.22, 0, ia.z - w.y) * 2;
+            // surface normal: bent in the space of the model, then into the frame that the light uses
+            float3 wn = rock ? normalize(wn0 + tn * .9) : leaf ? wn0 : normalize(UnityObjectToWorldNormal(normalize(on + tn * .75 * (1 - sn))));
+            float3 wT = WorldNormalVector(i, float3(1, 0, 0)), wB = WorldNormalVector(i, float3(0, 1, 0)), wN = WorldNormalVector(i, float3(0, 0, 1)); o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), max(.05, dot(wn, wN))));
+            o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao;
         }
-        void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { c.rgb *= FowAt(float2(i.worldPos.x, -i.worldPos.z)); }
+        void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb *= FowAt(p) * Clouds(p); }
         ENDCG
     }
 }

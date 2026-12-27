@@ -24,7 +24,7 @@ namespace Scorched
         }
         void Icons()
         {
-            Art.World(160, false, 0, 0); foreach (var q in Data.Nats) { Art.Pal(9, q.pal[0], q.pal[1], Art.Hex(q.pal[2])); Art.Icons["nat_" + q.id] = Art.Icon(q.star, 256, .62f); foreach (var u in Data.Units) if (Art.Models.ContainsKey(u.id)) Art.Icons[q.id + "_" + u.id] = Art.Icon(u.id, 128, u.ar == Ar.Inf ? .35f : .7f); foreach (var b in Data.Blds) if (Art.Models.ContainsKey(b.id)) Art.Icons[q.id + "_" + b.id] = Art.Icon(b.id == "isilo" ? q.sm : b.id, 128, .7f); } Art.Icons["pile"] = Art.Icon("pile", 128, .7f);
+            Art.World(160, false, 0, 0); foreach (var q in Data.Nats) { Art.Pal(9, q, Art.Hex(q.pal[2])); Art.Icons["nat_" + q.id] = Art.Icon(q.star, 256, .62f); foreach (var u in Data.Units) if (Art.Models.ContainsKey(u.id)) Art.Icons[q.id + "_" + u.id] = Art.Icon(u.id, 128, u.ar == Ar.Inf ? .35f : .7f); foreach (var b in Data.Blds) if (Art.Models.ContainsKey(b.id)) Art.Icons[q.id + "_" + b.id] = Art.Icon(b.id == "isilo" ? q.sm : b.id, 128, .7f); } Art.Icons["pile"] = Art.Icon("pile", 128, .7f);
             foreach (var t in Resources.LoadAll<Texture2D>("Icons")) Art.Icons["i_" + t.name] = t;
         }
         public void SavePrefs() { PlayerPrefs.SetString("map", mapId); PlayerPrefs.SetInt("money", money); for (int i = 0; i < 8; i++) { PlayerPrefs.SetInt("st" + i, slots[i].type); PlayerPrefs.SetInt("sn" + i, slots[i].nat); PlayerPrefs.SetInt("sm" + i, slots[i].team); } PlayerPrefs.Save(); }
@@ -34,7 +34,7 @@ namespace Scorched
         void Begin(MapDef m, Seat[] seats, uint seed, bool watch)
         {
             S = new Sim(m, seats, seed, money); ai.Clear(); me = watch ? -1 : 0; for (int i = 0; i < seats.Length; i++) if (!seats[i].human) { var l = AI.Level[Mathf.Clamp(seats[i].diff, 0, 2)]; ai.Add(new AI(S, i, watch ? 200 : l.first, l.grow, l.every)); }
-            var used = new List<Color>(); foreach (var p in S.P) { var c = Art.Hex(p.nat.pal[2]); bool Clash(Color a) => used.Any(u => Mathf.Abs(u.r - a.r) + Mathf.Abs(u.g - a.g) + Mathf.Abs(u.b - a.b) < .35f); int k = 0; while (Clash(c) && k < Extra.Length) c = Art.Hex(Extra[k++]); used.Add(c); Art.Pal(p.i, p.nat.pal[0], p.nat.pal[1], c); } TeamCol = used.ToArray();
+            var used = new List<Color>(); foreach (var p in S.P) { var c = Art.Hex(p.nat.pal[2]); bool Clash(Color a) => used.Any(u => Mathf.Abs(u.r - a.r) + Mathf.Abs(u.g - a.g) + Mathf.Abs(u.b - a.b) < .35f); int k = 0; while (Clash(c) && k < Extra.Length) c = Art.Hex(Extra[k++]); used.Add(c); Art.Pal(p.i, p.nat, c); } TeamCol = used.ToArray();
             V.me = me; V.LoadMap(S); sel.Clear(); act = null; groups.Clear(); says.Clear(); pops.Clear(); marks.Clear(); pings.Clear(); acc = 0; speed = 1; hasAl = false; endAt = -1; vehicles = 0; genOn = false; H.Reset(); if (!watch) { V.tx = S.P[0].sx + 4; V.tz = S.P[0].sz - 2; V.dist = 50; foreach (var u in S.units) if (u.pl == 0 && u.d.builder) sel.Add(u.id); }
         }
         public Color[] TeamCol = new Color[0];
