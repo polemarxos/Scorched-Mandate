@@ -101,7 +101,8 @@ namespace Scorched
             }
         }
         public static void Begin() { foreach (var m in Models.Values) foreach (var p in m.parts) p.n = 0; }
-        public static int Flush(bool shadows) { int c = 0; foreach (var m in Models.Values) foreach (var p in m.parts) if (p.n > 0) { p.mpb.SetVectorArray(IA, p.ia); Graphics.DrawMeshInstanced(p.mesh, 0, Mat, p.m, p.n, p.mpb, shadows && m.k != "peb" ? ShadowCastingMode.On : ShadowCastingMode.Off, true, 0); c++; } return c; }
+        public static bool Mute; // self-test: many steps in one frame, only the last one is drawn
+        public static int Flush(bool shadows) { int c = 0; if (Mute) return 0; foreach (var m in Models.Values) foreach (var p in m.parts) if (p.n > 0) { p.mpb.SetVectorArray(IA, p.ia); Graphics.DrawMeshInstanced(p.mesh, 0, Mat, p.m, p.n, p.mpb, shadows && m.k != "peb" ? ShadowCastingMode.On : ShadowCastingMode.Off, true, 0); c++; } return c; }
 
         /// <summary>A small picture of a model in the colours of palette slot 9.</summary>
         public static Texture Icon(string k, int sz, float yaw)
