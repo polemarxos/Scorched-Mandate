@@ -36,7 +36,7 @@ Shader "Scorched/Post"
         float2 t = _MainTex_TexelSize.xy; float3 c = tex2D(_MainTex, i.uv).rgb, b = (min(tex2D(_MainTex, i.uv + float2(t.x, 0)).rgb, 8) + min(tex2D(_MainTex, i.uv - float2(t.x, 0)).rgb, 8) + min(tex2D(_MainTex, i.uv + float2(0, t.y)).rgb, 8) + min(tex2D(_MainTex, i.uv - float2(0, t.y)).rgb, 8)) * .25;
         c = max(0, c + clamp(c - b, -.12, .12) * .32 * _Ao); float a = lerp(1, tex2D(_AoTex, i.uv).r, _Ao); float br = max(c.r, max(c.g, c.b)); a = lerp(a, 1, smoothstep(1, 2.5, br)); c *= lerp(float3(.93, .97, 1.05) * a, 1, a);
         c += tex2D(_BloomTex, i.uv).rgb * _Amount; float dz = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv)), lum = dot(c, float3(.3, .59, .11)); c = lerp(c, _Haze.rgb, saturate((dz - _Haze.w) * .0052) * .42 * saturate(lum * 5) * _Ao); // dust in the air, further away
-        c = agx(c * 1.55); float g = dot(c, float3(.3, .59, .11)); float2 q = i.uv - .5; c *= 1 - .24 * smoothstep(.35, .8, length(q)); c += (frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5) - .5) * .022 * (1 - g * .6); c = lerp(c, float3(1, .93, .8), saturate(_White)); return float4(c, 1);
+        c = agx(c * 1.42); float g = dot(c, float3(.3, .59, .11)); float2 q = i.uv - .5; c *= 1 - .24 * smoothstep(.35, .8, length(q)); c += (frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5) - .5) * .10 * g * (1 - g); c = lerp(c, float3(1, .93, .8), saturate(_White)); return float4(c, 1);
     }
     ENDCG
     SubShader
