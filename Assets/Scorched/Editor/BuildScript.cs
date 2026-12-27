@@ -1,0 +1,111 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace Scorched.EditorTools
+{
+    /// <summary>Called by GameCI (buildMethod). Sets player settings, makes materials and the boot scene, builds.</summary>
+    public static class BuildScript
+    {
+        const string ScenePath = "Assets/Scorched/Scenes/Main.unity";
+
+        static string Arg(string name, string fallback = null)
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1];
+            return fallback;
+        }
+
+        public static void Prepare(string version)
+        {
+            PlayerSettings.companyName = "polemarxos";
+            PlayerSettings.productName = "Scorched Mandate";
+            // the game's icon (window, taskbar, exe)
+            AssetDatabase.ImportAsset("Assets/Scorched/Icon/AppIcon.png", ImportAssetOptions.ForceUpdate);
+            var appIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Scorched/Icon/AppIcon.png");
+            if (appIcon) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { appIcon }, IconKind.Any);
+            else Debug.LogWarning("[Build] app icon missing");
+            if (!string.IsNullOrEmpty(version)) PlayerSettings.bundleVersion = version;
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.visibleInBackground = true;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultScreenWidth = 1920;
+            PlayerSettings.defaultScreenHeight = 1080;
+            PlayerSettings.usePlayerLog = true;
+            PlayerSettings.SetApiCompatibilityLevel(UnityEditor.Build.NamedBuildTarget.Standalone, ApiCompatibilityLevel.NET_Standard);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { GraphicsDeviceType.OpenGLCore, GraphicsDeviceType.Vulkan });
+
+            for (int q = 0; q < QualitySettings.names.Length; q++)
+            {
+                QualitySettings.SetQualityLevel(q, false);
+                QualitySettings.pixelLightCount = 5;
+                QualitySettings.shadowDistance = 110f; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+                QualitySettings.vSyncCount = 1;
+            }
+            QualitySettings.SetQualityLevel(QualitySettings.names.Length - 1, true);
+
+            Materials();
+            EnsureScene();
+        }
+
+        /// <summary>One material per shader, so the build keeps their instancing variants.</summary>
+        static void Materials()
+        {
+            var gs = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]); var strip = gs.FindProperty("m_InstancingStripping"); if (strip != null) { strip.intValue = 2; gs.ApplyModifiedProperties(); }
+            const string dir = "Assets/Scorched/Resources/Mats"; Directory.CreateDirectory(dir);
+            foreach (var path in Directory.GetFiles("Assets/Scorched/Resources/Shaders", "*.shader"))
+            {
+                var p = path.Replace('\\', '/'); AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate); var sh = AssetDatabase.LoadAssetAtPath<Shader>(p); string name = Path.GetFileNameWithoutExtension(p);
+                if (!sh || ShaderUtil.ShaderHasError(sh)) { Debug.LogError("[Build] shader error in " + name); foreach (var m in ShaderUtil.GetShaderMessages(sh)) Debug.LogError($"[Build] {name}:{m.line} {m.message} {m.messageDetails}"); }
+                AssetDatabase.CreateAsset(new Material(sh) { enableInstancing = name == "Model" }, $"{dir}/{name}.mat");
+            }
+            AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
+        }
+
+        static void EnsureScene()
+        {
+            if (!File.Exists(ScenePath))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                EditorSceneManager.SaveScene(scene, ScenePath);
+            }
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void BuildCI()
+        {
+            string path = Arg("-customBuildPath", "build/ScorchedMandate.exe");
+            string targetName = Arg("-buildTarget", Arg("-customBuildTarget", "StandaloneWindows64"));
+            string version = Arg("-buildVersion", "0.1.0");
+            var target = (BuildTarget)Enum.Parse(typeof(BuildTarget), targetName);
+            if (target == BuildTarget.StandaloneLinux64 && path.EndsWith(".exe")) path = path.Substring(0, path.Length - 4) + ".x86_64";
+
+            Prepare(version);
+
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = path,
+                target = target,
+                options = BuildOptions.None,
+            };
+            var report = BuildPipeline.BuildPlayer(opts);
+            Debug.Log($"[Scorched] build {report.summary.result} {report.summary.totalSize} bytes, {report.summary.totalErrors} errors -> {path}");
+            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+
+        }
+
+        [MenuItem("Scorched/Prepare project")]
+        public static void PrepareMenu() => Prepare(null);
+    }
+}

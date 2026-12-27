@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+
+namespace Scorched
+{
+    public partial class Sim
+    {
+        // ---- buildings
+        void StepB(Ent b)
+        {
+            if (b.inside != null) Crew(b); if (b.pl < 0 || b.prog < 1 || b.emp > t) return; var p = P[b.pl]; float slow = p.low ? .5f : 1; if (b.d.sw != null && b.sw > 0 && !p.low) { b.sw -= DT; if (b.sw <= 0) ev.Add(new Ev { k = "swready", pl = b.pl, s = b.d.sw }); }
+            if (b.make.Count > 0) { var q = b.make[0]; q.p += DT * slow / q.t; if (q.p >= 1) { b.make.RemoveAt(0); if (q.up) { p.ups[q.u] = 1; Power(); ev.Add(new Ev { k = "upgrade", pl = b.pl, s = q.u }); } else Made(b, q.u); } }
+            if (b.d.gun != null && !(p.low && b.d.pw < 0)) Gunner(b, b.d.gun);
+        }
+        void Made(Ent b, string k)
+        {
+            var p = P[b.pl]; int n = p.U[k].num;
+            for (int i = 0; i < n; i++)
+            {
+                var u = AddU(k, b.pl, 0, 0); ExitPos(b, u); if (i > 0) u.x += .9f; u.px = u.x; u.pz = u.z; if (u.d.hover) { u.x = b.x + (R() - .5f) * 5; u.z = b.z; u.gx = u.x; u.gz = u.z + (p.flip ? -9 : 9); u.hasG = true; } else u.home = b.id; if (u.d.fly && !u.d.hover) Pad(u, b);
+                else if (b.rally) { Pile pi = null; foreach (var q in piles) if (Hyp(q.x - b.rx, q.z - b.rz) < 3) pi = q; if (pi != null && u.d.carry > 0) SetOrd(u, new Ord(O.Harvest) { t = pi.id }); else SetOrd(u, new Ord(O.Move) { x = b.rx + (R() - .5f) * 5, z = b.rz + (R() - .5f) * 5, gx = b.rx, gz = b.rz, hasG = true }); }
+                else if (u.d.carry > 0) SetOrd(u, new Ord(O.Harvest)); else if (!u.d.hover) SetOrd(u, new Ord(O.Move) { x = u.x + (R() - .5f) * 5, z = u.z + (p.flip ? -1 : 1) * (2 + R() * 3), gx = u.x, gz = u.z, hasG = true });
+            }
+            ev.Add(new Ev { k = "made", pl = b.pl, s = k, x = b.x, z = b.z });
+        }
+        void Gunner(Ent b, Wpn w)
+        {
+            b.cd -= DT; b.scan -= DT; var e = Get(b.tg); if (e != null && (e.hp <= 0 || Dist(b, e) > (e.Fly ? w.Rga : w.rg) || !Sees(b.pl, e))) e = null; if (b.scan <= 0) { b.scan = .4f; e = Acquire(b, w, w.rg); b.tg = e?.id ?? 0; }
+            if (e != null) { float a = At(e.x - b.x, e.z - b.z), d = Wrap(a - b.th); b.th = Wrap(b.th + Cl(d, -4 * DT, 4 * DT)); if (Math.Abs(d) < .25f && b.cd <= 0) { b.cd = w.rate; Fire(b, e, w); } }
+        }
+        /// <summary>Soldiers inside a house or a carrier shoot from the windows, a little further than on foot.</summary>
+        void Crew(Ent b)
+        {
+            for (int i = 0; i < b.inside.Count; i++)
+            {
+                var u = b.inside[i]; u.x = b.x; u.z = b.z; u.px = b.x; u.pz = b.z; if (!b.d.ports || u.d.w == null || (b.U && b.emp > t)) continue; u.cd -= DT; u.scan -= DT; var w = u.d.w; float bonus = b.U ? 0 : 2.5f; var e = u.tg != 0 ? Get(u.tg) : null; if (e != null && (e.hp <= 0 || !Foe(u.pl, e.pl) || Dist(u, e) > (e.Fly ? w.Rga : w.rg) + bonus || !Sees(u.pl, e))) e = null;
+                if (u.scan <= 0) { u.scan = .4f + R() * .15f; u.tg = 0; e = Acquire(u, w, w.rg + bonus); u.tg = e?.id ?? 0; } if (e != null && u.cd <= 0) { u.cd = w.rate * (.94f + R() * .12f); Fire(u, e, w); if (b.inside == null) return; }
+            }
+            if (!b.U && b.hp < b.mhp && t - b.hitT > 12) b.hp = Math.Min(b.mhp, b.hp + b.mhp * .004f * DT * 15);
+        }
+        void Pad(Ent u, Ent b) { int s = 0; while (true) { bool used = false; foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.slot == s) used = true; if (!used) break; s++; } u.home = b.id; u.slot = s; float f = b.pl >= 0 && P[b.pl].flip ? -1 : 1; u.hx = b.x + (-3.4f + s * 2.3f) * f; u.hz = b.z + 1.2f * f; u.x = u.hx; u.z = u.hz; u.px = u.x; u.pz = u.z; u.h = b.h + PI / 2; u.air = 0; u.y = 0; }
+
+        // ---- ground units
+        void StepU(Ent u)
+        {
+            var d = u.d; var o = u.ord; if (d.hover) { StepHover(u); return; } if (d.fly) { StepJet(u); return; } if (u.inside != null) Crew(u); u.px = u.x; u.pz = u.z; if (u.emp > t) { u.mv = 0; u.vv = 0; return; } if (d.icept > 0) Guard(u); if (d.laz > 0) Lazer(u); u.cd -= DT; u.scan -= DT; bool go = false, goOrd = false; float X = 0, Z = 0, FX = 0, FZ = 0, stop = .6f; bool face = false; float faceX = 0, faceZ = 0; var w = d.w; bool chase = false;
+            void Go(float x, float z) { go = true; X = FX = x; Z = FZ = z; } void GoO() { go = goOrd = true; X = o.x; Z = o.z; FX = o.hasG ? o.gx : o.x; FZ = o.hasG ? o.gz : o.z; } void Face(float x, float z) { face = true; faceX = x; faceZ = z; }
+            var e = u.tg != 0 ? Get(u.tg) : null; if (e != null && (e.hp <= 0 || !Foe(e.pl, u.pl))) e = null;
+            if (w != null && u.scan <= 0 && o.k != O.Attack) { u.scan = .35f + R() * .1f; float can = o.k == O.Move ? (d.tur ? w.rg : 0) : o.k == O.Idle ? w.rg + 4 : o.k == O.AMove ? w.rg + 3 : 0; e = can > 0 ? Acquire(u, w, can) : null; u.tg = e?.id ?? 0; if (e == null && o.k == O.Idle && u.hitBy != 0 && t - u.hitT < 1.5f) { var h = Get(u.hitBy); if (h != null && Dist(u, h) < 34 && !h.d.fly && Foe(h.pl, u.pl)) { e = h; u.tg = h.id; } } }
+            switch (o.k)
+            {
+                case O.Move: GoO(); break;
+                case O.AMove: if (e == null) GoO(); break;
+                case O.Attack: { var q = Get(o.t); if (q == null || q.hp <= 0 || Ally(q.pl, u.pl) || q.pl < 0) { Next(u); return; } if (q.Fly && !w.air) { Next(u); return; } e = q; u.tg = q.id; break; }
+                case O.Idle: if (e == null && u.hasG && Hyp(u.x - u.gx, u.z - u.gz) > 5 && w != null) { Go(u.gx, u.gz); stop = 2.5f; } break;
+                case O.Repair:
+                    {
+                        var b = Get(o.t); if (b == null || !Ally(b.pl, u.pl) || (b.prog >= 1 && b.hp >= b.mhp)) { Next(u); return; }
+                        if (Dist(u, b) < 2.4f + d.r * .5f)
+                        {
+                            Face(b.x, b.z); u.wk = true; if (b.prog < 1) { o.isNew = true; float r = DT / b.d.t; b.prog = Math.Min(1, b.prog + r); b.hp = Math.Min(b.mhp, b.hp + b.mhp * .9f * r); if (b.prog >= 1) { Power(); ev.Add(new Ev { k = "built", id = b.id, pl = b.pl, s = b.k, x = b.x, z = b.z }); if (b.k == "isupply") { var q = AddU("itruck", b.pl, 0, 0); ExitPos(b, q); SetOrd(q, new Ord(O.Harvest)); } } }
+                            else { float c = b.d.cost * .25f * DT / 20; var p = P[u.pl]; if (p.money >= c) { p.money -= c; b.hp = Math.Min(b.mhp, b.hp + b.mhp * DT / 20); } }
+                        }
+                        else Go(b.x, b.z); break;
+                    }
+                case O.Harvest:
+                    {
+                        if (o.st < 0) o.st = u.load > 0 ? 1 : 0;
+                        if (o.st == 0)
+                        {
+                            pileOf.TryGetValue(o.t, out var p); if (p == null || p.amt <= 0) { float bd = 1e9f; p = null; foreach (var q in piles) { if (q.amt <= 0) continue; float m = 1e9f; foreach (var b in blds) if (b.pl == u.pl && b.d.drop) m = Math.Min(m, Hyp(b.x - q.x, b.z - q.z)); float D = Hyp(q.x - u.x, q.z - u.z) * .4f + m; if (D < bd) { bd = D; p = q; } } if (p == null) { Next(u); return; } o.t = p.id; }
+                            if (Hyp(u.x - p.x, u.z - p.z) < 3.2f + d.r) { Face(p.x, p.z); o.wait += DT; if (o.wait > 3) { o.wait = 0; float g = Math.Min(d.carry, p.amt); p.amt -= g; u.load = (int)g; o.st = 1; if (p.amt <= 0) { ev.Add(new Ev { k = "empty", id = p.id }); for (int i = -1; i < 1; i++) for (int j = -1; j < 1; j++) block[((int)p.z + j) * N + (int)p.x + i] = 0; MkPen(); } } } else Go(p.x, p.z);
+                        }
+                        else { Ent b = null; float bd = 1e9f; foreach (var q in blds) if (q.pl == u.pl && q.d.drop && q.prog >= 1) { float D = Dist(u, q); if (D < bd) { bd = D; b = q; } } if (b == null) break; if (bd < 1.6f + d.r) { Face(b.x, b.z); o.wait += DT; if (o.wait > 1) { o.wait = 0; var p = P[u.pl]; float g = (float)Math.Round(u.load * p.inc * (p.Has("loads") ? 1.2f : 1)); p.money += g; p.mined += g; u.load = 0; o.st = 0; ev.Add(new Ev { k = "cash", pl = u.pl, x = u.x, z = u.z, v = g }); } } else Go(b.x, b.z); }
+                        break;
+                    }
+                case O.Enter: { var b = Get(o.t); if (!CanEnter(u, b)) { Next(u); return; } if (Dist(u, b) < (b.d.fly ? 2.4f : 1.6f) + d.r) { GoIn(u, b); return; } Go(b.x, b.z); break; }
+            }
+            Ent aim = null;
+            if (e != null && w != null) { float D = Dist(u, e), Rg = e.Fly ? w.Rga : w.rg; if (D <= Rg && !(w.min > 0 && D < w.min)) { aim = e; if (o.k != O.Move) go = goOrd = false; } else if (o.k == O.Attack || o.k == O.AMove || o.k == O.Idle) { if (w.min > 0 && D < w.min) go = goOrd = false; else { goOrd = false; Go(e.x, e.z); chase = true; stop = 0; } } }
+            if (aim != null)
+            {
+                float a = At(aim.x - u.x, aim.z - u.z); bool ok; if (d.tur) { float q = Wrap(a - u.h - u.th); u.th = Wrap(u.th + Cl(q, -3.2f * DT, 3.2f * DT)); ok = Math.Abs(q) < .2f; } else { float q = Wrap(a - u.h); if (!go) u.h = Wrap(u.h + Cl(q, -6 * DT, 6 * DT)); ok = Math.Abs(q) < .3f; } if (ok && u.cd <= 0) { u.cd = w.rate * (.94f + R() * .12f); Fire(u, aim, w); if (u.hp <= 0) return; }
+            }
+            else if (d.tur) u.th *= .92f;
+            if (d.w2 != null && d.w3 == null) { u.cd2 -= DT; if (u.cd2 <= 0) { int k = u.tg; var q = Acquire(u, d.w2, d.w2.rg); u.tg = k; u.cd2 = q != null ? d.w2.rate : .5f; if (q != null) Fire(u, q, d.w2); } }
+            if (d.w3 != null) { int M = e != null && w != null ? e.id : 0; Side(u, d.w2, ref u.cd2, ref u.t2, ref u.a2, M, 0); Side(u, d.w3, ref u.cd3, ref u.t3, ref u.a3, M, u.t2); }
+            if (face && !go) { float a = At(faceX - u.x, faceZ - u.z); u.h = Wrap(u.h + Cl(Wrap(a - u.h), -4 * DT, 4 * DT)); } u.mv = 0; if (!go) { u.stall = 0; return; }
+            float dist = Hyp(X - u.x, Z - u.z); if (((o.k == O.Move || o.k == O.AMove) && goOrd) || (o.k == O.Idle && !chase)) if (dist < stop) { if (o.k == O.Idle) return; Next(u); return; }
+            if (u.look-- <= 0)
+            {
+                u.look = 3; if (dist < 40 && Los(u.x, u.z, X, Z, d.r > 1 && dist > 8)) { u.lx = X; u.lz = Z; }
+                else
+                {
+                    var f = Field(FX, FZ); int cx = (int)u.x, cz = (int)u.z, c = cz * N + cx; float bx = X, bz = Z; bool got = false; if (f[c] == ushort.MaxValue) { int m = ushort.MaxValue, c0 = c; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { int q = c0 + j * N + i; if (q >= 0 && q < f.Length && f[q] < m && block[q] == 0) { m = f[q]; c = q; } } }
+                    for (int i = 0; i < 9; i++) { int m = f[c], nx = -1; for (int k = 0; k < 8; k++) { int q = k == 0 ? 1 : k == 1 ? -1 : k == 2 ? N : k == 3 ? -N : k == 4 ? N + 1 : k == 5 ? N - 1 : k == 6 ? -N + 1 : -N - 1; int g = c + q; if (g < 0 || g >= f.Length || block[g] != 0) continue; if (k > 3) { int a = q > 0 ? N : -N; if (block[c + a] != 0 || block[c + q - a] != 0) continue; } if (f[g] < m) { m = f[g]; nx = g; } } if (nx < 0) break; float x = nx % N + .5f, z = nx / N + .5f; if (i > 1 && !Los(u.x, u.z, x, z, d.r > 1)) break; c = nx; bx = x; bz = z; got = true; }
+                    if (got) { u.lx = bx; u.lz = bz; } else { if ((dist < 9 || f[c] < 40) && goOrd) { Next(u); return; } u.lx = X; u.lz = Z; }
+                }
+            }
+            { float a = At(u.lx - u.x, u.lz - u.z), q = Wrap(a - u.h), v = d.sp * (u.bst > t ? 1.25f : 1); if (d.ar == Ar.Inf) { u.h = Wrap(u.h + Cl(q, -9 * DT, 9 * DT)); if (Math.Abs(q) > 1.6f) v *= .3f; } else { float tr = (d.sp > 6 ? 3.4f : 2.5f) * DT; u.h = Wrap(u.h + Cl(q, -tr, tr)); v *= Math.Max(0, Cos(Math.Min(1.57f, Math.Abs(q) * 1.15f))); } u.vv += (v - u.vv) * Math.Min(1, DT * 4); v = u.vv; Slide(u, u.x + Sin(u.h) * v * DT, u.z + Cos(u.h) * v * DT); u.mv = v; }
+            float pr = Hyp(u.x - u.sx, u.z - u.sz); u.stall += DT; if (u.stall > 1.4f) { if (pr < .5f) { if ((o.k == O.Move || o.k == O.AMove) && goOrd && dist < (o.hasG ? 7 : 4)) { Next(u); return; } u.h += (R() - .5f) * 2; u.look = 0; } u.stall = 0; u.sx = u.x; u.sz = u.z; }
+        }
+        /// <summary>One of the side turrets: takes a target that no other turret has.</summary>
+        void Side(Ent u, Wpn g, ref float cd, ref int tg, ref float ang, int s1, int s2)
+        {
+            cd -= DT; var q = tg != 0 ? Get(tg) : null; if (q != null && (q.hp <= 0 || !Foe(u.pl, q.pl) || Dist(u, q) > g.rg || !Sees(u.pl, q))) q = null; if (cd <= 0) { int keep = u.tg; u.tg = 0; sk1 = s1; sk2 = s2; q = Acquire(u, g, g.rg); sk1 = sk2 = 0; if (q == null) q = Acquire(u, g, g.rg); u.tg = keep; tg = q?.id ?? 0; cd = q != null ? g.rate * (.94f + R() * .12f) : .4f; if (q != null) Fire(u, q, g); } float want = q != null ? Wrap(At(q.x - u.x, q.z - u.z) - u.h) : 0; ang = Wrap(ang + Cl(Wrap(want - ang), -4 * DT, 4 * DT));
+        }
+        void Slide(Ent u, float nx, float nz) { if (Free(nx, nz)) { u.x = nx; u.z = nz; } else if (Free(nx, u.z)) u.x = nx; else if (Free(u.x, nz)) u.z = nz; else if (!Free(u.x, u.z)) Unstick(u); }
+        void Separate()
+        {
+            for (int n = units.Count - 1; n >= 0; n--)
+            {
+                if (n >= units.Count) continue; var u = units[n]; if (u.d.fly) continue; float px = 0, pz = 0; Near(u.x, u.z, u.d.r + 2.1f, o =>
+                { if (o == u || o.hp <= 0 || u.hp <= 0 || o.box != 0) return; float dx = u.x - o.x, dz = u.z - o.z, m = (u.d.r + o.d.r) * .92f, q = dx * dx + dz * dz; if (q >= m * m) return; if (o.d.crush && o.mv > 1 && u.d.ar == Ar.Inf && Foe(o.pl, u.pl) && !u.d.hero && q < o.d.r * o.d.r * .5625f) { Hurt(u, 400, Dt.Raw, o, o.pl); return; } q = (float)Math.Sqrt(q); if (q < .001f) q = .01f; float both = u.ord.k == O.Harvest && o.ord.k == O.Harvest ? .25f : 1, s = (m - q) / q * (u.mv > 0 ? .28f : o.mv > 0 ? .5f : .35f) * both * (o.d.r / (o.d.r + u.d.r)) * 1.2f; px += dx * s + (q < .05f ? R() - .5f : 0); pz += dz * s; });
+                if (u.hp > 0 && (px != 0 || pz != 0)) { float l = Hyp(px, pz), k = l > .25f ? .25f / l : 1; Slide(u, u.x + px * k, u.z + pz * k); if (u.ord.k == O.Idle && u.hasG && Hyp(u.x - u.gx, u.z - u.gz) < 4) { u.gx = u.x; u.gz = u.z; } }
+            }
+        }
+
+        // ---- aircraft
+        void StepJet(Ent u)
+        {
+            var o = u.ord; var d = u.d; u.cd -= DT; var b = Get(u.home); u.px = u.x; u.pz = u.z; bool has = false; float tx = 0, tz = 0;
+            if (u.air == 0) { if (b == null) { Kill(u, null); return; } if (u.ammo < d.ammo) { u.re += DT; if (u.re > 4) { u.re = 0; u.ammo++; } } if (u.hp < u.mhp) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .04f * DT); if (u.ammo >= d.ammo && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove)) { u.air = 1; u.vv = 3; } else { if (o.k == O.Attack && Get(o.t) == null) Next(u); return; } }
+            if (u.air == 1)
+            {
+                if (u.ammo <= 0) u.air = 2; else if (o.k == O.Attack) { var q = Get(o.t); if (q == null || q.hp <= 0 || !Foe(q.pl, u.pl) || q.Fly) { Next(u); if (u.ord.k == O.Idle) u.air = 2; } else { has = true; tx = q.x; tz = q.z; float D1 = Hyp(tx - u.x, tz - u.z), a1 = Math.Abs(Wrap(At(tx - u.x, tz - u.z) - u.h)); if (D1 < d.w.rg + (q.U ? 0 : 3) && a1 < .35f && u.cd <= 0) { u.cd = d.w.rate; u.ammo--; Fire(u, q, d.w); } } }
+                else if (o.k == O.Move || o.k == O.AMove) { has = true; tx = o.x; tz = o.z; if (o.k == O.AMove) { var q = Acquire(u, d.w, 16); if (q != null) { u.q.Insert(0, o); SetOrd(u, new Ord(O.Attack) { t = q.id }); } } if (Hyp(tx - u.x, tz - u.z) < 4) { u.cir += DT; if (u.cir > 4) { u.cir = 0; Next(u); if (u.ord.k == O.Idle) u.air = 2; } } } else u.air = 2;
+            }
+            if (u.air == 2)
+            {
+                if (b == null) { Ent n = null; foreach (var q in blds) if (q.pl == u.pl && q.d.pads > 0 && q.prog >= 1) { int c = 0; foreach (var k in flyers) if (k.home == q.id && !k.d.hover) c++; if (c < q.d.pads) n = q; } if (n != null) { float x = u.x, z = u.z, y = u.y, h = u.h; Pad(u, n); u.x = x; u.z = z; u.y = y; u.h = h; u.air = 2; b = n; } else { u.hp -= u.mhp * .05f * DT; if (u.hp <= 0) { Kill(u, null); return; } has = true; tx = P[u.pl].sx; tz = P[u.pl].sz; } }
+                if (!has) { has = true; tx = u.hx; tz = u.hz; if (Hyp(tx - u.x, tz - u.z) < 2.2f && b != null) { u.x = u.hx; u.z = u.hz; u.y = 0; u.h = b.h + PI / 2; u.air = 0; u.re = 0; u.ammo = 0; if (o.k != O.Attack) SetOrd(u, new Ord(O.Idle)); return; } }
+            }
+            if (!has) { tx = u.x + Sin(u.h) * 9; tz = u.z + Cos(u.h) * 9; }
+            float a = At(tx - u.x, tz - u.z), qq = Wrap(a - u.h), D = Hyp(tx - u.x, tz - u.z); bool land = u.air == 2 && D < 26, hot = D < 9 && Math.Abs(qq) > 1 && u.air != 2; float tr = (land ? 4 : hot ? 0 : 2.1f) * DT; u.h = Wrap(u.h + Cl(qq, -tr, tr)); u.bank = qq; float v = land ? Math.Max(5, d.sp * D / 26) * (Math.Abs(qq) > 1 ? .5f : 1) : d.sp; u.vv += (v - u.vv) * Math.Min(1, DT * 1.8f); u.x = Cl(u.x + Sin(u.h) * u.vv * DT, 1, N - 1); u.z = Cl(u.z + Cos(u.h) * u.vv * DT, 1, N - 1); float ty = land ? Math.Max(.2f, D / 26 * 9) : 9; u.y += (ty - u.y) * Math.Min(1, DT * (land ? 3 : 1.4f)); u.mv = u.vv;
+        }
+        void StepHover(Ent u)
+        {
+            var d = u.d; var w = d.w; var o = u.ord; if (u.inside != null) Crew(u); u.cd -= DT; u.scan -= DT; u.px = u.x; u.pz = u.z; if (!u.hasG) { u.gx = u.x; u.gz = u.z; u.hasG = true; } var e = u.tg != 0 ? Get(u.tg) : null; if (e != null && (e.hp <= 0 || !Foe(e.pl, u.pl) || (o.k != O.Attack && !Sees(u.pl, e)))) e = null; float alt = d.alt;
+            if (w == null) e = null; else if (o.k == O.Attack) { e = Get(o.t); if (e == null || e.hp <= 0 || !Foe(e.pl, u.pl) || (e.Fly && !w.air)) { Next(u); return; } u.tg = e.id; } else if (u.scan <= 0) { u.scan = .4f; e = Acquire(u, w, o.k == O.Move ? w.rg : w.rg + 6); u.tg = e?.id ?? 0; }
+            // a transport comes down when soldiers walk up to it or while it unloads
+            if (d.hold > 0) { bool call = false; foreach (var q in units) if (q.ord.k == O.Enter && q.ord.t == u.id && Hyp(q.x - u.x, q.z - u.z) < 12) call = true; if (call && o.k == O.Idle) alt = 1.6f; if (o.k == O.Idle && o.wait > 0) { alt = 1.2f; o.wait -= DT; if (u.y < 2.4f && Free(u.x, u.z)) { Evac(u.pl, u.id); o.wait = 0; } } }
+            float gx = u.gx, gz = u.gz; bool go = o.k == O.Move || o.k == O.AMove; if (go) { gx = o.x; gz = o.z; } float D = e != null ? Dist(u, e) : 1e9f; bool hold = false; if (e != null && o.k != O.Move) { if (o.k == O.Idle && Hyp(e.x - u.gx, e.z - u.gz) > w.rg + 14) e = null; else if (d.orbit > 0 || D > w.rg * .82f) { gx = e.x; gz = e.z; } else hold = true; }
+            float dx = gx - u.x, dz = gz - u.z, L = Hyp(dx, dz); if (L < .01f) L = .01f; if (go && !(e != null && o.k == O.AMove) && L < (d.orbit > 0 ? d.orbit + 2 : 1.6f)) { float x = o.x, z = o.z; Next(u); if (u.ord.k == O.Idle) { u.gx = x; u.gz = z; } }
+            float vx, vz; if (d.orbit > 0) { float f = Cl((L - d.orbit) / 5, -1, 1), a = At(dx, dz) + (1 - f) * PI / 2 * (u.id % 2 != 0 ? 1 : -1), q = Wrap(a - u.h); u.h = Wrap(u.h + Cl(q, -1.7f * DT, 1.7f * DT)); u.bank = q; vx = Sin(u.h) * d.sp; vz = Cos(u.h) * d.sp; }
+            else { float v = hold ? 0 : Math.Min(d.sp, L * 1.6f); vx = dx / L * v; vz = dz / L * v; float a = e != null ? At(e.x - u.x, e.z - u.z) : v > 1 ? At(vx, vz) : u.h, q = Wrap(a - u.h); u.h = Wrap(u.h + Cl(q, -2.8f * DT, 2.8f * DT)); u.bank = 0; }
+            foreach (var k in flyers) if (k != u && k.d.hover) { float x = u.x - k.x, z = u.z - k.z, q = Hyp(x, z), m = Math.Max(3.4f, (u.d.r + k.d.r) * 1.1f); if (q < m && q > .01f) { vx += x / q * (m - q) * 2.2f; vz += z / q * (m - q) * 2.2f; } }
+            float aa = Math.Min(1, DT * (d.orbit > 0 ? 3 : 1.8f)); u.vx += (vx - u.vx) * aa; u.vz += (vz - u.vz) * aa; u.x = Cl(u.x + u.vx * DT, 2, N - 2); u.z = Cl(u.z + u.vz * DT, 2, N - 2); u.y += (alt - u.y) * Math.Min(1, DT * 1.2f); u.mv = Hyp(u.vx, u.vz);
+            if (e != null && u.cd <= 0 && D <= w.rg && (d.orbit > 0 || Math.Abs(Wrap(At(e.x - u.x, e.z - u.z) - u.h)) < .35f)) { u.cd = w.rate * (.94f + R() * .12f); Fire(u, e, w); } if (d.w2 != null) { u.cd2 -= DT; if (u.cd2 <= 0) { var q = Acquire(u, d.w2, d.w2.rg); u.cd2 = q != null ? d.w2.rate : .5f; if (q != null) Fire(u, q, d.w2); } } if (u.life > 0 && t > u.life) Kill(u, null, true);
+        }
+        /// <summary>Fly a transport somewhere and let everybody out there.</summary>
+        public void Unload(int pl, int id, float x, float z, bool add = false) { var u = Get(id); if (u == null || u.pl != pl || u.d.hold == 0) return; if (!u.d.fly) { Evac(pl, id); return; } var o = new Ord(O.Move) { x = x, z = z, gx = x, gz = z, hasG = true }; if (!add) u.q.Clear(); if (Hyp(u.x - x, u.z - z) > 2) { SetOrd(u, o); u.q.Add(new Ord(O.Idle) { wait = 6 }); } else { SetOrd(u, new Ord(O.Idle) { wait = 6 }); } }
+
+        // ---- point defence
+        void Guard(Ent u) { u.ic -= DT; if (u.ic > 0) return; for (int i = 0; i < shots.Count; i++) { var q = shots[i]; if (!Foe(q.pl, u.pl) || !q.go || !q.w.Ice) continue; if (Hyp(q.x - u.x, q.z - u.z) < u.d.icept) { ev.Add(new Ev { k = "icept", x = q.x, z = q.z, ax = u.x, az = u.z, y = 4 }); shots.RemoveAt(i); u.ic = .5f; return; } } }
+        /// <summary>Kerberos' laser: every half second it cuts the nearest enemy shell, rocket or drone.</summary>
+        void Lazer(Ent u)
+        {
+            if (u.lzT > t || u.emp > t) return; int b = -1; float bd = u.d.laz; for (int i = 0; i < shots.Count; i++) { var q = shots[i]; if (!Foe(q.pl, u.pl) || !q.go || q.air) continue; float d = Hyp(q.x - u.x, q.z - u.z); if (d < bd) { bd = d; b = i; } } if (b >= 0) { var s = shots[b]; shots.RemoveAt(b); u.lzT = Math.Max(u.lzT + .5f, t + .44f); ev.Add(new Ev { k = "zap", id = u.id, ax = u.x, az = u.z, x = s.x, z = s.z, y = s.w.fx == Fx.Arc ? 6 : s.w.fx == Fx.Shell ? 1.5f : 3 }); return; }
+            Ent e = null; foreach (var q in flyers) { if (!Foe(q.pl, u.pl) || !q.d.drone || !Sees(u.pl, q)) continue; float d = Hyp(q.x - u.x, q.z - u.z); if (d < bd) { bd = d; e = q; } } if (e != null) { u.lzT = Math.Max(u.lzT + .5f, t + .44f); ev.Add(new Ev { k = "zap", id = u.id, ax = u.x, az = u.z, x = e.x, z = e.z, y = e.d.alt }); Hurt(e, e.d.sup ? 260 : 400, Dt.Raw, u, u.pl); }
+        }
+        /// <summary>Does something stop a missile that comes down here?</summary>
+        bool Shield(int pl, float x, float z)
+        {
+            foreach (var u in units) if (u.d.laz > 0 && Foe(u.pl, pl) && u.emp <= t && u.lzT <= t && Hyp(u.x - x, u.z - z) < u.d.laz) { u.lzT = Math.Max(u.lzT + .5f, t + .44f); ev.Add(new Ev { k = "zap", id = u.id, ax = u.x, az = u.z, x = x, z = z, y = 8 }); return true; } foreach (var d in zones) if (d.k == "dome" && Foe(d.pl, pl) && Hyp(d.x - x, d.z - z) < d.r) { ev.Add(new Ev { k = "icept", x = x, z = z, ax = d.x, az = d.z, y = 7 }); return true; }
+            foreach (var u in units) if (u.d.icept > 0 && Foe(u.pl, pl) && u.emp <= t && u.ic2 <= t && Hyp(u.x - x, u.z - z) < u.d.icept + 3) { u.ic2 = t + 2.2f; ev.Add(new Ev { k = "icept", x = x, z = z, ax = u.x, az = u.z, y = 9 }); return true; } return false;
+        }
+
+        // ---- powers of the countries
+        void Cast(int pl, string ty, int lv, float x, float z)
+        {
+            var p = P[pl]; float ang = At(x - p.sx, z - p.sz); void Pts(List<Pt> l, string k = "pw") => strikes.Add(new Strike { k = k, pl = pl, x = x, z = z, pts = l, sx = p.sx, sz = p.sz }); IEnumerable<Ent> Mine() { foreach (var u in units.ToArray()) if (Ally(u.pl, pl) && Hyp(u.x - x, u.z - z) < 13) yield return u; }
+            switch (ty)
+            {
+                case "arty": strikes.Add(new Strike { k = "barrage", pl = pl, x = x, z = z, c = 8 + lv * 8, gap = .26f, r = 5 + lv * 1.3f, d = 160 }); break;
+                case "storm": strikes.Add(new Strike { k = "barrage", pl = pl, x = x, z = z, c = 64, gap = .12f, r = 15, d = 260 }); break;
+                case "strike": strikes.Add(new Strike { k = "run", pl = pl, x = x, z = z, a = ang, c = 4 + lv * 3, gap = .13f, st = 2.6f, r = 3.6f, d = 340, q = 1.3f }); ev.Add(new Ev { k = "jets", pl = pl, x = x, z = z, a = ang, n = lv }); break;
+                case "carpet": strikes.Add(new Strike { k = "run", pl = pl, x = x, z = z, a = ang, c = 36, gap = .1f, st = 1.15f, w = 5, r = 4.2f, d = 370, q = 1.4f }); ev.Add(new Ev { k = "jets", pl = pl, x = x, z = z, a = ang, n = 3 }); break;
+                case "heavy": Pts(new List<Pt> { new Pt { x = x, z = z, t = 4, r = 4 + lv * 1.7f, d = 800 + lv * 380, s = 1.6f + lv * .6f } }); break;
+                case "prec": { var T = new List<Ent>(); foreach (var e in units) if (Foe(e.pl, pl) && !e.d.fly && Hyp(e.x - x, e.z - z) < 13 && Seen(pl, e.x, e.z)) T.Add(e); foreach (var e in blds) if (Foe(e.pl, pl) && e.k != "derrick" && Hyp(e.x - x, e.z - z) < 13 && Seen(pl, e.x, e.z)) T.Add(e); T.Sort((a, b) => b.d.cost.CompareTo(a.d.cost)); var L = new List<Pt>(); for (int i = 0; i < 1 + lv * 2; i++) { var e = T.Count > 0 ? T[i % T.Count] : null; L.Add(new Pt { x = e?.x ?? x + (R() - .5f) * 8, z = e?.z ?? z + (R() - .5f) * 8, t = 3 + i * .35f, r = 2.4f, d = 460, s = 1.1f }); } Pts(L); break; }
+                case "raid": { var L = new List<Pt>(); for (int i = 0; i < 4 + lv * 4; i++) { float a = R() * 6.28f, r = (float)Math.Sqrt(R()) * 9; L.Add(new Pt { x = x + Cos(a) * r, z = z + Sin(a) * r, t = 3 + i * .22f, r = 2.6f, d = 270, s = .9f }); } Pts(L, "swarm"); break; }
+                case "ball": { var L = new List<Pt>(); for (int i = 0; i < 4; i++) { float a = i * 1.57f; L.Add(new Pt { x = x + (i > 0 ? Cos(a) * 5 : 0), z = z + (i > 0 ? Sin(a) * 5 : 0), t = 5 + i * .7f, r = 6, d = 1150, s = 2.1f }); } Pts(L); break; }
+                case "line": { var L = new List<Pt>(); for (int i = 0; i < 7; i++) { float o = (i - 3) * 3.8f; L.Add(new Pt { x = x + Sin(ang) * o, z = z + Cos(ang) * o, t = 3.4f + i * .3f, r = 4.6f, d = 820, s = 1.7f }); } Pts(L); break; }
+                case "drop": { bool g = p.nat.id == "gr"; var L = new List<string>(); for (int i = 0; i < 3 + lv * (g ? 1 : 3); i++) L.Add(g ? "commando" : i % 3 == 2 ? "irocket" : "conscript"); strikes.Add(new Strike { k = "drop", pl = pl, x = x, z = z, L = L.ToArray() }); ev.Add(new Ev { k = "jets", pl = pl, x = x, z = z, a = ang, n = 1, big = true }); break; }
+                case "scan": zones.Add(new Zone { k = "scan", x = x, z = z, r = 24, t = 25, pl = pl }); break;
+                case "fix": foreach (var u in Mine()) { u.hp = Math.Min(u.mhp, u.hp + u.mhp * .6f); ev.Add(new Ev { k = "heal", x = u.x, z = u.z, pl = pl }); } break;
+                case "cash": { float g = 1000 + lv * 1000; p.money += g; p.mined += g; break; }
+                case "boost": foreach (var u in Mine()) if (u.d.w != null) { u.bst = t + 14 + lv * 8; ev.Add(new Ev { k = "heal", x = u.x, z = u.z, pl = pl }); } break;
+                case "fort": p.fort = t + 45; break;
+                case "mines": for (int i = 0; i < 6 + lv * 6; i++) { float a = i * 2.4f, r = 1.6f * (float)Math.Sqrt(i), mx = x + Cos(a) * r, mz = z + Sin(a) * r; if (Free(mx, mz)) zones.Add(new Zone { k = "mine", x = mx, z = mz, r = 1, t = 300, arm = 2.5f, d = 420, pl = pl }); } break;
+                case "jam": ev.Add(new Ev { k = "emp", x = x, z = z }); Emp(x, z, 8 + lv * 3, 8 + lv * 6, 8 + lv * 6, .35f, pl, false); break;
+                case "hole": AddB("rtunnel", pl, x, z, true); break;
+                case "dome": zones.Add(new Zone { k = "dome", x = x, z = z, r = 16, t = 45, pl = pl }); break;
+                case "guns": { string k = p.nat.id == "us" ? "hornet" : "falcon"; int n = k == "hornet" ? 3 : 5; for (int i = 0; i < n; i++) { var u = AddU(k, pl, Cl(p.sx + (i - n / 2f) * 4, 3, N - 3), p.sz); u.y = u.d.alt; u.life = t + (k == "hornet" ? 55 : 60); u.tmp = true; SetOrd(u, new Ord(O.AMove) { x = x + (i - n / 2f) * 3, z = z, gx = x, gz = z, hasG = true }); } break; }
+            }
+        }
+        void Emp(float x, float z, float r, float tu, float tb, float air, int pl, bool all) { tmp2.Clear(); tmp2.AddRange(units); tmp2.AddRange(blds); foreach (var e in tmp2) { if (e.hp <= 0 || (e.U && e.d.ar == Ar.Inf) || e.d.neutral || (!all && !Foe(e.pl, pl)) || Hyp(e.x - x, e.z - z) >= r) continue; if (e.d.hover) Hurt(e, e.mhp * air, Dt.Raw, null, pl); else if (!e.d.fly) e.emp = t + (e.U ? tu : tb); } }
+        readonly List<Ent> tmp2 = new List<Ent>();
+        Strike MkStrike(string k, int pl, float x, float z, Ent b)
+        {
+            var s = new Strike { k = k, pl = pl, x = x, z = z, sx = b.x, sz = b.z }; var l = new List<Pt>(); void Add(float X, float Z, float T, float r, float d, float q) => l.Add(new Pt { x = X, z = Z, t = T, r = r, d = d, s = q });
+            if (k == "hyper") for (int i = 0; i < 3; i++) { float a = i * 2.09f + R(); Add(x + Cos(a) * (i > 0 ? 5 : 0), z + Sin(a) * (i > 0 ? 5 : 0), 5 + i * .8f, 8, 1650, 2.6f); }
+            else if (k == "swarm") for (int i = 0; i < 26; i++) { float a = R() * 6.28f, r = (float)Math.Sqrt(R()) * 14; Add(x + Cos(a) * r, z + Sin(a) * r, 5 + i * .24f, 2.8f, 390, .9f); }
+            else if (k == "keravnos") { float a = At(x - s.sx, z - s.sz); for (int i = 0; i < 10; i++) { float o = (i - 4.5f) * 3.5f; Add(x + Sin(a) * o, z + Cos(a) * o, 5 + i * .4f, 5, 930, 1.7f); } }
+            else if (k == "salvo") for (int i = 0; i < 15; i++) { float a = i * 2.4f, r = (float)Math.Sqrt(i / 15f) * 11; Add(x + Cos(a) * r, z + Sin(a) * r, 5 + i * .4f, 4.7f, 620, 1.5f); }
+            else if (k == "emp") for (int i = 0; i < 4; i++) Add(x + (i > 0 ? Cos(i * 2.1f) * 4.5f : 0), z + (i > 0 ? Sin(i * 2.1f) * 4.5f : 0), 6 + i * .6f, 5.5f, 900, 1.8f);
+            if (l.Count > 0) s.pts = l; return s;
+        }
+        void StepZones()
+        {
+            for (int i = zones.Count - 1; i >= 0; i--)
+            {
+                if (i >= zones.Count) continue; var z = zones[i]; z.t -= DT; if (z.t <= 0) { zones.RemoveAt(i); continue; } if (z.k == "scan") continue;
+                if (z.k == "dome") { for (int q = shots.Count - 1; q >= 0; q--) { var o = shots[q]; if (Foe(o.pl, z.pl) && o.go && o.w.Ice && Hyp(o.x - z.x, o.z - z.z) < z.r) { ev.Add(new Ev { k = "icept", x = o.x, z = o.z, ax = z.x, az = z.z, y = 4 }); shots.RemoveAt(q); } } continue; }
+                if (z.k == "mine") { if (z.arm > 0) { z.arm -= DT; continue; } if (tick % 3 == i % 3) { bool hit = false; Near(z.x, z.z, 2.4f, u => { if (Foe(u.pl, z.pl) && Hyp(u.x - z.x, u.z - z.z) < 1.3f + u.d.r) hit = true; }); if (hit) { zones.RemoveAt(i); ev.Add(new Ev { k = "boom", x = z.x, z = z.z, r = 1 }); Boom(z.x, z.z, 3.2f, z.d, Dt.Blast, null, false, null, z.pl); } } continue; }
+                if (tick % 8 == i % 8) Boom(z.x, z.z, z.r, z.d * 8 * DT, z.k == "rad" ? Dt.Nuke : Dt.Toxin, null, z.k == "rad", null, z.k == "rad" ? -1 : z.pl);
+            }
+        }
+        void StepStrikes()
+        {
+            for (int i = strikes.Count - 1; i >= 0; i--)
+            {
+                var s = strikes[i]; s.t += DT;
+                if (s.k == "nuke") { if (s.t >= 9 && s.n == 0) { s.n = 1; ev.Add(new Ev { k = "nuke", x = s.x, z = s.z }); Boom(s.x, s.z, 6, 3600, Dt.Nuke, null, true, null, s.pl); Boom(s.x, s.z, 14, 1100, Dt.Nuke, null, true, null, s.pl); zones.Add(new Zone { x = s.x, z = s.z, r = 10, t = 22, d = 12, pl = s.pl, k = "rad" }); } if (s.t > 11) strikes.RemoveAt(i); }
+                else if (s.pts != null)
+                {
+                    while (s.n < s.pts.Count)
+                    {
+                        var p = s.pts[s.n]; if (!p.inc) { if (s.t < p.t - 1) break; Inc(s, p); } for (int q = s.n; q < s.pts.Count; q++) { var o = s.pts[q]; if (!o.inc && s.t >= o.t - 1) Inc(s, o); if (s.t < o.t - 1) break; } if (s.t < p.t) break; s.n++; if (Shield(s.pl, p.x, p.z)) continue; ev.Add(new Ev { k = "mhit", x = p.x, z = p.z, r = p.s, s = s.k }); Boom(p.x, p.z, p.r, p.d, Dt.Nuke, null, true, null, s.pl);
+                    }
+                    if (s.k == "emp" && !s.e && s.t >= 4) { s.e = true; ev.Add(new Ev { k = "emp", x = s.x, z = s.z }); Emp(s.x, s.z, 17, 20, 28, .6f, s.pl, true); } if (s.n >= s.pts.Count && (s.k != "emp" || s.e)) strikes.RemoveAt(i);
+                }
+                else if (s.k == "sat") { if (s.t >= 3 && !s.e) { s.e = true; ev.Add(new Ev { k = "beam", x = s.x, z = s.z }); } if (s.t >= 3 && tick % 4 == 0) { float a = (s.t - 3) * 1.5f, r = Math.Min(5, (s.t - 3) * .9f); Boom(s.x + Cos(a) * r, s.z + Sin(a) * r, 5.2f, 215, Dt.Nuke, null, true, null, s.pl); } if (s.t > 9) strikes.RemoveAt(i); }
+                else if (s.k == "barrage") { if (s.t >= 2.5f + s.n * s.gap) { float a = R() * 6.28f, r = (float)Math.Sqrt(R()) * s.r, x = s.x + Cos(a) * r, z = s.z + Sin(a) * r; if (!Shield(s.pl, x, z)) { ev.Add(new Ev { k = "hit", s = "arty", x = x, z = z, big = true }); Boom(x, z, 2.9f, s.d, Dt.Blast, null, true, null, s.pl); } if (++s.n >= s.c) strikes.RemoveAt(i); } }
+                else if (s.k == "run") { if (s.t >= 2.6f + s.n * s.gap) { float o = (s.n - (s.c - 1) / 2f) * s.st, w = s.w > 0 ? (s.n % 3 - 1) * s.w : 0, x = s.x + Sin(s.a) * o + Cos(s.a) * w, z = s.z + Cos(s.a) * o - Sin(s.a) * w; ev.Add(new Ev { k = "mhit", x = x, z = z, r = s.q, s = "run" }); Boom(x, z, s.r, s.d, Dt.Nuke, null, true, null, s.pl); if (++s.n >= s.c) strikes.RemoveAt(i); } }
+                else if (s.k == "drop") { if (s.t > 2.6f) { for (int j = 0; j < s.L.Length; j++) { var u = AddU(s.L[j], s.pl, s.x + j % 5 * 1.2f - 2.4f, s.z + j / 5 * 1.2f - 1.2f); if (!Free(u.x, u.z)) Unstick(u); u.px = u.x; u.pz = u.z; SetOrd(u, new Ord(O.Idle)); ev.Add(new Ev { k = "pop", x = u.x, z = u.z, big = true }); } strikes.RemoveAt(i); } } else strikes.RemoveAt(i);
+            }
+        }
+        void Inc(Strike s, Pt p) { p.inc = true; if (s.k == "swarm") { Ent b = null; float bd = 7; foreach (var e in units) if (Foe(e.pl, s.pl) && !e.d.fly) { float d = Hyp(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; b = e; } } foreach (var e in blds) if (Foe(e.pl, s.pl)) { float d = Hyp(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; b = e; } } if (b != null) { p.x = b.x; p.z = b.z; } } ev.Add(new Ev { k = "in", x = p.x, z = p.z, s = s.k, r = p.s, pl = s.pl }); }
+    }
+}
