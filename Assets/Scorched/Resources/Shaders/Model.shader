@@ -56,7 +56,7 @@ Shader "Scorched/Model"
             {
                 float id = ty == 9 ? 0 : ty; float s = ty == 0 ? .5 : ty == 9 ? .3 : ty == 1 ? .4 : ty == 2 ? 1.4 : ty == 3 ? .3 : ty == 4 ? .55 : ty == 5 ? 1.1 : ty == 6 ? .32 : .6;
                 float3 p = L * s, dx = dLx * s, dy = dLy * s; float2 u, ux, uy; float3 T, B; if (an.y >= an.x && an.y >= an.z) { u = p.xz; ux = dx.xz; uy = dy.xz; T = float3(1, 0, 0); B = float3(0, 0, 1); } else if (an.x >= an.z) { u = p.zy; ux = dx.zy; uy = dy.zy; T = float3(0, 0, 1); B = float3(0, 1, 0); } else { u = p.xy; ux = dx.xy; uy = dy.xy; T = float3(1, 0, 0); B = float3(0, 1, 0); }
-                u += float2(.13, .27); float3 t = SMP(_MatC, float3(u, id), ux, uy).rgb * 2.5; float3 n = SMP(_MatN, float3(u, id), ux, uy).rgb; n.xy = n.xy * 2 - 1; tn = (T * n.x + B * n.y) * (ty == 9 ? .8 : 1); c *= lerp(1, t, ty == 5 ? .7 : 1); rough = saturate(lerp(rough, n.z, .55));
+                u += float2(.13, .27); float3 t = SMP(_MatC, float3(u, id), ux, uy).rgb * 2.5; float3 n = SMP(_MatN, float3(u, id), ux, uy).rgb; n.xy = n.xy * 2 - 1; tn = (T * n.x + B * n.y) * (ty == 9 ? .8 : 1); c *= lerp(1, t, ty == 5 ? .7 : ty == 6 ? .5 : 1); rough = saturate(lerp(rough, n.z, .55));
                 float wear = saturate(edge * smoothstep(.36, .6, q.r) + smoothstep(.66, .74, q.b) * .35) * (ty == 0 || ty == 9 || ty == 1 ? 1 : 0) * (1 - em); c = lerp(c, max(c * 2.1, .16), wear * .6); rough = lerp(rough, .42, wear * .5); metal = lerp(metal, .7, wear * .35);
                 if (edge > .5 && (ty == 3 || ty == 6 || ty == 7 || ty == 5)) c *= 1.18;
                 // dust and mud from below, dirt running down the walls

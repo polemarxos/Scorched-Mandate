@@ -16,7 +16,7 @@ Shader "Scorched/Post"
     float4 occl(v2f i) : SV_Target
     {
         float2 t = _Pr.zw; float3 p = VP(i.uv), a = VP(i.uv + float2(t.x, 0)) - p, b = p - VP(i.uv - float2(t.x, 0)), c = VP(i.uv + float2(0, t.y)) - p, d = p - VP(i.uv - float2(0, t.y)); float3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d)); if (n.z > 0) n = -n;
-        float r = frac(52.9829189 * frac(dot(i.pos.xy, float2(.06711056, .00583715)))) * 6.2832, o = 0, w = 0; float2 px = 1 / (_Pr.xy * 2 * p.z);
+        float2 pt = floor(fmod(i.pos.xy, 4)); float r = (fmod(pt.x * 2 + pt.y * 3, 4) * 4 + fmod(pt.x + pt.y * 2, 4)) / 16 * 6.2832, o = 0, w = 0; float2 px = 1 / (_Pr.xy * 2 * p.z);
         for (int k = 0; k < 14; k++) { float f = (k + .5) / 14, an = r + k * 2.39996, R = lerp(.18, 1.9, f * f); float2 q = i.uv + float2(cos(an), sin(an)) * R * px; float3 v = VP(q) - p; float l = length(v) + 1e-4, g = 1 + R * .25; o += saturate(dot(v / l, n) - .06) * saturate(1.6 - l / (R * 1.25 + .25)) * g; w += g; }
         return float4(saturate(1 - o / w * 2.3), p.z, 0, 1);
     }
@@ -27,7 +27,7 @@ Shader "Scorched/Post"
     {
         float2 t = _MainTex_TexelSize.xy; float3 c = tex2D(_MainTex, i.uv).rgb, b = (min(tex2D(_MainTex, i.uv + float2(t.x, 0)).rgb, 8) + min(tex2D(_MainTex, i.uv - float2(t.x, 0)).rgb, 8) + min(tex2D(_MainTex, i.uv + float2(0, t.y)).rgb, 8) + min(tex2D(_MainTex, i.uv - float2(0, t.y)).rgb, 8)) * .25;
         c = max(0, c + clamp(c - b, -.12, .12) * .55 * _Ao); float a = lerp(1, tex2D(_AoTex, i.uv).r, _Ao); float br = max(c.r, max(c.g, c.b)); a = lerp(a, 1, smoothstep(1, 2.5, br)); c *= lerp(float3(.93, .97, 1.05) * a, 1, a);
-        c += tex2D(_BloomTex, i.uv).rgb * _Amount; c = aces(c * 1.42); float g = dot(c, float3(.3, .59, .11)); c = lerp(g, c, 1.03); c = lerp(c, c * c * (3 - 2 * c), .22); c *= lerp(float3(.96, 1, 1.05), float3(1.02, 1, .965), smoothstep(.1, .7, g)); float2 q = i.uv - .5; c *= 1 - .24 * smoothstep(.35, .8, length(q)); c += (frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5) - .5) * .008; c = lerp(c, float3(1, .93, .8), saturate(_White)); return float4(c, 1);
+        c += tex2D(_BloomTex, i.uv).rgb * _Amount; c = aces(c * 1.36); float g = dot(c, float3(.3, .59, .11)); c = lerp(g, c, .96); c = lerp(c, c * c * (3 - 2 * c), .22); c *= lerp(float3(.96, 1, 1.05), float3(1.02, 1, .965), smoothstep(.1, .7, g)); float2 q = i.uv - .5; c *= 1 - .24 * smoothstep(.35, .8, length(q)); c += (frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5) - .5) * .008; c = lerp(c, float3(1, .93, .8), saturate(_White)); return float4(c, 1);
     }
     ENDCG
     SubShader
