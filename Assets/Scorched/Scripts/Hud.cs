@@ -28,7 +28,7 @@ namespace Scorched
 
         void OnGUI()
         {
-            if (G == null || S == null) return; K = Screen.height / 1080f; W = Screen.width / K; H = 1080; GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(K, K, 1)); solid.Clear(); tipT = null; if (G.mode == Mode.Menu) Menu(); else { if (Event.current.type == EventType.Repaint) World(); Battle(); if (G.mode == Mode.Pause) Pause(); if (G.mode == Mode.End) End(); } if (tipT != null) Tip(); if (Updater.Status != null) Lab(new Rect(W - 620, H - 44, 600, 30), Updater.Status, 20, Sand, TextAnchor.MiddleRight, 1, true); if (Event.current.type == EventType.Repaint) { solidB.Clear(); solidB.AddRange(solid); }
+            if (G == null || S == null) return; K = Screen.height / 1080f; W = Screen.width / K; H = 1080; GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(K, K, 1)); solid.Clear(); tipT = null; if (G.mode == Mode.Menu) Menu(); else { if (Event.current.type == EventType.Repaint) World(); Battle(); if (G.mode != Mode.Play) tipT = null; if (G.mode == Mode.Pause) Pause(); if (G.mode == Mode.End) End(); } if (tipT != null) Tip(); if (Updater.Status != null) Lab(new Rect(W - 620, H - 44, 600, 30), Updater.Status, 20, Sand, TextAnchor.MiddleRight, 1, true); if (Event.current.type == EventType.Repaint) { solidB.Clear(); solidB.AddRange(solid); }
         }
 
         // ---- main menu
