@@ -7,4 +7,6 @@ A real-time strategy game for Windows. Seven countries, base building, ranks and
 - `Tools/UnityCheck`: quick compile check.
 - Work happens on `dev` (builds a Linux version for picture tests), `main` builds Windows.
 
-Ground pictures: Poly Haven (CC0). Fonts: Sofia Sans (OFL).
+- `Tools/Art`: Blender and Python sources of the models (`det.py`, `export2.py`, `nature.py`, `tobin2.py`), surfaces (`layers.py`) and explosions (`boom.c`).
+
+Surfaces, rocks and plants: Poly Haven (CC0). Flags: flag-icons by Panayiotis Lipiridis (MIT). Fonts: Sofia Sans (OFL).
