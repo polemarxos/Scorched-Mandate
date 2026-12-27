@@ -1,6 +1,6 @@
 Shader "Scorched/Ground"
 {
-    Properties { _A ("", 2D) = "gray" {} _AN ("", 2D) = "bump" {} _B ("", 2D) = "gray" {} _BN ("", 2D) = "bump" {} _R ("", 2D) = "gray" {} _RN ("", 2D) = "bump" {} _C ("", 2D) = "gray" {} _CN ("", 2D) = "bump" {} _Map ("road concrete patch water", 2D) = "black" {} _Nz ("", 2D) = "gray" {} _Tint ("", Color) = (1,1,1,1) _Tint2 ("", Color) = (1,1,1,1) _TintR ("", Color) = (1,1,1,1) _Water ("", Color) = (.05,.12,.12,1) }
+    Properties { _A ("", 2D) = "gray" {} _AN ("", 2D) = "bump" {} _B ("", 2D) = "gray" {} _BN ("", 2D) = "bump" {} _R ("", 2D) = "gray" {} _RN ("", 2D) = "bump" {} _C ("", 2D) = "gray" {} _CN ("", 2D) = "bump" {} _Map ("road concrete patch water", 2D) = "black" {} _M ("seen from the air", 2D) = "gray" {} _MN ("", 2D) = "bump" {} _TintM ("", Color) = (1,1,1,1) _Nz ("", 2D) = "gray" {} _Tint ("", Color) = (1,1,1,1) _Tint2 ("", Color) = (1,1,1,1) _TintR ("", Color) = (1,1,1,1) _Water ("", Color) = (.05,.12,.12,1) }
     SubShader
     {
         Tags { "RenderType"="Opaque" "Queue"="Geometry" }
@@ -8,20 +8,33 @@ Shader "Scorched/Ground"
         #pragma surface surf Standard fullforwardshadows vertex:vert finalcolor:fin
         #pragma target 4.0
         #include "Fow.cginc"
-        sampler2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _Map, _Nz; float4 _Tint, _Tint2, _TintR, _Water;
+        sampler2D _Map, _Nz; float4 _TintM, _Tint, _Tint2, _TintR, _Water;
         struct Input { float3 worldPos; };
         void vert(inout appdata_full v) { v.tangent = float4(1, 0, 0, -1); }
-        float3 N(sampler2D t, float2 u, float k) { return UnpackScaleNormal(tex2D(t, u), k); }
+        // one sampler for all the ground pictures: there are more of them than sampler places
+        #if defined(SHADER_TARGET_SURFACE_ANALYSIS)
+        sampler2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN;
+        #define G2(t, u) tex2D(t, u)
+        #define GL(t) tex2D(t, .5)
+        #define NN(t, u, k) UnpackScaleNormal(tex2D(t, u), k)
+        #else
+        Texture2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN; SamplerState sampler_A;
+        #define G2(t, u) t.Sample(sampler_A, u)
+        #define GL(t) t.SampleLevel(sampler_A, .5, 12)
+        #define NN(t, u, k) UnpackScaleNormal(t.Sample(sampler_A, u), k)
+        #endif
         void surf(Input i, inout SurfaceOutputStandard o)
         {
             float2 w = float2(i.worldPos.x, -i.worldPos.z), p = i.worldPos.xz; float4 m = tex2D(_Map, w / _MapN.x); float3 z1 = tex2D(_Nz, p * .021).rgb, z2 = tex2D(_Nz, p * .09).rgb, z3 = tex2D(_Nz, p * .006 + .4).rgb;
             // the same picture at two sizes hides that it repeats
-            float mix1 = smoothstep(.35, .65, z1.g); float3 a = lerp(tex2D(_A, p * .085).rgb, tex2D(_A, p.yx * .037 + .3).rgb, mix1 * .75); float3 na = lerp(N(_AN, p * .085, 1.1), N(_AN, p.yx * .037 + .3, 1.2), mix1 * .75);
-            float3 b = tex2D(_B, p * .1).rgb; float3 nb = N(_BN, p * .1, .5); float hb = dot(b, .333); float pb = saturate(smoothstep(.5, .62, z3.r * .55 + z1.r * .45 + (hb - .3) * .25) + m.b * 1.3 * smoothstep(.2, .6, z2.g + m.b * .4));
-            float3 c = lerp(a * _Tint.rgb, b * _Tint2.rgb, pb), n = lerp(na, nb, pb); float rd = smoothstep(.3, .62, m.r + (z2.r - .5) * .5); float3 r = tex2D(_R, p * .12).rgb; c = lerp(c, r * _TintR.rgb, rd * .85); n = lerp(n, N(_RN, p * .12, 1), rd * .85);
-            float co = smoothstep(.34, .58, m.g + (z2.g - .5) * .45); float3 k = tex2D(_C, p * .11).rgb; c = lerp(c, k * .82, co * .88); n = lerp(n, N(_CN, p * .11, .8), co); c *= .74 + .5 * z3.g; float sm = lerp(.08, .16, co);
+            float mix1 = smoothstep(.35, .65, z1.g); float3 a = lerp(G2(_A, p * .085).rgb, G2(_A, p.yx * .037 + .3).rgb, mix1 * .75); float3 na = lerp(NN(_AN, p * .085, 1.1), NN(_AN, p.yx * .037 + .3, 1.2), mix1 * .75);
+            // a photograph from the air for the large shapes, the close one only adds the grain
+            float mm = smoothstep(.42, .58, z3.r * .6 + z2.b * .4); float2 pr = float2(p.x * .8 - p.y * .6, p.x * .6 + p.y * .8); float3 ma = lerp(G2(_M, p * .034).rgb, G2(_M, pr * .023 + .37).rgb, mm), av = GL(_A).rgb; a = lerp(a * _Tint.rgb, ma * _TintM.rgb * lerp(1, clamp(a / max(av, .02), .35, 2.2), .6), .78); na = normalize(float3(na.xy * .8 + lerp(NN(_MN, p * .034, 1.25).xy, NN(_MN, pr * .023 + .37, 1.25).xy, mm), 1));
+            float3 b = G2(_B, p * .1).rgb; float3 nb = NN(_BN, p * .1, .5); float hb = dot(b, .333); float pb = saturate(smoothstep(.5, .62, z3.r * .55 + z1.r * .45 + (hb - .3) * .25) + m.b * 1.3 * smoothstep(.2, .6, z2.g + m.b * .4));
+            float3 c = lerp(a, b * _Tint2.rgb, pb * .7), n = lerp(na, nb, pb * .7); float rd = smoothstep(.3, .62, m.r + (z2.r - .5) * .5); float3 r = G2(_R, p * .12).rgb; c = lerp(c, r * _TintR.rgb, rd * .85); n = lerp(n, NN(_RN, p * .12, 1), rd * .85);
+            float co = smoothstep(.34, .58, m.g + (z2.g - .5) * .45); float3 k = G2(_C, p * .11).rgb; c = lerp(c, k * .82, co * .88); n = lerp(n, NN(_CN, p * .11, .8), co); c *= .82 + .34 * z3.g; float sm = lerp(.08, .16, co);
             float bank = smoothstep(.08, .4, m.a), wa = smoothstep(.46, .56, m.a); c *= lerp(1, .5, bank); sm = lerp(sm, .45, bank);
-            if (wa > 0) { float t = _MapN.w; float3 w1 = N(_AN, p * .05 + float2(t * .013, t * .02), .5), w2 = N(_AN, p.yx * .083 + float2(-t * .02, t * .011), .5); float foam = smoothstep(.6, .47, m.a) * smoothstep(.45, .62, z2.r + .12 * sin(t * 1.3 + z1.r * 20)); c = lerp(c, lerp(lerp(c * float3(.9, 1.1, 1) + _Water.rgb * .7, _Water.rgb, smoothstep(.5, .86, m.a)), .55, foam * .6), wa); n = lerp(n, normalize(float3((w1.xy + w2.xy) * 1.1, 1)), wa); sm = lerp(sm, .93 - foam * .6, wa); }
+            if (wa > 0) { float t = _MapN.w; float3 w1 = NN(_AN, p * .05 + float2(t * .013, t * .02), .5), w2 = NN(_AN, p.yx * .083 + float2(-t * .02, t * .011), .5); float foam = smoothstep(.6, .47, m.a) * smoothstep(.45, .62, z2.r + .12 * sin(t * 1.3 + z1.r * 20)); c = lerp(c, lerp(lerp(c * float3(.9, 1.1, 1) + _Water.rgb * .7, _Water.rgb, smoothstep(.5, .86, m.a)), .55, foam * .6), wa); n = lerp(n, normalize(float3((w1.xy + w2.xy) * 1.1, 1)), wa); sm = lerp(sm, .93 - foam * .6, wa); }
             // dunes and dips too shallow to matter for the wheels, but the light sees them
             { const float e = .012; float2 u = p * .011; float h = tex2D(_Nz, u).r, hx = tex2D(_Nz, u + float2(e, 0)).r, hz = tex2D(_Nz, u + float2(0, e)).r; float2 u2 = p * .05; float g = tex2D(_Nz, u2).g, gx = tex2D(_Nz, u2 + float2(.02, 0)).g, gz = tex2D(_Nz, u2 + float2(0, .02)).g; float k = 1 - wa; float dry = 1 - saturate(rd + co); float2 r2 = float2(h - hx, h - hz) * 3.4 + float2(g - gx, g - gz) * 1.5; if (_Theme < .5) { float rp = sin((p.x * .9 + p.y * .35 + z1.r * 9) * 4.2); r2 += float2(.9, .35) * cos((p.x * .9 + p.y * .35 + z1.r * 9) * 4.2) * .085 * smoothstep(.45, .6, z3.b) * dry * (1 - pb); } n.xy += r2 * k; c *= 1 + (h - .5) * .5 * k; }
             o.Albedo = c; o.Normal = normalize(n); o.Smoothness = sm; o.Metallic = 0;

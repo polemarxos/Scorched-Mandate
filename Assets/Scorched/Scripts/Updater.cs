@@ -2,109 +2,66 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace Scorched
 {
     /// <summary>
-    /// Windows player only: on start, asks GitHub for the latest release, and if it is newer than this build,
-    /// downloads ScorchedMandate-Windows.zip, counts down on the menu, quits and runs a batch file that waits for
-    /// the game to close, unzips over the game folder and starts it again. "-noupdate" turns it off.
+    /// Keeps the Windows game up to date by itself: asks GitHub for the latest release, downloads it while the player is in the
+    /// menu, closes the game, unzips over its folder and starts it again. "-noupdate" turns it off for one start.
     /// </summary>
     public class Updater : MonoBehaviour
     {
-        const string Api = "https://api.github.com/repos/polemarxos/Scorched-Mandate/releases/latest";
-        const string AssetName = "ScorchedMandate-Windows.zip";
-        public static string Status;
-        public static bool Busy;
+        public enum St { Off, Checking, Latest, Offline, Found, Loading, Ready, Failed }
+        public static St State = St.Off; public static string Tag = "", Error = ""; public static float Progress, Left; public static long Size; static Updater I; static bool later;
+        internal static string Api = "https://api.github.com/repos/polemarxos/Scorched-Mandate/releases/latest", AssetName = "ScorchedMandate-Windows.zip"; internal static bool Dry; // the self-test only downloads
+        public static bool Auto { get => PlayerPrefs.GetInt("autoupdate", 1) == 1; set => PlayerPrefs.SetInt("autoupdate", value ? 1 : 0); }
+        static string Zip => Path.Combine(Path.GetTempPath(), "ScorchedMandate_update.zip"); string url; bool go;
+
         public static void Begin(MonoBehaviour host)
         {
-            if (Application.platform != RuntimePlatform.WindowsPlayer) return;
-            foreach (var a in Environment.GetCommandLineArgs()) if (a == "-noupdate" || a == "-autotest") return;
-            host.gameObject.AddComponent<Updater>();
+            if (Application.platform != RuntimePlatform.WindowsPlayer) return; foreach (var a in Environment.GetCommandLineArgs()) if (a == "-noupdate" || a == "-autotest") return; I = host.gameObject.AddComponent<Updater>(); I.StartCoroutine(I.Check());
         }
+        internal static void Test(MonoBehaviour host) { I = host.gameObject.AddComponent<Updater>(); I.StartCoroutine(I.Check()); }
+        /// <summary>The button of the menu: look again, or start the download.</summary>
+        public static void Press() { if (!I) return; if (State == St.Found) I.go = true; else if (State == St.Ready) { later = false; Left = 0; } else if (State == St.Latest || State == St.Offline || State == St.Failed) { later = false; I.StopAllCoroutines(); I.StartCoroutine(I.Check()); } }
+        public static void Later() { later = true; }
+        public static bool Shown => !later && (State == St.Found || State == St.Loading || State == St.Ready || State == St.Failed);
 
-        [Serializable] class Asset { public string name; public string browser_download_url; }
+        [Serializable] class Asset { public string name; public string browser_download_url; public long size; }
         [Serializable] class Release { public string tag_name; public Asset[] assets; }
+        static int[] Ver(string v) { var p = v.TrimStart('v', 'V').Split('.'); var r = new int[3]; for (int i = 0; i < 3 && i < p.Length; i++) int.TryParse(p[i], out r[i]); return r; }
+        internal static bool Newer(string remote, string local) { var a = Ver(remote); var b = Ver(local); for (int i = 0; i < 3; i++) if (a[i] != b[i]) return a[i] > b[i]; return false; }
 
-        static int[] Ver(string v)
+        IEnumerator Check()
         {
-            v = v.TrimStart('v', 'V');
-            var parts = v.Split('.');
-            var r = new int[3];
-            for (int i = 0; i < 3 && i < parts.Length; i++) int.TryParse(parts[i], out r[i]);
-            return r;
+            State = St.Checking; Release rel = null; url = null; go = false;
+            using (var q = UnityWebRequest.Get(Api)) { q.SetRequestHeader("User-Agent", "ScorchedMandate-Updater"); q.SetRequestHeader("Accept", "application/vnd.github+json"); q.timeout = 15; yield return q.SendWebRequest(); if (q.responseCode == 404) { State = St.Latest; yield break; } if (q.result != UnityWebRequest.Result.Success) { UnityEngine.Debug.Log("[Updater] " + q.error); State = St.Offline; yield break; } try { rel = JsonUtility.FromJson<Release>(q.downloadHandler.text); } catch { } }
+            if (rel == null || string.IsNullOrEmpty(rel.tag_name)) { State = St.Offline; yield break; } Tag = rel.tag_name; if (!Newer(Tag, Application.version)) { State = St.Latest; yield break; }
+            if (rel.assets != null) foreach (var a in rel.assets) if (a.name == AssetName) { url = a.browser_download_url; Size = a.size; } if (url == null) { State = St.Latest; yield break; }
+            State = St.Found; while (!go && !(Auto && !later && (!Game.I || Game.I.mode == Mode.Menu))) yield return null;
+            State = St.Loading; Progress = 0; using (var d = new UnityWebRequest(url, UnityWebRequest.kHttpVerbGET)) { d.downloadHandler = new DownloadHandlerFile(Zip) { removeFileOnAbort = true }; d.SetRequestHeader("User-Agent", "ScorchedMandate-Updater"); var op = d.SendWebRequest(); while (!op.isDone) { Progress = Mathf.Max(0, d.downloadProgress); yield return null; } if (d.result != UnityWebRequest.Result.Success) { Fail(d.error); yield break; } }
+            // half a file must never replace the game
+            var f = new FileInfo(Zip); if (!f.Exists || (Size > 0 && f.Length != Size)) { Fail("size " + (f.Exists ? f.Length : 0) + " / " + Size); yield break; }
+            State = St.Ready; Left = 8; while (Left > 0) { if (later || (Game.I && Game.I.mode != Mode.Menu)) Left = 8; else Left -= Time.unscaledDeltaTime; yield return null; }
+            if (Dry) yield break; Install();
         }
+        static void Fail(string e) { Error = e; State = St.Failed; UnityEngine.Debug.Log("[Updater] failed: " + e); }
 
-        static bool Newer(string remote, string local)
-        {
-            var a = Ver(remote); var b = Ver(local);
-            for (int i = 0; i < 3; i++) if (a[i] != b[i]) return a[i] > b[i];
-            return false;
-        }
-
-        IEnumerator Start()
-        {
-            using (var req = UnityWebRequest.Get(Api))
-            {
-                req.SetRequestHeader("User-Agent", "ScorchedMandate-Updater");
-                req.SetRequestHeader("Accept", "application/vnd.github+json");
-                req.timeout = 15;
-                yield return req.SendWebRequest();
-                if (req.result != UnityWebRequest.Result.Success) { UnityEngine.Debug.Log("[Updater] check failed: " + req.error); yield break; }
-                Release rel = null;
-                try { rel = JsonUtility.FromJson<Release>(req.downloadHandler.text); } catch { }
-                if (rel == null || string.IsNullOrEmpty(rel.tag_name)) yield break;
-                if (!Newer(rel.tag_name, Application.version)) { UnityEngine.Debug.Log($"[Updater] up to date ({Application.version})"); yield break; }
-                string url = null;
-                if (rel.assets != null) foreach (var a in rel.assets) if (a.name == AssetName) url = a.browser_download_url;
-                if (url == null) yield break;
-
-                // only update from the menu: never interrupt a run
-                while (Game.I && Game.I.mode != Mode.Menu) yield return new WaitForSeconds(2f);
-                Busy = true;
-                Status = $"Downloading update {rel.tag_name}...";
-                string zip = Path.Combine(Path.GetTempPath(), "ScorchedMandate_update.zip");
-                using (var dl = new UnityWebRequest(url, UnityWebRequest.kHttpVerbGET))
-                {
-                    dl.downloadHandler = new DownloadHandlerFile(zip) { removeFileOnAbort = true };
-                    dl.SetRequestHeader("User-Agent", "ScorchedMandate-Updater");
-                    var op = dl.SendWebRequest();
-                    while (!op.isDone) { Status = $"Downloading update {rel.tag_name}... {Mathf.RoundToInt(dl.downloadProgress * 100)}%"; yield return null; }
-                    if (dl.result != UnityWebRequest.Result.Success) { Status = "Update failed: " + dl.error; Busy = false; yield break; }
-                }
-                for (int s = 5; s > 0; s--)
-                {
-                    if (Game.I && Game.I.mode != Mode.Menu) { Status = "Update ready: it installs next time you are in the menu"; Busy = false; yield break; }
-                    Status = $"Update {rel.tag_name} downloaded: restarting in {s}...";
-                    yield return new WaitForSeconds(1f);
-                }
-                Install(zip);
-            }
-        }
-
-        static void Install(string zip)
+        static void Install()
         {
             try
             {
-                string dir = Path.GetDirectoryName(Application.dataPath);
-                string exe = Path.Combine(dir, "ScorchedMandate.exe");
-                int pid = Process.GetCurrentProcess().Id;
-                string bat = Path.Combine(Path.GetTempPath(), "ScorchedMandate_update.bat");
-                File.WriteAllText(bat,
-$@"@echo off
-:wait
-tasklist /FI ""PID eq {pid}"" | find ""{pid}"" >nul && (timeout /t 1 /nobreak >nul & goto wait)
-tar -xf ""{zip}"" -C ""{dir}""
-if errorlevel 1 powershell -NoProfile -Command ""Expand-Archive -Force '{zip}' '{dir}'""
-del ""{zip}""
-start """" ""{exe}""
-");
-                Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{bat}\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden });
-                Application.Quit();
+                string dir = Path.GetDirectoryName(Application.dataPath), exe = Path.Combine(dir, "ScorchedMandate.exe"), bat = Path.Combine(Path.GetTempPath(), "ScorchedMandate_update.bat"); int pid = Process.GetCurrentProcess().Id;
+                // a folder where the game may not write: say so now, not after closing
+                string probe = Path.Combine(dir, "update.tmp"); File.WriteAllText(probe, "x"); File.Delete(probe);
+                // 65001: names of folders in Greek
+                File.WriteAllText(bat, $"@echo off\r\nchcp 65001 >nul\r\n:wait\r\ntasklist /FI \"PID eq {pid}\" | find \"{pid}\" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\ntar -xf \"{Zip}\" -C \"{dir}\"\r\nif errorlevel 1 powershell -NoProfile -Command \"Expand-Archive -Force -LiteralPath '{Zip.Replace("'", "''")}' -DestinationPath '{dir.Replace("'", "''")}'\"\r\ndel \"{Zip}\"\r\nstart \"\" \"{exe}\"\r\n", new UTF8Encoding(false));
+                Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"\"{bat}\"\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden }); Application.Quit();
             }
-            catch (Exception e) { Status = "Update failed: " + e.Message; Busy = false; }
+            catch (Exception e) { Fail(e.Message); }
         }
     }
 }

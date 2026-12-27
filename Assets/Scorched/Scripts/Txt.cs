@@ -28,7 +28,7 @@ namespace Scorched
             {"you",new[]{"Εσύ","You"}},
             {"foe",new[]{"Εχθρός","Enemy"}},
             {"made",new[]{"Μονάδες","Units"}},
-            {"again",new[]{"Στο μενού","To the menu"}},{"kills",new[]{"Κατέστρεψες","Kills"}},
+            {"musv",new[]{"Μουσική","Music"}},{"voiv",new[]{"Φωνές","Voices"}},{"uchk",new[]{"Ψάχνω για νέα έκδοση...","Looking for a new version..."}},{"ulast",new[]{"Έχεις την τελευταία έκδοση.","You have the latest version."}},{"uoff",new[]{"Χωρίς σύνδεση για ενημέρωση.","No connection for updates."}},{"uagain",new[]{"Έλεγχος","Check"}},{"unew",new[]{"Νέα έκδοση","New version"}},{"ufound",new[]{"Κατεβαίνει και μπαίνει μόνη της. Οι ρυθμίσεις σου μένουν.","It downloads and installs by itself. Your settings stay."}},{"uload",new[]{"Κατεβαίνει η νέα έκδοση","Downloading the new version"}},{"uready",new[]{"Έτοιμη. Το παιχνίδι κλείνει και ξανανοίγει σε #.","Ready. The game closes and opens again in #."}},{"ufail",new[]{"Η ενημέρωση δεν έγινε:","The update failed:"}},{"unow",new[]{"Τώρα","Now"}},{"ulater",new[]{"Αργότερα","Later"}},{"utry",new[]{"Ξανά","Try again"}},{"uauto1",new[]{"Ενημέρωση: μόνη της","Updates: automatic"}},{"uauto0",new[]{"Ενημέρωση: με ρωτά","Updates: ask me"}},{"credit",new[]{"Μουσική: Kevin MacLeod (incompetech.com), CC BY 4.0","Music: Kevin MacLeod (incompetech.com), CC BY 4.0"}},{"again",new[]{"Στο μενού","To the menu"}},{"kills",new[]{"Κατέστρεψες","Kills"}},
             {"lost",new[]{"Απώλειες","Losses"}},
             {"mined",new[]{"Έσοδα","Income"}},
             {"time",new[]{"Διάρκεια","Time"}},
