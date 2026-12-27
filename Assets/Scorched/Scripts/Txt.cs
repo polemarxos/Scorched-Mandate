@@ -28,7 +28,7 @@ namespace Scorched
             {"you",new[]{"Εσύ","You"}},
             {"foe",new[]{"Εχθρός","Enemy"}},
             {"made",new[]{"Μονάδες","Units"}},
-            {"kills",new[]{"Καταστροφές","Kills"}},
+            {"again",new[]{"Στο μενού","To the menu"}},{"kills",new[]{"Κατέστρεψες","Kills"}},
             {"lost",new[]{"Απώλειες","Losses"}},
             {"mined",new[]{"Έσοδα","Income"}},
             {"time",new[]{"Διάρκεια","Time"}},

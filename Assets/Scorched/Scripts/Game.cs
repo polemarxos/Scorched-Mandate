@@ -19,7 +19,7 @@ namespace Scorched
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { if (I) return; var g = new GameObject("Game"); DontDestroyOnLoad(g); g.AddComponent<Game>(); }
         void Awake()
         {
-            I = this; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; V = gameObject.AddComponent<View>(); V.quality = PlayerPrefs.GetInt("gfx", 2); V.Init(); gameObject.AddComponent<Sfx>(); H = gameObject.AddComponent<Hud>(); mapId = PlayerPrefs.GetString("map", "basin"); money = PlayerPrefs.GetInt("money", 8000); for (int i = 0; i < 8; i++) slots[i] = new Slot { type = PlayerPrefs.GetInt("st" + i, i == 0 ? 9 : i == 1 ? 2 : 0), nat = PlayerPrefs.GetInt("sn" + i, i == 0 ? 4 : -1), team = PlayerPrefs.GetInt("sm" + i, i) }; slots[0].type = 9; if (slots[0].nat < 0) slots[0].nat = 0;
+            I = this; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; V = gameObject.AddComponent<View>(); V.quality = int.Parse(AutoTest.Arg("-gfx", PlayerPrefs.GetInt("gfx", 2).ToString())); V.Init(); gameObject.AddComponent<Sfx>(); H = gameObject.AddComponent<Hud>(); mapId = PlayerPrefs.GetString("map", "basin"); money = PlayerPrefs.GetInt("money", 8000); for (int i = 0; i < 8; i++) slots[i] = new Slot { type = PlayerPrefs.GetInt("st" + i, i == 0 ? 9 : i == 1 ? 2 : 0), nat = PlayerPrefs.GetInt("sn" + i, i == 0 ? 4 : -1), team = PlayerPrefs.GetInt("sm" + i, i) }; slots[0].type = 9; if (slots[0].nat < 0) slots[0].nat = 0;
             Icons(); foreach (var a in Environment.GetCommandLineArgs()) if (a == "-autotest") { held = true; gameObject.AddComponent<AutoTest>(); } Demo(); Updater.Begin(this);
         }
         void Icons()
