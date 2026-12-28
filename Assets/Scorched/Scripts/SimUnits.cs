@@ -39,7 +39,7 @@ namespace Scorched
             if (!b.U && b.hp < b.mhp && t - b.hitT > 12) b.hp = Math.Min(b.mhp, b.hp + b.mhp * .004f * DT * 15);
         }
 // where things are on an airfield: the runway in front, a lane for taxiing, four stands before the hangars
-        const float RunZ = 3.75f, LaneZ = 1.35f, StandZ = -1.0f, RunX = 7.2f;
+        const float RunZ = 3.75f, LaneZ = 1.35f, StandZ = -1.5f, RunX = 7.2f;
         public void PadT(Ent u, Ent b) => Pad(u, b);
         void Pad(Ent u, Ent b) { int s = 0; while (true) { bool used = false; foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.slot == s) used = true; if (!used) break; s++; } u.home = b.id; u.slot = s; u.hx = b.x - 5.4f + s * 3.6f; u.hz = b.z + StandZ; u.x = u.hx; u.z = u.hz; u.px = u.x; u.pz = u.z; u.h = 0; u.air = 0; u.y = 0; u.gp = 0; }
 
@@ -167,7 +167,7 @@ bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home =
                 float want = u.gp == 1 ? PI / 2 * dir : 0, q = Wrap(want - u.h); u.vv = 0; u.mv = 0; u.h = Wrap(u.h + Cl(q, -2.2f * DT, 2.2f * DT)); if (Math.Abs(q) > .04f) return; u.h = want; if (u.gp == 1) { u.gp = 2; } else { u.x = u.hx; u.z = u.hz; u.gp = 0; u.re = 0; u.ammo = 0; } return;
             }
             // wait for the plane in front
-            float a = At(X - u.x, Z - u.z), sx = Sin(a), sz = Cos(a); if (u.gw < 12) foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.air == 0 && o.gp != 0) { float ox = o.x - u.x, oz = o.z - u.z, f = ox * sx + oz * sz; if (f > .3f && f < 3.4f && Math.Abs(ox * sz - oz * sx) < 1.4f) { u.gw += DT; u.vv = 0; u.mv = 0; return; } }
+            float a = At(X - u.x, Z - u.z), sx = Sin(a), sz = Cos(a); if (u.gw < 12) foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.air == 0 && o.gp != 0) { float ox = o.x - u.x, oz = o.z - u.z, f = ox * sx + oz * sz; if (f > .3f && f < 5 && Math.Abs(ox * sz - oz * sx) < 2.2f) { u.gw += DT; u.vv = 0; u.mv = 0; return; } }
             float e = Wrap(a - u.h); u.h = Wrap(u.h + Cl(e, -3 * DT, 3 * DT)); float v = Math.Abs(e) > .5f ? 0 : Math.Min(4.6f, 1.2f + D * 2.5f); u.vv += (v - u.vv) * Math.Min(1, DT * 6); u.x += Sin(u.h) * u.vv * DT; u.z += Cos(u.h) * u.vv * DT; u.mv = u.vv;
         }
         void StepHover(Ent u)

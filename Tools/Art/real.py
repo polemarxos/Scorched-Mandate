@@ -164,6 +164,6 @@ def m_heavy(p):
         box((0,-1.65,.46),(1.35,.7,.6),p.b,.06);crew(p,(-.55,.5,.88),True,1.1);cyl((0,-.45,1.1),.18,.44,p.b,n=20);box((0,-.64,1.16),(.2,.03,.15),p.gl,0);basket(p,2.5,1.9,.16,.5,.6);tarp(p,(0,2.25,.3),2.0,.17);box((0,1.35,.895),(1.2,.6,.03),p.acc,.01);ants(p,[(-1.2,1.5,.8,2.2),(1.2,1.5,.8,2.0)])
 def m_ramp(p):m_il(p)
 SG=.54
-RM={'ihq':(hqR,RP,.68),'ipower':(powerR,RP,.72),'isupply':(supplyR,RP,.78),'ibarracks':(barracksR,RP,.76),'ifactory':(factoryR,RP,.72),'iair':(airfieldR,RP,.8),'isilo':(silo,RP,.8),'iuplink':(uplink,RP,.86),'rtunnel':(tunnel,RP,.8),'mauler':(m_gr,I,SG),'goliath':(m_heavy,I,.6),'rampart':(m_ramp,I,.62),'jet':(jet,I,.5)}
+RM={'ihq':(hqR,RP,.68),'ipower':(powerR,RP,.72),'isupply':(supplyR,RP,.78),'ibarracks':(barracksR,RP,.76),'ifactory':(factoryR,RP,.72),'iair':(airfieldR,RP,.8),'isilo':(silo,RP,.8),'iuplink':(uplink,RP,.86),'rtunnel':(tunnel,RP,.8),'mauler':(m_gr,I,SG),'goliath':(m_heavy,I,.6),'rampart':(m_ramp,I,.62),'jet':(jet,I,.45)}
 for n_,f_ in MBT.items():RM['mauler_'+n_]=(f_,I,SG)
 M.update(RM);[G.pop(k,None)for k in RM if k!='isilo']
