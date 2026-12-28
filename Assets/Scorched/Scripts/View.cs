@@ -178,7 +178,7 @@ namespace Scorched
         /// <summary>What belongs to a hero: small drones around, the flame of the jetpack, the ring of the dug-in Bear.</summary>
         void Hero(Ent u, float x, float y, float z, float dt)
         {
-            if (S.Ally(u.pl, me) || me < 0) Ring(x, z, 2.5f, C(1, .8f, .3f), .35f); int n = u.k == "kara" ? 4 : u.k == "lotus" ? 1 : 0; for (int i = 0; i < n; i++) { float a = T * .9f + i * 1.571f + u.id, q = n == 1 ? .8f : 1.7f; var o = L(u.pl); o.s = .42f; Art.Draw("sdrone", x + Mathf.Cos(a) * q, 2.5f + Mathf.Sin(T * 2.3f + i * 2) * .18f, z + Mathf.Sin(a) * q, -a, o); }
+            if (S.Ally(u.pl, me) || me < 0) Ring(x, z, 2.5f, C(1, .8f, .3f), .35f); int n = u.k == "kara" ? 4 : u.k == "lotus" ? 1 : 0; for (int i = 0; i < n; i++) { float a = T * .9f + i * 1.571f + u.id, q = n == 1 ? .8f : 1.7f; var o = L(u.pl); o.s = .8f; Art.Draw("quad", x + Mathf.Cos(a) * q, 2.5f + Mathf.Sin(T * 2.3f + i * 2) * .18f, z + Mathf.Sin(a) * q, -a, o); }
             if (u.jt > 0) for (int i = 0; i < 2; i++) Add(Mk(2, x, y + .5f, z, .35f, .7f, .25f, C(4, 2.2f, .7f), .9f)); if (u.hold > S.t) Ring(x, z, 4.5f, C(.4f, .9f, 1), .8f);
         }
         void Units(float dt, float al)

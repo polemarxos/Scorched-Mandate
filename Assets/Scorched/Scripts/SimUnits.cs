@@ -170,7 +170,7 @@ namespace Scorched
         void Fly(Ent u)
         {
             u.jt -= DT; float k = Cl(1 - u.jt / 1.5f, 0, 1); u.x = u.jx0 + (u.jx - u.jx0) * k; u.z = u.jz0 + (u.jz - u.jz0) * k; u.y = 4 * k * (1 - k) * 6; u.h = At(u.jx - u.jx0, u.jz - u.jz0); u.mv = 0; if (u.jt > 0) return;
-            u.y = 0; u.jt = 0; if (!Free(u.x, u.z)) Unstick(u); u.px = u.x; u.pz = u.z; u.gx = u.x; u.gz = u.z; u.hasG = true; Ent b = null; float bd = 4.5f; foreach (var e in blds) if (Foe(e.pl, u.pl)) { float d = Dist(u, e); if (d < bd) { bd = d; b = e; } } if (b != null) Hurt(b, 900, Dt.Raw, u, u.pl); ev.Add(new Ev { k = "land", x = b?.x ?? u.x, z = b?.z ?? u.z, pl = u.pl, b = b != null }); Boom(u.x, u.z, 4, 260, Dt.Blast, u);
+            u.y = 0; u.jt = 0; if (!Free(u.x, u.z)) Unstick(u); u.px = u.x; u.pz = u.z; u.gx = u.x; u.gz = u.z; u.hasG = true; Ent b = null; float bd = 4.5f; foreach (var e in blds) if (Foe(e.pl, u.pl)) { float d = Dist(u, e); if (d < bd) { bd = d; b = e; } } if (b != null) Hurt(b, 600, Dt.Raw, u, u.pl); ev.Add(new Ev { k = "land", x = b?.x ?? u.x, z = b?.z ?? u.z, pl = u.pl, b = b != null }); Boom(u.x, u.z, 4, 260, Dt.Blast, u);
         }
         /// <summary>What this hero can aim at near a point: an enemy for the mark and the takeover.</summary>
         public Ent HeroAim(Ent u, float x, float z)

@@ -230,6 +230,11 @@ def commando(p):
     man(p,'rifle');[box((s*.12,.3,1.1),(.2,.16,.42),p.k,.02)for s in(-1,1)];box((0,-.02,1.68),(.36,.36,.1),p.acc,0);box((0,-.155,1.5),(.24,.05,.1),p.k,0)
 def sdrone(p):
     mesh([(0,-1.5,0),(1.4,1.0,0),(0,.6,.22),(-1.4,1.0,0),(0,.6,-.16)],[(0,1,2),(0,2,3),(0,4,1),(0,3,4),(1,4,2),(3,2,4)],p.a,0);box((0,.75,.1),(.25,.4,.3),p.acc,0)
+def quad(p):
+    box((0,0,0),(.34,.5,.14),p.a,.04);box((0,.02,.09),(.22,.3,.06),p.k,.02);box((0,-.27,-.03),(.12,.1,.1),p.k,.02);cyl((0,-.33,-.03),.035,.03,p.g,(pi/2,0,0),0,n=10);box((0,.18,.08),(.24,.06,.05),p.acc,0)
+    for a in(-1,1):
+        for b in(-1,1):rod((a*.12,b*.16,.02),(a*.5,b*.5,.07),.03,p.k);cyl((a*.5,b*.5,.1),.05,.12,p.k,n=8);[box((a*.5,b*.5,.17),(.62,.05,.012),p.s,0,(0,0,q+a*b))for q in(0,1.57)]
+        for b in(-1,1):rod((a*.13,b*.2,-.06),(a*.18,b*.22,-.2),.015,p.k)
 def msl(p):missile((0,0,0),p.wh,p.acc,p.k,1.0)
 exec(open('supers.py').read())
 def part(fn,k,piv):
@@ -250,7 +255,7 @@ ROLE={I.a.name:.25,I.b.name:.5,I.acc.name:.75,B.a.name:.25,B.b.name:.5,B.acc.nam
 SUP='valkyrie colossus leviathan hive kerberos zagros sentinel siege burrower'.split()
 M={'ihq':(hq,B,.72),'ipower':(power,B,.72),'isupply':(refinery,B,.8),'ibarracks':(halls,B,.72),'ifactory':(factory,B,.72),'iair':(airfield,B,.72),'iflak':(pill,B,.78),'isilo':(silo,B,.8),'iuplink':(uplink,B,.86),'nuke':(nuke,I,.8),'rtunnel':(tunnel,B,.8),
  'dozer':(dozer,I,.62),'itruck':(cargo,I,.6),'conscript':(lambda p:man(p,'rifle'),I,.86),'irocket':(lambda p:man(p,'rpg'),I,.86),'commando':(commando,I,.9),'mauler':(tank,I,.62),'goliath':(lambda p:tank(p,1,0,'heavy'),I,.62),'flaktrack':(flaktrack,I,.62),'guntruck':(lambda p:truck(p,'gun'),I,.62),'rockettruck':(lambda p:truck(p,'rockets'),I,.64),'jet':(jet,I,.62),
- 'hornet':(hornet,I,.6),'falcon':(falcon,I,.5),'stormrack':(rack,I,.52),'behemoth':(behemoth,I,.6),'aegis':(aegis,I,.52),'longbow':(longbow,I,.52),'rampart':(rampart,I,.64),'sdrone':(sdrone,I,.6),'msl':(msl,I,.8),
+ 'hornet':(hornet,I,.6),'falcon':(falcon,I,.5),'stormrack':(rack,I,.52),'behemoth':(behemoth,I,.6),'aegis':(aegis,I,.52),'longbow':(longbow,I,.52),'rampart':(rampart,I,.64),'sdrone':(sdrone,I,.6),'msl':(msl,I,.8),'quad':(quad,I,.62),
  'valkyrie':(lambda p:valkyrie(p,1),I,.6),'colossus':(colossus,I,.6),'leviathan':(leviathan,I,.6),'hive':(lambda p:hive(p,1),I,.54),'kerberos':(lambda p:kerberos(p,1),I,.63),'zagros':(zagros,I,.55),'sentinel':(sentinel,I,.63),'siege':(siege,I,.56),'burrower':(burrower,I,.62),'mine':(mine,I,.8),'apc':(apc,I,.6),'skylift':(skylift,I,.56),'fir':(fir,U,.72),'oak':(oak,U,.72),'tower':(tower,U,.8),'rubble':(rubble,U,.8),
  'derrick':(derrick,U,.7),'pile':(pile,U,.75),'house0':(lambda p:house(p,0),U,.8),'house1':(lambda p:house(p,1),U,.8),'ruin':(ruin,U,.8),'palm':(palm,U,.72),'missile':(missl,I,.8)}
 G={'mauler':4,'goliath':5,'apc':22,'rampart':18,'behemoth':31,'stormrack':15,'aegis':18,'longbow':15,'siege':20,'burrower':4,'valkyrie':26,'colossus':48,'leviathan':53,'kerberos':40,'zagros':31,'sentinel':31,'skylift':18,'hornet':4,'hive':8,'ihq':26,'ifactory':18,'ipower':5,'isupply':5,'isilo':5,'iuplink':4}
