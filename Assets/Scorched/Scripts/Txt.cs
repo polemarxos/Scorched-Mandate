@@ -48,7 +48,7 @@ namespace Scorched
             {"capE",new[]{"Ο εχθρός πήρε γεώτρηση","The enemy took a derrick"}},
             {"nukeL",new[]{"Εκτοξεύτηκε πυρηνικός πύραυλος!","Nuclear missile launched!"}},
             {"satL",new[]{"Ο δορυφόρος κλείδωσε στόχο!","The satellite has locked on!"}},
-            {"hyperL",new[]{"Εκτοξεύτηκαν υπερηχητικοί πύραυλοι!","Hypersonic missiles launched!"}},
+            {"launchL",new[]{"Εκτόξευση: ","Launched: "}},{"hyperL",new[]{"Εκτοξεύτηκαν υπερηχητικοί πύραυλοι!","Hypersonic missiles launched!"}},
             {"swarmL",new[]{"Έρχεται σμήνος από drones!","Drone swarm inbound!"}},
             {"keravnosL",new[]{"Εκτοξεύτηκαν πύραυλοι Keravnos!","Keravnos missiles launched!"}},
             {"salvoL",new[]{"Εκτοξεύτηκε ομοβροντία πυραύλων!","Missile salvo launched!"}},
