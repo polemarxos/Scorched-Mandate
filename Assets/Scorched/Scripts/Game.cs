@@ -26,7 +26,7 @@ namespace Scorched
         }
         void Icons()
         {
-            Art.World(160, false, 0, 0); foreach (var q in Data.Nats) { Art.Pal(9, q, Art.Hex(q.pal[2])); Art.Icons["nat_" + q.id] = Art.Icon(q.star, 256, .62f); foreach (var u in Data.Units) if (Art.Models.ContainsKey(u.id)) Art.Icons[q.id + "_" + u.id] = Art.Icon(Mine(u.id, q.id), 192, u.ar == Ar.Inf ? .35f : .7f); foreach (var b in Data.Blds) if (Art.Models.ContainsKey(b.id)) Art.Icons[q.id + "_" + b.id] = Art.Icon(b.id == "isilo" ? q.sm : b.id, 128, .7f); } Art.Icons["pile"] = Art.Icon("pile", 128, .7f);
+            Art.World(160, false, 0, 0); foreach (var q in Data.Nats) { Art.Pal(9, q, Art.Hex(q.pal[2])); Art.Icons["nat_" + q.id] = Art.Icon(Mine(q.star, q.id), 256, .62f); foreach (var u in Data.Units) if (Art.Models.ContainsKey(u.id)) Art.Icons[q.id + "_" + u.id] = Art.Icon(Mine(u.id, q.id), 192, u.ar == Ar.Inf ? .35f : .7f); foreach (var b in Data.Blds) if (Art.Models.ContainsKey(b.id)) Art.Icons[q.id + "_" + b.id] = Art.Icon(b.id == "isilo" ? q.sm : b.id, 128, .7f); } Art.Icons["pile"] = Art.Icon("pile", 128, .7f);
             foreach (var t in Resources.LoadAll<Texture2D>("Icons")) Art.Icons["i_" + t.name] = t;
         }
         public void SavePrefs() { PlayerPrefs.SetString("map", mapId); PlayerPrefs.SetInt("money", money); PlayerPrefs.SetInt("sky", sky); for (int i = 0; i < 8; i++) { PlayerPrefs.SetInt("st" + i, slots[i].type); PlayerPrefs.SetInt("sn" + i, slots[i].nat); PlayerPrefs.SetInt("sm" + i, slots[i].team); } PlayerPrefs.Save(); }
