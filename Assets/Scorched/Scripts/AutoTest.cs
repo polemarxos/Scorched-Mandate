@@ -26,6 +26,7 @@ namespace Scorched
             }
             if (sc == "all" || sc == "fx") yield return Things();
             if (sc == "all" || sc == "hero") yield return Heroes();
+            if (sc == "icons") foreach (var q in Art.Icons) if (q.Key.StartsWith("gr_") || q.Key.StartsWith("nat_")) { var rt = RenderTexture.GetTemporary(256, 256, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); Graphics.Blit(q.Value, rt); RenderTexture.active = rt; var t = new Texture2D(256, 256, TextureFormat.RGBA32, false); t.ReadPixels(new Rect(0, 0, 256, 256), 0, 0); RenderTexture.active = null; RenderTexture.ReleaseTemporary(rt); File.WriteAllBytes(Path.Combine(dir, q.Key + ".png"), t.EncodeToPNG()); }
             if (sc == "atlas") { Art.Mute = false; foreach (var m in new[] { "basin", "pass", "river", "cross", "ring", "isles", "basin_xl", "pass_xl", "river_xl", "cross_xl", "ring_xl", "isles_xl" }) { Set(m, Enumerable.Range(0, MapDef.Of(m).Players).Select(i => (i == 0 ? 9 : 2, i % 7, i)).ToArray()); g.StartBattle(5); yield return null; var t = g.V.MapPic(1024); File.WriteAllBytes(Path.Combine(dir, "atlas_" + m + ".jpg"), t.EncodeToJPG(95)); Debug.Log("[Test] atlas " + m); } }
             if (sc == "all" || sc == "look")
             {
