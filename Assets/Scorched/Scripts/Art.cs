@@ -10,7 +10,7 @@ namespace Scorched
     /// <summary>Models, textures made in code, materials, and the drawing of many copies at once.</summary>
     public static class Art
     {
-        public class Part { public string k; public Vector3 pivot; public Mesh mesh; public Matrix4x4[] m; public Vector4[] ia; public int n; public MaterialPropertyBlock mpb; }
+        public class Part { public string k; public Vector3 pivot; public Mesh mesh; public Matrix4x4[] m; public Vector4[] ia; public int n; public MaterialPropertyBlock mpb;  public int fr;}
         public class Model { public string k; public Part[] parts; public float top; public Bounds box; }
         public static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>(); public static Material Mat, Ground, Fx, Decal, Glow, Dome, Post, Flag; public static Mesh FlagMesh; public static readonly Dictionary<string, Texture2D> Flags = new Dictionary<string, Texture2D>(); public static Texture2D Noise, FogT, FxAtlas, DecalAtlas; static readonly Vector4[] pal = new Vector4[30]; static readonly int IA = Shader.PropertyToID("_IA"), PAL = Shader.PropertyToID("_Pal"), MAPN = Shader.PropertyToID("_MapN");
         public static readonly Dictionary<string, Texture> Icons = new Dictionary<string, Texture>();
@@ -54,13 +54,18 @@ namespace Scorched
                 string S() { int l = r.ReadByte(); return Encoding.ASCII.GetString(r.ReadBytes(l)); } int n = r.ReadInt32();
                 for (int q = 0; q < n; q++)
                 {
-                    string k = S(); float sc = r.ReadSingle(); int pc = r.ReadByte(); var parts = new Part[pc];
+                    string k = S(); float sc = r.ReadSingle(); int pc = r.ReadByte(); var parts = new Part[pc]; List<Vector2> y = null; Color32[] c = null; List<Vector4> x = null; int[] f = null;
                     for (int p = 0; p < pc; p++)
                     {
-                        string pk = S(); float px = r.ReadSingle(), py = r.ReadSingle(), pz = r.ReadSingle(); int nv = r.ReadInt32(), nf = r.ReadInt32(), wide = r.ReadByte(); var y = new List<Vector2>(nv); var v = new Vector3[nv]; var nr = new Vector3[nv]; var c = new Color32[nv]; var x = new List<Vector4>(nv); var f = new int[nf];
-                        for (int i = 0; i < nv; i++) { float a = r.ReadInt16(), d = r.ReadInt16(), e = r.ReadInt16(); v[i] = new Vector3(a * sc, d * sc, -e * sc); } for (int i = 0; i < nv; i++) { float a = r.ReadSByte(), d = r.ReadSByte(), e = r.ReadSByte(); nr[i] = new Vector3(a, d, -e).normalized; } for (int i = 0; i < nv; i++) c[i] = new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte()); for (int i = 0; i < nv; i++) x.Add(new Vector4(r.ReadByte() / 255f, r.ReadByte() / 255f, r.ReadByte() / 255f, r.ReadByte() / 255f));
-                        for (int i = 0; i < nv; i++) { y.Add(new Vector2(r.ReadByte() / 255f, r.ReadByte() / 255f)); r.ReadUInt16(); }
-                        for (int i = 0; i < nf; i++) f[i] = wide == 4 ? r.ReadInt32() : r.ReadUInt16(); for (int i = 0; i < nf; i += 3) { int h = f[i + 1]; f[i + 1] = f[i + 2]; f[i + 2] = h; } var m = new Mesh { name = k + "_" + pk, indexFormat = nv > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; m.vertices = v; m.normals = nr; m.colors32 = c; m.SetUVs(0, x); m.SetUVs(1, y); m.triangles = f; m.RecalculateBounds(); parts[p] = new Part { k = pk, pivot = new Vector3(px, py, -pz), mesh = m };
+                        string pk = S(); float px = r.ReadSingle(), py = r.ReadSingle(), pz = r.ReadSingle(); int nv = r.ReadInt32(), nf = r.ReadInt32(), wide = r.ReadByte(); var v = new Vector3[nv]; var nr = new Vector3[nv];
+                        for (int i = 0; i < nv; i++) { float a = r.ReadInt16(), d = r.ReadInt16(), e = r.ReadInt16(); v[i] = new Vector3(a * sc, d * sc, -e * sc); } for (int i = 0; i < nv; i++) { float a = r.ReadSByte(), d = r.ReadSByte(), e = r.ReadSByte(); nr[i] = new Vector3(a, d, -e).normalized; }
+                        if (wide > 0) // the frames of a running soldier share everything but places and normals
+                        {
+                            y = new List<Vector2>(nv); c = new Color32[nv]; x = new List<Vector4>(nv); f = new int[nf]; for (int i = 0; i < nv; i++) c[i] = new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte()); for (int i = 0; i < nv; i++) x.Add(new Vector4(r.ReadByte() / 255f, r.ReadByte() / 255f, r.ReadByte() / 255f, r.ReadByte() / 255f));
+                            for (int i = 0; i < nv; i++) { y.Add(new Vector2(r.ReadByte() / 255f, r.ReadByte() / 255f)); r.ReadUInt16(); }
+                            for (int i = 0; i < nf; i++) f[i] = wide == 4 ? r.ReadInt32() : r.ReadUInt16(); for (int i = 0; i < nf; i += 3) { int h = f[i + 1]; f[i + 1] = f[i + 2]; f[i + 2] = h; }
+                        }
+                        var m = new Mesh { name = k + "_" + pk, indexFormat = nv > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; m.vertices = v; m.normals = nr; m.colors32 = c; m.SetUVs(0, x); m.SetUVs(1, y); m.triangles = f; m.RecalculateBounds(); parts[p] = new Part { k = pk, fr = pk[0] == 'f' ? Convert.ToInt32(pk.Substring(1), 16) : 0, pivot = new Vector3(px, py, -pz), mesh = m };
                     }
                     Add(k, parts);
                 }
@@ -68,7 +73,7 @@ namespace Scorched
         }
         static void Add(string k, Part[] parts)
         {
-            var d = Data.Unit(k); var bd = Data.Bld(k); int cap = d != null ? d.One ? 16 : 400 : bd != null ? 90 : k == "missile" ? 300 : k == "peb" ? 700 : k.StartsWith("grass") ? 1000 : k.StartsWith("bush") ? 400 : k == "palm" || k == "quiver" || k.StartsWith("fir") || k.StartsWith("oak") ? 320 : k == "mine" ? 200 : 90; var o = new Model { k = k, parts = parts }; bool first = true; foreach (var p in parts) { p.m = new Matrix4x4[cap]; p.ia = new Vector4[cap]; p.mpb = new MaterialPropertyBlock(); var b = p.mesh.bounds; b.center += p.pivot; if (first) o.box = b; else o.box.Encapsulate(b); first = false; } o.top = o.box.max.y; Models[k] = o;
+            var d = Data.Unit(k); var bd = Data.Bld(k); int cap = d != null ? d.One ? 16 : 400 : bd != null ? 90 : k == "missile" ? 300 : k == "peb" ? 700 : k.StartsWith("grass") ? 1000 : k.StartsWith("bush") ? 400 : k == "palm" || k == "quiver" || k.StartsWith("fir") || k.StartsWith("oak") ? 320 : k == "mine" ? 200 : 90; var o = new Model { k = k, parts = parts }; bool first = true; foreach (var p in parts) { p.m = new Matrix4x4[cap]; p.ia = new Vector4[cap]; p.mpb = new MaterialPropertyBlock(); var b = p.mesh.bounds; b.center += p.pivot; if (p.k[0] == 'f' && p.k != "f8") continue; if (first) o.box = b; else o.box.Encapsulate(b); first = false; } o.top = o.box.max.y; Models[k] = o;
         }
         // ---- colours of the armies
         public static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
@@ -79,14 +84,14 @@ namespace Scorched
         public static void World(float n, bool fog, float snow, float t) { Shader.SetGlobalVector(MAPN, new Vector4(n, fog ? 1 : 0, snow, t)); Shader.SetGlobalFloat("_GameT", t); }
 
         // ---- drawing
-        public struct Look { public float th, th2, th3, leg, rx, rz, s, sy, hit, burn, clip, fire; public int pl; public static Look New(int pl) => new Look { s = 1, sy = 1, clip = 99, pl = pl }; }
+        public struct Look { public float th, th2, th3, leg, rx, rz, s, sy, hit, burn, clip, fire; public int pl, frame; public static Look New(int pl) => new Look { frame = 9, s = 1, sy = 1, clip = 99, pl = pl }; }
         static readonly Quaternion id = Quaternion.identity;
         public static void Draw(string k, float x, float y, float z, float h, Look o)
         {
             if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(o.hit, o.burn, o.clip, (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
             foreach (var p in R.parts)
             {
-                if (p.n >= p.m.Length) continue; int i = p.n++; if (p.k == "b") p.m[i] = M4; else { float rx = 0, ry = 0, rz = 0; switch (p.k[0]) { case 'l': rx = o.leg; break; case 'r': rx = -o.leg; break; case 't': ry = o.th; break; case 'u': ry = o.th2; break; case 'v': ry = o.th3; break; case 's': ry = View.T * 26; break; case 'p': rz = View.T * 24; break; } p.m[i] = M4 * Matrix4x4.TRS(p.pivot, Quaternion.Euler(-rx * Mathf.Rad2Deg, -ry * Mathf.Rad2Deg, rz * Mathf.Rad2Deg), Vector3.one); }
+                if (p.n >= p.m.Length || (p.k[0] == 'f' && p.fr != o.frame)) continue; int i = p.n++; if (p.k == "b" || p.k[0] == 'f') p.m[i] = M4; else { float rx = 0, ry = 0, rz = 0; switch (p.k[0]) { case 'l': rx = o.leg; break; case 'r': rx = -o.leg; break; case 't': ry = o.th; break; case 'u': ry = o.th2; break; case 'v': ry = o.th3; break; case 's': ry = View.T * 26; break; case 'p': rz = View.T * 24; break; } p.m[i] = M4 * Matrix4x4.TRS(p.pivot, Quaternion.Euler(-rx * Mathf.Rad2Deg, -ry * Mathf.Rad2Deg, rz * Mathf.Rad2Deg), Vector3.one); }
                 p.ia[i] = ia;
             }
         }
@@ -99,7 +104,7 @@ namespace Scorched
         {
             if (!Models.TryGetValue(k, out var R)) return Texture2D.blackTexture; var go = new GameObject("icon"); var cam = go.AddComponent<Camera>(); cam.enabled = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.045f, .036f, .024f, 1); cam.cullingMask = 1 << 30; cam.fieldOfView = 26; cam.nearClipPlane = .1f; cam.farClipPlane = 300; cam.allowHDR = false; cam.renderingPath = RenderingPath.Forward;
             var lg = new GameObject("l"); var l = lg.AddComponent<Light>(); l.type = LightType.Directional; l.color = new Color(1, .92f, .8f); l.intensity = 1.5f; l.cullingMask = 1 << 30; l.shadows = LightShadows.None; lg.transform.rotation = Quaternion.LookRotation(new Vector3(.45f, -.8f, .6f)); var lg2 = new GameObject("l2"); var l2 = lg2.AddComponent<Light>(); l2.type = LightType.Directional; l2.color = new Color(.6f, .76f, 1); l2.intensity = .55f; l2.cullingMask = 1 << 30; lg2.transform.rotation = Quaternion.LookRotation(new Vector3(-.7f, -.3f, .3f));
-            var rot = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg, 0); var B = R.box; var c = rot * B.center; float d = B.size.magnitude * 1.62f; cam.transform.position = c + new Vector3(0, d * .5f, -d * .9f); cam.transform.LookAt(c); var rt = new RenderTexture(sz, sz, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 }; cam.targetTexture = rt; var mb = new MaterialPropertyBlock(); mb.SetVector(IA, new Vector4(0, 0, 99, 20)); foreach (var p in R.parts) Graphics.DrawMesh(p.mesh, Matrix4x4.TRS(rot * p.pivot, rot, Vector3.one), Mat, 30, cam, 0, mb, false, false);
+            var rot = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg, 0); var B = R.box; var c = rot * B.center; float d = B.size.magnitude * 1.62f; cam.transform.position = c + new Vector3(0, d * .5f, -d * .9f); cam.transform.LookAt(c); var rt = new RenderTexture(sz, sz, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 }; cam.targetTexture = rt; var mb = new MaterialPropertyBlock(); mb.SetVector(IA, new Vector4(0, 0, 99, 20)); foreach (var p in R.parts) if (p.k[0] != 'f' || p.k == "f8") Graphics.DrawMesh(p.mesh, Matrix4x4.TRS(rot * p.pivot, rot, Vector3.one), Mat, 30, cam, 0, mb, false, false);
             cam.Render(); cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(lg); UnityEngine.Object.DestroyImmediate(lg2); return rt;
         }
     }

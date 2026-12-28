@@ -12,7 +12,8 @@ namespace Scorched
     {
         public int id, pl; public bool U; public string k; public Def d; public float x, z, y, h, th, hp, mhp; public float px, pz, r;
         public Ord ord = new Ord(O.Idle); public readonly List<Ord> q = new List<Ord>(); public float cd, cd2, cd3, scan, kv; public int vet, tg, t2, t3, look, hitBy, load; public float a2, a3;
-        public float lx, lz, sx, sz, stall, mv, vv, vx, vz, bank, gx, gz, spot, emp, bst, hitT = -9, apsT, ic, ic2, lzT, life, cir, re; public bool hasG, tmp, horde, wk, cp; public int home, slot, ammo; public float hx, hz; public byte air; // air: 0 on its pad, 1 flying, 2 going home
+        public float lx, lz, sx, sz, stall, mv, vv, vx, vz, bank, gx, gz, spot, emp, bst, hitT = -9, apsT, ic, ic2, lzT, life, cir, re; public bool hasG, tmp, horde, wk, cp; public int home, slot, ammo; public float hc, mark, hold, jt, jx, jz, jx0, jz0; // heroes: wait for the ability, marked by Nightjar, dug in, the jump
+         public float hx, hz; public byte air; // air: 0 on its pad, 1 flying, 2 going home
         // building
         public float prog; public readonly List<Q> make = new List<Q>(); public bool rally; public float rx, rz, cap, sw; public int capBy = -1, x0, z0, skin;
         // carrying soldiers: a house, a tunnel or a vehicle
@@ -154,7 +155,7 @@ namespace Scorched
         {
             var p = P[pl]; if (!p.B.TryGetValue(k, out var d) || Array.IndexOf(p.nat.blds, k) < 0 || p.money < d.cost || !ReqOk(pl, k) || !CanPlace(k, pl, x, z)) return null; Pick(pl, ids); bool any = false; foreach (var u in us) any |= u.d.builder; if (!any) return null; p.money -= d.cost; var b = AddB(k, pl, x, z, false); ev.Add(new Ev { k = "place", id = b.id, pl = pl, x = b.x, z = b.z }); Pick(pl, ids); foreach (var u in us) if (u.d.builder) Give(u, new Ord(O.Repair) { t = b.id }, add); return b;
         }
-        public bool SupAlive(int pl, bool hero) { foreach (var u in units) if (u.pl == pl && (hero ? u.d.hero : u.d.sup)) return true; foreach (var b in blds) if (b.pl == pl) { foreach (var q in b.make) if (!q.up && (hero ? P[pl].U[q.u].hero : P[pl].U[q.u].sup)) return true; if (b.inside != null) foreach (var u in b.inside) if (hero ? u.d.hero : u.d.sup) return true; } foreach (var u in units) if (u.pl == pl && u.inside != null) foreach (var q in u.inside) if (hero ? q.d.hero : q.d.sup) return true; return false; }
+        public bool SupAlive(int pl, bool hero) { foreach (var u in units) if (u.pl == pl && (hero ? u.d.hero : u.d.sup)) return true; foreach (var u in P[pl].tunnel) if (hero ? u.d.hero : u.d.sup) return true; foreach (var b in blds) if (b.pl == pl) { foreach (var q in b.make) if (!q.up && (hero ? P[pl].U[q.u].hero : P[pl].U[q.u].sup)) return true; if (b.inside != null) foreach (var u in b.inside) if (hero ? u.d.hero : u.d.sup) return true; } foreach (var u in units) if (u.pl == pl && u.inside != null) foreach (var q in u.inside) if (hero ? q.d.hero : q.d.sup) return true; return false; }
         public bool Train(int pl, int bid, string k)
         {
             var b = Get(bid); var p = P[pl]; if (b == null || b.pl != pl || b.prog < 1) return false; var up = Data.UpOf(k);
@@ -210,7 +211,7 @@ namespace Scorched
             }
             foreach (var u in units)
             {
-                if (u.d.stealth) { bool q = false; Near(u.x, u.z, 7.5f, o => { if (Foe(o.pl, u.pl)) q = true; }); foreach (var b in blds) if (Foe(b.pl, u.pl) && b.d.gun != null && b.prog >= 1 && Hyp(b.x - u.x, b.z - u.z) < 10) q = true; if (q) u.spot = Math.Max(u.spot, t + 1.3f); }
+                if (u.d.stealth) { bool q = u.d.still && u.mv > .3f; Near(u.x, u.z, 7.5f, o => { if (Foe(o.pl, u.pl)) q = true; }); foreach (var b in blds) if (Foe(b.pl, u.pl) && b.d.gun != null && b.prog >= 1 && Hyp(b.x - u.x, b.z - u.z) < 10) q = true; if (q) u.spot = Math.Max(u.spot, t + 1.3f); }
                 if (P[u.pl].nat.horde) { int c = 0; Near(u.x, u.z, 7, o => { if (o.pl == u.pl && o.d.w != null) c++; }); u.horde = c >= 6; } if (u.vet >= 3 || (P[u.pl].Has("repair") && u.d.ar != Ar.Inf)) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .012f);
             }
         }
@@ -270,7 +271,7 @@ namespace Scorched
         public void Hurt(Ent e, float d, Dt ty, Ent src, int pl)
         {
             if (e.hp <= 0) return; if (!e.U && e.pl >= 0 && P[e.pl].fort > t) d *= .45f; if (e.d.neutral && e.pl < 0) return; float m = ty == Dt.Raw ? 1 : Data.Mul(ty, e.Armour); if (m <= 0) return; if (e.d.aps > 0 && (ty == Dt.Rocket || ty == Dt.Blast) && t >= e.apsT) { e.apsT = t + e.d.aps; ev.Add(new Ev { k = "icept", x = e.x, z = e.z, ax = e.x, az = e.z, y = 2 }); return; }
-            if (e.U) { d *= 1 - .08f * e.vet; var o = P[e.pl]; if (e.d.ar == Ar.Inf ? o.Has("vest") : !e.d.fly && o.Has("plating")) d *= e.d.ar == Ar.Inf ? .75f : .84f; } e.hp -= d * m; e.hitT = t; if (src != null && src.U && src.hp > 0) e.hitBy = src.box != 0 ? src.box : src.id;
+            if (e.mark > t && Foe(e.pl, pl)) d *= 2; if (e.hold > t) d *= .5f; if (e.U) { d *= 1 - .08f * e.vet; var o = P[e.pl]; if (e.d.ar == Ar.Inf ? o.Has("vest") : !e.d.fly && o.Has("plating")) d *= e.d.ar == Ar.Inf ? .75f : .84f; } e.hp -= d * m; e.hitT = t; if (src != null && src.U && src.hp > 0) e.hitBy = src.box != 0 ? src.box : src.id;
             if (e.pl >= 0 && pl != e.pl && pl != -1) { var p = P[e.pl]; if (!e.U || e.d.carry > 0 || e.d.builder) { if (t - p.alarm > 12) ev.Add(new Ev { k = "alarm", pl = e.pl, x = e.x, z = e.z, b = !e.U }); p.alarm = t; p.ax = e.x; p.az = e.z; } }
             if (e.hp <= 0) { if (e.k == "derrick") { e.hp = e.mhp; e.pl = -1; e.cap = 0; ev.Add(new Ev { k = "boom", x = e.x, z = e.z, r = 1.6f }); return; } Kill(e, src, false, pl); }
         }

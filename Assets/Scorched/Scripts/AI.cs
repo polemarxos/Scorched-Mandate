@@ -43,7 +43,7 @@ namespace Scorched
             bool makes = false; foreach (var b in me) if (b.prog >= 1 && Array.IndexOf(b.d.mk, P.nat.sup) >= 0) makes = true; bool sv = P.rank >= 5 && makes && !S.SupAlive(pl, false);
             foreach (var b in me)
             {
-                if (b.prog < 1 || b.d.mk.Length == 0 || b.make.Count >= (P.money > 6000 ? 3 : 1)) continue; string k = b.k == "ibarracks" ? Roll(P.nat.aiBar, late) : b.k == "ifactory" ? Roll(P.nat.aiFac, late) : b.k == "iair" ? Roll(P.nat.aiAir, late) : null; if (k == "aegis" && All(k) >= 4) k = "mauler"; if (k == "apc" && All(k) >= 2) k = "mauler";
+                if (b.prog < 1 || b.d.mk.Length == 0 || b.make.Count >= (P.money > 6000 ? 3 : 1)) continue; if (b.k == "ibarracks" && P.rank >= Sim.RankOf(P, P.nat.hero) && !S.SupAlive(pl, true) && t > 240 && Spare() >= P.U[P.nat.hero].cost) { S.Train(pl, b.id, P.nat.hero); continue; } string k = b.k == "ibarracks" ? Roll(P.nat.aiBar, late) : b.k == "ifactory" ? Roll(P.nat.aiFac, late) : b.k == "iair" ? Roll(P.nat.aiAir, late) : null; if (k == "aegis" && All(k) >= 4) k = "mauler"; if (k == "apc" && All(k) >= 2) k = "mauler";
                 if (sv) { float c = P.U[P.nat.sup].cost; if (Array.IndexOf(b.d.mk, P.nat.sup) >= 0 && P.money >= c) { S.Train(pl, b.id, P.nat.sup); continue; } if (P.money < c + 1200 && mv > 4500) continue; } if (k != null && Spare() >= P.U[k].cost) S.Train(pl, b.id, k);
             }
             if (late && P.money > 3500) foreach (var up in Data.Ups) if (!P.ups.ContainsKey(up.id)) { var b = Done(up.at); if (b != null && b.make.Count < 3 && !(up.id == "overload" && !P.low)) { S.Train(pl, b.id, up.id); break; } }
@@ -60,6 +60,14 @@ namespace Scorched
                 if (tg != null) { var g = army.FindAll(u => u.ord.k == O.Idle && !(u.ord.wait > t) && (!u.cp || bd < 30) && !(t - last > 25 && Hy(u.x - hx, u.z - hz) < 22 && val < startV)); if (g.Count > 0) S.Move(pl, Ids(g), tg.x + (S.R() - .5f) * 6, tg.z + (S.R() - .5f) * 6, true); foreach (var a in army) if (a.k == "apc" && a.inside != null && Hy(a.x - tg.x, a.z - tg.z) < 20) S.Evac(pl, a.id); } if (val < startV * .32f || t - last > 210 || tg == null) { go = false; last = t; var g = army.FindAll(u => Hy(u.x - fx, u.z - fz) > 35); if (g.Count > 0) S.Move(pl, Ids(g), rx, rz); }
             }
             var J = mu.FindAll(u => u.d.fly && !u.d.hover && u.air == 0 && u.ammo >= 2 && u.ord.k == O.Idle); if (J.Count >= 2) { Ent q = null; foreach (var u in S.units) if (S.Foe(u.pl, pl) && !u.d.fly && u.d.ar != Ar.Inf && S.Sees(pl, u) && Hy(u.x - hx, u.z - hz) < S.N * .8f && (q == null || u.d.cost > q.d.cost)) q = u; if (q == null) foreach (var b in S.blds) if (b.pl == target && !b.d.neutral && b.d.gun == null && S.Seen(pl, b.x, b.z)) { q = b; break; } if (q != null) S.Attack(pl, Ids(J), q.id); }
+            // the hero
+            foreach (var h in mu) if (h.d.hero && h.hc <= 0)
+                {
+                    Ent q = null; float qs = 0; bool seen = h.d.hab == "mark" || h.d.hab == "hack" || h.d.hab == "hive"; if (seen) { foreach (var u in S.units) if (S.Foe(u.pl, pl) && !u.d.fly && u.d.ar != Ar.Inf && !(h.d.hab == "hack" && u.d.sup) && S.Sees(pl, u) && S.Dist(h, u) < h.d.hrg - 1 && u.d.cost > qs) { qs = u.d.cost; q = u; } if (q == null && h.d.hab == "hive") foreach (var b in S.blds) if (S.Foe(b.pl, pl) && S.Vis(pl, b.x, b.z) && S.Dist(h, b) < 28) q = b; if (q != null) S.HeroAb(pl, h.id, q.x, q.z); continue; }
+                    if (h.d.hself) { int foes = 0; foreach (var u in S.units) if (S.Foe(u.pl, pl) && S.Sees(pl, u) && Hy(u.x - h.x, u.z - h.z) < 18) foes++; if (foes > 2 && t - h.hitT < 4 || foes > 5) S.HeroAb(pl, h.id, h.x, h.z); continue; }
+                    if (h.d.hab == "jump") { if (go) foreach (var b in S.blds) if (S.Foe(b.pl, pl) && !b.d.neutral && S.Dist(h, b) < 22 && S.Dist(h, b) > 5 && S.Seen(pl, b.x, b.z)) { q = b; break; } if (q != null) S.HeroAb(pl, h.id, q.x, q.z); }
+                    else if (go) { var u = army.Find(a => !a.d.fly && a != h && Hy(a.x - fx, a.z - fz) < 45 && Hy(a.x - h.x, a.z - h.z) > 30); if (u != null) S.HeroAb(pl, h.id, u.x + 2, u.z + 2); }
+                }
             // big weapons and powers
             Ent sw = null; foreach (var b in me) if (b.d.sw != null && b.prog >= 1 && b.sw <= 0) sw = b; if (sw != null && !P.low) { var q = Best(9, false); if (q != null) S.Super(pl, sw.id, q.x, q.z); }
             if (P.pts > 0) { var L = new List<Pw>(); foreach (var a in P.nat.pw) if (P.rank >= a.rank && P.Ab(a.id) < a.lv) L.Add(a); L.Sort((a, b) => b.rank.CompareTo(a.rank)); if (L.Count > 0 && (P.rank >= 5 || L[0].rank >= 3 || P.rank < 3 || P.pts > 1)) S.Learn(pl, (L[0].rank == 5 ? L[0] : L[(int)(S.R() * Math.Min(3, L.Count))]).id); }

@@ -158,7 +158,7 @@ namespace Scorched
             foreach (var z in S.zones)
             {
                 if (z.k == "scan") { if (me < 0 || S.Ally(z.pl, me)) Ring(z.x, z.z, z.r * 2.27f, C(.4f, .8f, 1), .5f * Mathf.Min(1, z.t / 2)); continue; } if (!Ok(z.x, z.z)) continue; if (z.k == "mine") { if (On(z.x, z.z, 2)) Art.Draw("mine", z.x, 0, z.z, z.x, L(z.pl)); continue; }
-                if (z.k == "dome") { if (!domeMesh) { var g = GameObject.CreatePrimitive(PrimitiveType.Sphere); domeMesh = g.GetComponent<MeshFilter>().sharedMesh; Destroy(g); } gmb.SetColor("_Color", new Color(.25f, .65f, 1, Mathf.Min(1, Mathf.Min(z.t / 2, (45 - z.t) * 2 + .05f)))); if (!Art.Mute) Graphics.DrawMesh(domeMesh, Matrix4x4.TRS(Art.W(z.x, 0, z.z), Quaternion.identity, new Vector3(z.r * 2, z.r * 1.45f, z.r * 2)), Art.Dome, 0, cam, 0, gmb, false, false); continue; }
+                if (z.k == "dome" || z.k == "bub") { if (!domeMesh) { var g = GameObject.CreatePrimitive(PrimitiveType.Sphere); domeMesh = g.GetComponent<MeshFilter>().sharedMesh; Destroy(g); } gmb.SetColor("_Color", new Color(.25f, .65f, 1, Mathf.Min(1, Mathf.Min(z.t / 2, ((z.k == "bub" ? 10 : 45) - z.t) * 2 + .05f)))); if (!Art.Mute) Graphics.DrawMesh(domeMesh, Matrix4x4.TRS(Art.W(z.x, 0, z.z), Quaternion.identity, new Vector3(z.r * 2, z.r * 1.45f, z.r * 2)), Art.Dome, 0, cam, 0, gmb, false, false); continue; }
                 once.Add(new D { x = z.x, z = z.z, s = z.r * 2.5f, k = 2, c = z.k == "rad" ? C(.55f, .42f, .06f) : C(.24f, .46f, .03f), a = (z.k == "rad" ? .3f : .55f) * Mathf.Min(1, z.t / 3), asp = 1, r = z.x }); if (z.k == "rad" && Rnd(0, 1) < dt * 8) { float a = Rnd(0, 6.28f), q = Rnd(0, z.r); Fire(z.x + Mathf.Cos(a) * q, .3f, z.z + Mathf.Sin(a) * q, 1.2f); Smoke(z.x + Mathf.Cos(a) * q, .8f, z.z + Mathf.Sin(a) * q, 2, true); }
             }
         }
@@ -175,13 +175,19 @@ namespace Scorched
                 if (b.emp > S.t && Rnd(0, 1) < dt * 14) Spark(b.x + Rnd(-.4f, .4f) * b.d.bw, Rnd(.6f, 3), b.z + Rnd(-.4f, .4f) * b.d.bh, 2, 2.5f, C(.6f, 1.6f, 4)); if (b.d.sw != null && k == "isilo" && !(b.sw > 290)) { float y = .35f - (b.sw > 0 ? Mathf.Min(1.6f, b.sw / 300 * 1.6f) : 0); if (b.d.sw == "nuke" || b.d.sw == "hyper") Art.Draw("nuke", b.x, y, b.z, 0, L(b.pl)); else for (int q = 0; q < 4; q++) Art.Draw("msl", b.x + (q % 2 != 0 ? .55f : -.55f), y, b.z + (q > 1 ? .55f : -.55f), 0, L(b.pl)); }
             }
         }
+        /// <summary>What belongs to a hero: small drones around, the flame of the jetpack, the ring of the dug-in Bear.</summary>
+        void Hero(Ent u, float x, float y, float z, float dt)
+        {
+            if (S.Ally(u.pl, me) || me < 0) Ring(x, z, 2.5f, C(1, .8f, .3f), .35f); int n = u.k == "kara" ? 4 : u.k == "lotus" ? 1 : 0; for (int i = 0; i < n; i++) { float a = T * .9f + i * 1.571f + u.id, q = n == 1 ? .8f : 1.7f; var o = L(u.pl); o.s = .42f; Art.Draw("sdrone", x + Mathf.Cos(a) * q, 2.5f + Mathf.Sin(T * 2.3f + i * 2) * .18f, z + Mathf.Sin(a) * q, -a, o); }
+            if (u.jt > 0) for (int i = 0; i < 2; i++) Add(Mk(2, x, y + .5f, z, .35f, .7f, .25f, C(4, 2.2f, .7f), .9f)); if (u.hold > S.t) Ring(x, z, 4.5f, C(.4f, .9f, 1), .8f);
+        }
         void Units(float dt, float al)
         {
             float W(float a) => Sim.Wrap(a); foreach (var u in S.units)
             {
                 float x = u.px + (u.x - u.px) * al, z = u.pz + (u.z - u.pz) * al; if (!rec.TryGetValue(u.id, out var r)) rec[u.id] = r = new Rec { e = u, h = u.h, w = Rnd(0, 6), y = u.y }; r.x = x; r.z = z; float a = Mathf.Min(1, dt * (u.d.ar == Ar.Inf ? 12 : 9)); r.h = W(r.h + W(u.h - r.h) * a); r.th = W(r.th + W(u.th - r.th) * Mathf.Min(1, dt * 12)); r.vis = me < 0 || u.pl == me || (Ok(u.x, u.z) && S.Sees(me, u)); r.y += (u.y - r.y) * Mathf.Min(1, dt * 6); if (!r.vis || !On(x, z, u.d.sup ? 9 : 5)) continue;
-                if (u.bst > S.t) { Ring(x, z, u.d.r * 2.8f + .6f, C(1, .7f, .15f), .7f); if (Rnd(0, 1) < dt * 2) Mv(2, x + Rnd(-.8f, .8f), .6f, z + Rnd(-.8f, .8f), 0, 2, 0, 0, .7f, .5f, .15f, C(3, 1.9f, .4f), C(3, 1.9f, .4f), .9f); } if (u.d.w3 != null) { r.t2 = W(r.t2 + W(u.a2 - r.t2) * Mathf.Min(1, dt * 12)); r.t3 = W(r.t3 + W(u.a3 - r.t3) * Mathf.Min(1, dt * 12)); } float hit = Mathf.Max(0, 1 - (S.t - u.hitT) * 7), hp = u.hp / u.mhp; var o = L(u.pl);
-                if (u.d.ar == Ar.Inf) { r.w += u.mv * dt * 2.7f; bool mv = u.mv > .4f; o.leg = mv ? Mathf.Sin(r.w) * .62f : 0; o.rx = mv ? .07f : 0; o.hit = hit * .4f; Art.Draw(u.k, x, mv ? Mathf.Abs(Mathf.Sin(r.w)) * .05f : 0, z, r.h, o); }
+                if (u.bst > S.t) { Ring(x, z, u.d.r * 2.8f + .6f, C(1, .7f, .15f), .7f); if (Rnd(0, 1) < dt * 2) Mv(2, x + Rnd(-.8f, .8f), .6f, z + Rnd(-.8f, .8f), 0, 2, 0, 0, .7f, .5f, .15f, C(3, 1.9f, .4f), C(3, 1.9f, .4f), .9f); } if (u.d.w3 != null) { r.t2 = W(r.t2 + W(u.a2 - r.t2) * Mathf.Min(1, dt * 12)); r.t3 = W(r.t3 + W(u.a3 - r.t3) * Mathf.Min(1, dt * 12)); } if (u.mark > S.t) { Ring(x, z, u.d.r * 3.2f, C(1, .15f, .08f), .75f + .25f * Mathf.Sin(T * 9)); } float hit = Mathf.Max(0, 1 - (S.t - u.hitT) * 7), hp = u.hp / u.mhp; var o = L(u.pl);
+                if (u.d.ar == Ar.Inf) { r.w += u.mv * dt * 2.6f; bool mv = u.mv > .4f; o.frame = u.jt > 0 ? 3 : mv ? 7 - ((int)(r.w / (2 * Mathf.PI) * 8) & 7) : u.tg != 0 || u.hold > S.t ? 8 : 9; o.hit = hit * .3f; float y = u.jt > 0 ? 24 * (u.jt / 1.5f) * (1 - u.jt / 1.5f) : 0; Art.Draw(u.k, x, y, z, r.h, o); if (u.d.hero) Hero(u, x, y, z, dt); }
                 else if (u.d.hover)
                 {
                     float f = Mathf.Sin(u.h) * u.vx + Mathf.Cos(u.h) * u.vz, l = Mathf.Cos(u.h) * u.vx - Mathf.Sin(u.h) * u.vz, tb = u.d.orbit > 0 ? Mathf.Clamp(-u.bank * 1.4f, -.5f, .5f) : -l * .035f; r.bk += (tb - r.bk) * Mathf.Min(1, dt * 3); o.rz = r.bk; o.rx = u.d.orbit > 0 ? 0 : .04f + f * .022f; o.hit = hit * .6f; o.burn = hp < .4f ? .4f - hp : 0; Art.Draw(u.k, x, r.y + (r.y > 3 ? Mathf.Sin(T * 1.7f + u.id) * .12f : 0), z, r.h, o);
@@ -231,7 +237,7 @@ namespace Scorched
             {
                 var w = wreck[i]; w.t += dt; if (w.t > w.l) { wreck.RemoveAt(i); continue; } float s = Mathf.Max(0, w.t - w.l + 3) / 3; var o = L(w.pl); if (w.kind == 1 && (w.k.StartsWith("house") || w.k == "tower" || w.k == "derrick")) o.pl = -1;
                 if (w.kind == 2) { w.vy -= 9 * dt; w.y = Mathf.Max(0, w.y + w.vy * dt); w.x += Mathf.Sin(w.h) * w.v * dt; w.z += Mathf.Cos(w.h) * w.v * dt; w.rz += dt * 2.6f * w.d; if (Ok(w.x, w.z)) Smoke(w.x, w.y, w.z, 1, true); if (w.y <= 0) { wreck.RemoveAt(i); Boom(w.x, w.z, 1.5f); continue; } o.rz = w.rz; o.burn = .8f; Art.Draw(w.k, w.x, w.y, w.z, w.h, o); wreck[i] = w; continue; }
-                if (Ok(w.x, w.z)) w.seen = true; wreck[i] = w; if (!w.seen || !On(w.x, w.z, 6)) continue; if (w.kind == 3) { float f = Mathf.Min(1, w.t * 3.4f); o.rx = -1.5f * f * w.d; Art.Draw(w.k, w.x, .12f * f - s * .5f, w.z, w.h, o); }
+                if (Ok(w.x, w.z)) w.seen = true; wreck[i] = w; if (!w.seen || !On(w.x, w.z, 6)) continue; if (w.kind == 3) { float f = Mathf.Min(1, w.t * 3.4f); o.frame = 10; o.rx = -1.5f * f * w.d; Art.Draw(w.k, w.x, .12f * f - s * .5f, w.z, w.h, o); }
                 else if (w.kind == 1) { o.burn = .85f; o.fire = 1; o.rz = w.t * .05f * w.d; o.rx = w.t * .03f; Art.Draw(w.k, w.x, -w.t * w.t * 1.1f, w.z, w.h, o); } else { o.th = w.th + .5f * w.d; o.burn = .93f; o.fire = Mathf.Max(0, 1 - w.t / w.l * 1.4f); o.rz = .05f * w.d; Art.Draw(w.k, w.x, -s * 1.3f, w.z, w.h, o); if (w.t < w.l * .5f && Rnd(0, 1) < dt * 6) { Smoke(w.x, 1.1f, w.z, 1.1f, true); if (Rnd(0, 1) < .6f) Fire(w.x + Rnd(-.4f, .4f), .9f, w.z + Rnd(-.4f, .4f), .9f); } }
             }
         }
