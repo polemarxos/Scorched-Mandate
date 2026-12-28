@@ -2,9 +2,9 @@
 #define FOW
 // fog and lamps share one sampler: Direct3D 11 has only sixteen places
 #if defined(SHADER_TARGET_SURFACE_ANALYSIS)
-sampler2D _FogT, _LitT, _CloudT;
-#define CLOD(t, u, l) tex2Dlod(t, float4(u, 0, l))
-#define FLOD(t, u) tex2Dlod(t, float4(u, 0, 0))
+// this pass only looks at what the shader uses, and has room for fewer pictures
+#define CLOD(t, u, l) float4((u).xyxy)
+#define FLOD(t, u) float4((u).xyxy)
 #else
 Texture2D _FogT, _LitT, _CloudT; SamplerState sampler_FogT, sampler_CloudT;
 #define CLOD(t, u, l) t.SampleLevel(sampler_CloudT, u, l)
