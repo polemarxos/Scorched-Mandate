@@ -93,7 +93,16 @@ namespace Scorched
                 case "aegis": if (nat == "gr") k = "aegis_ru"; else if (nat != "tr") k = "aegis_" + nat; return 1;
                 case "flaktrack": if (nat == "us") { k = "apc"; return .95f; } if (nat == "ir" || nat == "il" || nat == "gr") k = "flaktrack_" + nat; return 1;
                 case "jet": if (nat == "il") k = "jet_us"; else if (nat != "ir") k = "jet_" + nat; return 1;
-                case "hornet": if (nat == "ru") k = "hornet_ru"; return 1;
+                case "hornet": if (nat == "ru") k = "hornet_ru"; else if (nat == "cn" || nat == "tr") k = "hornet_cn"; return 1;
+                case "siege": if (nat == "us" || nat == "il" || nat == "ir") k = "siege_us"; else if (nat == "ru" || nat == "cn") k = "siege_ru"; return 1;
+                case "itruck": if (nat == "us") k = "itruck_us"; return 1;
+                case "atruck": if (nat == "us") k = "atruck_us"; return 1;
+                case "guntruck": if (nat == "tr" || nat == "ir") k = "guntruck_" + nat; return 1;
+                case "recon": if (nat != "ru" && nat != "gr" && nat != "tr") { k = "falcon"; return .8f; } return 1;
+                case "destroyer": if (nat == "us" || nat == "cn") k = "destroyer_us"; else if (nat == "ru") k = "destroyer_ru"; else if (nat == "gr" || nat == "il") k = "destroyer_gr"; return 1;
+                case "frigate": if (nat == "us" || nat == "gr") k = "frigate_" + nat; return 1;
+                case "boat": if (nat == "cn") k = "boat_cn"; return 1;
+                case "lander": if (nat == "gr" || nat == "cn") k = "lander_gr"; return 1;
                 case "skylift": if (nat == "ru" || nat == "cn" || nat == "il") k = "skylift_ru"; return 1;
             }
             return 1;
