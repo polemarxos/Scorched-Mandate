@@ -98,7 +98,7 @@ namespace Scorched
         /// <summary>What one salvo costs once the ammunition store is empty.</summary>
         public static float Price(Wpn w) => w == null ? 0 : (float)Math.Round(w.d * Math.Max(1, w.burst) * Kind(w.ty, w.fx) * (w.fx == Fx.Arc ? (float)Math.Pow(w.rg / 45, 1.3) : 1) * 100) / 100;
         /// <summary>The superweapon of a country: how far it really flies decides the size of the explosion, the price of a launch and the time until the next one.</summary>
-        static void Strategic(Nat n, float km) { float l = (float)Math.Log10(km / 100); n.swKm = km; n.swR = .8f + .2f * l; n.swCost = (float)Math.Round((1000 + 900 * l) / 50) * 50; n.swCd = (float)Math.Round((170 + 85 * l) / 10) * 10; }
+        static void Strategic(Nat n, float km) { float l = (float)Math.Log10(km / 100); n.swKm = km; n.swR = .8f + .2f * l; n.swCost = (float)Math.Round((1000 + 900 * l) / 50) * 50; n.swCd = (float)Math.Round((230 + 50 * l) / 10) * 10; }
         public const float Store = .5f;
         public static bool Light(Wpn w) => w.ty == Dt.Bullet || w.ty == Dt.Cmd || w.ty == Dt.Laser;
     }

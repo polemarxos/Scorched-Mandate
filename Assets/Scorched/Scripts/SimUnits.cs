@@ -319,7 +319,7 @@ bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home =
             var s = new Strike { k = k, pl = pl, x = x, z = z, sx = b.x, sz = b.z }; var l = new List<Pt>(); void Add(float X, float Z, float T, float r, float d, float q) => l.Add(new Pt { x = X, z = Z, t = T, r = r, d = d, s = q });
             if (k == "hyper") for (int i = 0; i < 3; i++) { float a = i * 2.09f + R(); Add(x + Cos(a) * (i > 0 ? 6 : 0), z + Sin(a) * (i > 0 ? 6 : 0), 5 + i * .8f, 9.5f, 1650, 3.2f); }
             else if (k == "swarm") for (int i = 0; i < 26; i++) { float a = R() * 6.28f, r = (float)Math.Sqrt(R()) * 14; Add(x + Cos(a) * r, z + Sin(a) * r, 5 + i * .24f, 2.8f, 390, .9f); }
-            else if (k == "keravnos") { float a = At(x - s.sx, z - s.sz); for (int i = 0; i < 6; i++) { float o = (i - 2.5f) * 5.2f; Add(x + Sin(a) * o, z + Cos(a) * o, 5 + i * .55f, 8, 1050, 2.8f); } }
+            else if (k == "keravnos") { float a = At(x - s.sx, z - s.sz); for (int i = 0; i < 6; i++) { float o = (i - 2.5f) * 5.2f; Add(x + Sin(a) * o, z + Cos(a) * o, 5 + i * .55f, 8, 900, 2.8f); } }
             else if (k == "salvo") for (int i = 0; i < 8; i++) { float a = i * 2.4f, r = (float)Math.Sqrt(i / 8f) * 11; Add(x + Cos(a) * r, z + Sin(a) * r, 5 + i * .6f, 7.8f, 760, 2.7f); }
             else if (k == "emp") for (int i = 0; i < 4; i++) Add(x + (i > 0 ? Cos(i * 2.1f) * 4.5f : 0), z + (i > 0 ? Sin(i * 2.1f) * 4.5f : 0), 6 + i * .6f, 5.5f, 900, 1.8f);
             s.big = P[pl].nat.swR; foreach (var p in l) { p.x = x + (p.x - x) * s.big; p.z = z + (p.z - z) * s.big; p.r *= s.big; p.s *= s.big; } if (l.Count > 0) s.pts = l; return s;
