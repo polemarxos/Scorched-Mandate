@@ -89,14 +89,14 @@ namespace Scorched
             if (d.w2 != null && d.w3 == null) { u.cd2 -= DT; if (u.cd2 <= 0) { int k = u.tg; var q = Acquire(u, d.w2, d.w2.rg); u.tg = k; u.cd2 = q != null ? d.w2.rate : .5f; if (q != null) Fire(u, q, d.w2); } }
             if (d.w3 != null) { int M = e != null && w != null ? e.id : 0; Side(u, d.w2, ref u.cd2, ref u.t2, ref u.a2, M, 0); Side(u, d.w3, ref u.cd3, ref u.t3, ref u.a3, M, u.t2); }
             if (face && !go) { float a = At(faceX - u.x, faceZ - u.z); u.h = Wrap(u.h + Cl(Wrap(a - u.h), -4 * DT, 4 * DT)); } u.mv = 0; if (!go || u.hold > t) { u.stall = 0; return; }
-            if (d.ship) { if (u.jx != X || u.jz != Z) { u.jx = X; u.jz = Z; u.hx = X; u.hz = Z; Sail(ref u.hx, ref u.hz); } FX = X = u.hx; FZ = Z = u.hz; if (chase && Hyp(X - u.x, Z - u.z) < 1.5f) return; }
+            if (d.ship) { if (!(Hyp(u.jx - X, u.jz - Z) < (chase ? 3 : .01f)) || (u.hx == 0 && u.hz == 0)) { u.jx = X; u.jz = Z; u.hx = X; u.hz = Z; Sail(ref u.hx, ref u.hz); } FX = X = u.hx; FZ = Z = u.hz; if (chase && Hyp(X - u.x, Z - u.z) < 1.5f) return; }
             var blk = d.ship ? wblock : block; float dist = Hyp(X - u.x, Z - u.z); if (((o.k == O.Move || o.k == O.AMove) && goOrd) || (o.k == O.Idle && !chase)) if (dist < stop) { if (o.k == O.Idle) return; Next(u); return; }
             if (u.look-- <= 0)
             {
                 u.look = 3; if (dist < 40 && Los(u.x, u.z, X, Z, d.r > 1 && dist > 8, d.ship)) { u.lx = X; u.lz = Z; }
                 else
                 {
-                    int cx = (int)u.x, cz = (int)u.z, c = cz * N + cx; var f = Field(FX, FZ, c, dist > 70, d.ship); float bx = X, bz = Z; bool got = false; if (f[c] == ushort.MaxValue) { int m = ushort.MaxValue, c0 = c; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { int q = c0 + j * N + i; if (q >= 0 && q < f.Length && f[q] < m && blk[q] == 0) { m = f[q]; c = q; } } }
+                    int cx = (int)u.x, cz = (int)u.z, c = cz * N + cx; var f = Field(FX, FZ, c, dist > 24, d.ship); float bx = X, bz = Z; bool got = false; if (f[c] == ushort.MaxValue) { int m = ushort.MaxValue, c0 = c; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { int q = c0 + j * N + i; if (q >= 0 && q < f.Length && f[q] < m && blk[q] == 0) { m = f[q]; c = q; } } }
                     for (int i = 0; i < 9; i++) { int m = f[c], nx = -1; for (int k = 0; k < 8; k++) { int q = k == 0 ? 1 : k == 1 ? -1 : k == 2 ? N : k == 3 ? -N : k == 4 ? N + 1 : k == 5 ? N - 1 : k == 6 ? -N + 1 : -N - 1; int g = c + q; if (g < 0 || g >= f.Length || blk[g] != 0) continue; if (k > 3) { int a = q > 0 ? N : -N; if (blk[c + a] != 0 || blk[c + q - a] != 0) continue; } if (f[g] < m) { m = f[g]; nx = g; } } if (nx < 0) break; float x = nx % N + .5f, z = nx / N + .5f; if (i > 1 && !Los(u.x, u.z, x, z, d.r > 1, d.ship)) break; c = nx; bx = x; bz = z; got = true; }
                     if (got) { u.lx = bx; u.lz = bz; } else { if ((dist < 9 || f[c] < 40) && goOrd) { Next(u); return; } u.lx = X; u.lz = Z; }
                 }
