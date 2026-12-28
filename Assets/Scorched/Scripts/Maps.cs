@@ -13,8 +13,19 @@ namespace Scorched
     /// </summary>
     public class MapDef
     {
-        public string id, en, el; public int N, fold; public Theme theme; public Spot[] start, piles, derricks, houses; public float[][] rocks; public float[][] roads, river; public float riverW; public float[][] sea; public Spot[] bridges; public int palms; public uint seed; public bool big;
+        public string id, en, el; public int N, fold; public Theme theme; public Spot[] start, piles, derricks, houses; public float[][] rocks; public float[][] roads, river; public float riverW; public float[][] sea; public float coast; public Spot[] bridges; public int palms; public uint seed; public bool big;
         public int Players => start.Length * fold;
+        /// <summary>Is there a sea for ships?</summary>
+        public bool Ships => sea != null || coast > 0;
+        /// <summary>How far a point is from the water. Below 0 it is in the sea: outside the coast (a square with round corners) or inside a circle of "sea"; a circle with a negative radius is land.</summary>
+        public float Shore(float x, float z)
+        {
+            float d = 1e9f, c = N / 2f; if (coast > 0) { float rc = Math.Min(58, N * .2f), h = c - coast - rc, a = Math.Abs(x - c) - h, b = Math.Abs(z - c) - h; d = rc - H(Math.Max(a, 0), Math.Max(b, 0)) - Math.Min(Math.Max(a, b), 0); }
+            if (sea != null) { var g = Fold(x, z); foreach (var q in g) foreach (var s in sea) if (s[2] > 0) d = Math.Min(d, H(q.x - s[0], q.z - s[1]) - s[2]); if (d < 0) foreach (var q in g) foreach (var s in sea) if (s[2] < 0 && H(q.x - s[0], q.z - s[1]) < -s[2]) d = Math.Max(d, -s[2] - H(q.x - s[0], q.z - s[1])); }
+            return d;
+        }
+        /// <summary>The battles that fit: 1 against 1, 2 against 2 and so on.</summary>
+        public static readonly int[] Sides = { 1, 2, 3, 4, 6, 8 };
 
         /// <summary>All copies of a point, with the turn each one gets.</summary>
         public List<(float x, float z, float a)> Fold(float x, float z)
@@ -44,18 +55,22 @@ namespace Scorched
             new MapDef { id = "isles", en = "Salt Flats", el = "Αλυκές", N = 240, fold = 4, seed = 91, palms = 60, start = S(30, 210, 104, 214), piles = S3(48, 220, 28000, 16, 190, 22000, 122, 224, 28000, 88, 226, 22000, 74, 180, 20000), derricks = S(66, 204, 104, 176, 120, 144),
                 houses = S3(96, 144, 0, 88, 152, 1, 104, 154, 2, 60, 166, 0), rocks = R(66,220,6, 70,213,5, 84,206,5, 40,180,6, 48,176,5, 120,196,5, 90,170,5.5f, 110,132,4.5f, 26,164,5.5f),
                 roads = new[] { new float[] { 30, 210, 60, 180, 92, 150, 120, 120 }, new float[] { 104, 214, 106, 176, 100, 152, 120, 120 } } },
-            new MapDef { id = "gulf", en = "Oil Gulf", el = "Κόλπος του Πετρελαίου", N = 208, fold = 2, seed = 103, palms = 90, start = S(36, 172), piles = S3(54, 186, 30000, 20, 152, 24000, 92, 186, 24000, 22, 100, 22000), derricks = S(104, 95, 26, 60, 128, 188),
-                sea = new[] { new float[] { 104, 104, 36 }, new float[] { 78, 78, 31 }, new float[] { 56, 58, 24 }, new float[] { 104, 104, -14 } },
-                houses = S3(97, 106, 0, 34, 118, 0, 26, 126, 1, 90, 172, 1, 98, 164, 0, 40, 130, 2), rocks = R(62,164,5.5f, 68,158,5, 40,146,5, 46,142,4.5f, 110,176,5, 116,172,4.5f, 14,112,5, 78,150,4.5f, 14,40,5, 40,14,5, 150,192,5),
-                roads = new[] { new float[] { 36, 172, 32, 130, 24, 90, 24, 40, 30, 24 }, new float[] { 36, 172, 84, 180, 130, 186, 178, 184 } } },
-            new MapDef { id = "bay", en = "Four Bays", el = "Τέσσερις Κόλποι", N = 248, fold = 4, theme = Theme.Green, seed = 117, palms = 150, start = S(36, 212), piles = S3(54, 226, 30000, 18, 192, 24000, 92, 228, 24000, 60, 184, 20000), derricks = S(72, 212, 124, 116),
-                sea = new[] { new float[] { 124, 124, 48 }, new float[] { 124, 168, 25 }, new float[] { 124, 194, 20 }, new float[] { 124, 124, -15 } },
-                houses = S3(84, 178, 0, 76, 170, 1, 92, 186, 1, 70, 162, 2, 116, 130, 0), rocks = R(66,232,5.5f, 48,188,5, 54,196,4.5f, 90,204,5, 26,170,6, 34,164,5, 88,160,4.5f, 108,226,5),
-                roads = new[] { new float[] { 36, 212, 64, 184, 84, 164, 80, 128, 56, 112 }, new float[] { 36, 212, 76, 220, 124, 226, 172, 220 } } },
-            new MapDef { id = "ocean", en = "Great Lake", el = "Μεγάλη Λίμνη", N = 288, fold = 8, seed = 131, palms = 160, start = S(82, 258), piles = S3(64, 268, 30000, 100, 272, 26000, 112, 240, 20000), derricks = S(88, 220, 111, 207),
-                sea = new[] { new float[] { 144, 144, 62 }, new float[] { 144, 200, 17 }, new float[] { 144, 144, -20 } },
-                houses = S3(100, 212, 0, 110, 222, 1, 96, 200, 2, 132, 150, 0), rocks = R(108,258,5.5f, 114,252,5, 58,246,5.5f, 98,232,4.5f, 70,226,5, 130,262,5),
-                roads = new[] { new float[] { 82, 258, 90, 220, 106, 208, 128, 222, 144, 236 } } },
+            // islands: the sea goes all the way round
+            Isle("isle2", "Lone Island", "Έρημο Νησί", 0, 208, 2, 201, S(56, 152), Sea(148, 186, 17)),
+            Isle("neck2", "The Isthmus", "Ο Ισθμός", 2, 224, 2, 203, S(56, 126), Sea(112, 20, 24, 112, 46, 20)),
+            Isle("capes4", "Four Capes", "Τέσσερα Ακρωτήρια", 2, 264, 4, 211, S(66, 198), Sea(132, 244, 24, 132, 220, 20)),
+            Isle("twins4", "Twin Islands", "Δίδυμα Νησιά", 0, 272, 2, 213, S(58, 88, 58, 184), Sea(136, 20, 26, 136, 48, 23, 136, 76, 18)),
+            Plain("fronts6", "Three Fronts", "Τρία Μέτωπα", 0, 232, 2, 221, S(30, 44, 30, 116, 30, 188)),
+            Isle("long6", "Long Island", "Μακρύ Νησί", 2, 288, 2, 223, S(60, 68, 60, 144, 60, 220), Sea(144, 14, 32)),
+            Isle("ice6", "Frozen Strait", "Παγωμένα Στενά", 1, 296, 2, 227, S(60, 70, 60, 148, 60, 226), Sea(148, 20, 28, 148, 52, 25, 148, 84, 19)),
+            Isle("great8", "Great Island", "Μεγάλο Νησί", 0, 304, 8, 231, S(98, 248), Sea(152, 276, 15)),
+            Isle("shores8", "Two Shores", "Δύο Ακτές", 2, 328, 2, 233, S(60, 62, 60, 130, 60, 198, 60, 266), Sea(164, 20, 30, 164, 56, 28, 164, 94, 21)),
+            Plain("front12", "Iron Front", "Σιδερένιο Μέτωπο", 0, 328, 4, 241, S(36, 292, 36, 210, 118, 292)),
+            Isle("cape12", "Black Cape", "Μαύρο Ακρωτήριο", 1, 380, 4, 243, S(64, 316, 64, 234, 146, 316), Sea(190, 366, 24)),
+            Isle("strait12", "Great Strait", "Μεγάλα Στενά", 0, 392, 2, 247, S(60, 66, 60, 153, 60, 239, 60, 326, 130, 112, 130, 280), Sea(196, 20, 32, 196, 58, 30, 196, 98, 26)),
+            Plain("total16", "Total War", "Ολικός Πόλεμος", 2, 376, 4, 251, S(36, 340, 36, 188, 36, 264, 36, 112)),
+            Isle("giants16", "Island of Giants", "Νησί των Γιγάντων", 0, 424, 4, 253, S(64, 360, 64, 212, 64, 286, 64, 138)),
+            Isle("end16", "World's End", "Τέλος του Κόσμου", 2, 448, 2, 257, S(60, 66, 60, 145, 60, 224, 60, 303, 60, 382, 140, 106, 140, 224, 140, 342), Sea(224, 20, 34, 224, 60, 32, 224, 104, 28)),
         };
         public static MapDef Of(string id) { foreach (var m in All) if (m.id == id) return m; if (id.EndsWith("_xl")) { if (large.TryGetValue(id, out var L)) return L; foreach (var m in All) if (m.id + "_xl" == id) return large[id] = m.Large(); } return All[0]; }
         static readonly Dictionary<string, MapDef> large = new Dictionary<string, MapDef>(); static float H(float a, float b) => (float)Math.Sqrt(a * a + b * b);
@@ -66,35 +81,67 @@ namespace Scorched
         /// </summary>
         MapDef Large()
         {
-            int pl = Players; float area = fold == 2 ? 2 : pl > 4 ? 6 : 4; int M = (int)Math.Round(N * Math.Sqrt(area) / 4) * 4; float f = M / (float)N, c = N / 2f, C = M / 2f;
+            int pl = Players; float area = pl == 2 || pl > 8 ? 2 : pl == 8 ? 6 : 4; int M = Math.Min(640, (int)Math.Round(N * Math.Sqrt(area) / 4) * 4); area = Math.Min(area, M * (float)M / N / N); float f = M / (float)N, c = N / 2f, C = M / 2f;
             var bs = new List<(float x, float z)>(); foreach (var s in start) foreach (var q in Fold(s.x, s.z)) bs.Add((q.x, q.z));
             Spot T(float x, float z, float v) { float bd = 1e9f; (float x, float z) b = (0, 0); foreach (var q in bs) { float d = H(x - q.x, z - q.z); if (d < bd) { bd = d; b = q; } } float X = C + (x - c) * f, Z = C + (z - c) * f, w = Math.Max(0, Math.Min(1, (bd - 34) / 46)); w = w * w * (3 - 2 * w); float bx = C + (b.x - c) * f + x - b.x, bz = C + (b.z - c) * f + z - b.z; return new Spot(bx + (X - bx) * w, bz + (Z - bz) * w, v); }
             Spot[] TS(Spot[] a) { if (a == null) return null; var r = new Spot[a.Length]; for (int i = 0; i < r.Length; i++) r[i] = T(a[i].x, a[i].z, a[i].v); return r; }
             float[][] TL(float[][] a, bool plain) { if (a == null) return null; var r = new float[a.Length][]; for (int i = 0; i < r.Length; i++) { var l = new List<float>(); for (int j = 0; j + 1 < a[i].Length; j += 2) { var q = plain ? new Spot(C + (a[i][j] - c) * f, C + (a[i][j + 1] - c) * f, 0) : T(a[i][j], a[i][j + 1], 0); l.Add(q.x); l.Add(q.z); } r[i] = l.ToArray(); } return r; }
             Spot[] br = null; if (bridges != null) { br = new Spot[bridges.Length]; for (int i = 0; i < br.Length; i++) br[i] = new Spot(C + (bridges[i].x - c) * f, C + (bridges[i].z - c) * f, 0); }
-            var o = new MapDef { id = id + "_xl", en = en, el = el, N = M, fold = fold, theme = theme, seed = seed + 1000, palms = (int)(palms * area), big = true, start = TS(start), river = TL(river, true), riverW = riverW * 1.2f, bridges = br, sea = sea == null ? null : Array.ConvertAll(sea, q => new[] { C + (q[0] - c) * f, C + (q[1] - c) * f, q[2] * (q[2] > 0 ? f : f * .7f + .3f) }) }; float SeaD(float x, float z) { float d = 1e9f; if (o.sea != null) foreach (var q in o.Fold(x, z)) foreach (var s in o.sea) if (s[2] > 0) d = Math.Min(d, H(q.x - s[0], q.z - s[1]) - s[2] - 3); if (d < 0) foreach (var q in o.Fold(x, z)) foreach (var s in o.sea) if (s[2] < 0 && H(q.x - s[0], q.z - s[1]) < -s[2] - 4) d = 9; return d; } var riv = new List<float[]>(); if (o.river != null) riv.AddRange(o.river); var rd = new List<float[]>(TL(roads, false));
+            var o = new MapDef { id = id + "_xl", en = en, el = el, N = M, fold = fold, theme = theme, seed = seed + 1000, palms = (int)(palms * area), big = true, coast = coast * (float)Math.Sqrt(f), start = TS(start), river = TL(river, true), riverW = riverW * 1.2f, bridges = br, sea = sea == null ? null : Array.ConvertAll(sea, q => new[] { C + (q[0] - c) * f, C + (q[1] - c) * f, q[2] * (q[2] > 0 ? f : f * .7f + .3f) }) }; float SeaD(float x, float z) => o.Shore(x, z) - 3; var riv = new List<float[]>(); if (o.river != null) riv.AddRange(o.river); var rd = new List<float[]>(TL(roads, false));
             float LineD(float x, float z, List<float[]> L) { float d = 1e9f; foreach (var q in o.Fold(x, z)) foreach (var l in L) for (int i = 0; i + 3 < l.Length; i += 2) { float dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], n = dx * dx + dz * dz, t = n > 0 ? Math.Max(0, Math.Min(1, ((q.x - l[i]) * dx + (q.z - l[i + 1]) * dz) / n)) : 0; d = Math.Min(d, H(q.x - l[i] - dx * t, q.z - l[i + 1] - dz * t)); } return d; }
             var ro = new List<float[]>(); foreach (var r in rocks) { var q = T(r[0], r[1], 0); if ((riv.Count == 0 || LineD(q.x, q.z, riv) > r[2] + o.riverW * .5f) && SeaD(q.x, q.z) > r[2]) ro.Add(new[] { q.x, q.z, r[2] }); }
             List<Spot> Dry(Spot[] a, float r) { var l = new List<Spot>(); foreach (var q in a) if ((riv.Count == 0 || LineD(q.x, q.z, riv) > r + o.riverW * .5f) && SeaD(q.x, q.z) > r) l.Add(q); return l; } var pi = Dry(TS(piles), 3); var de = Dry(TS(derricks), 5); var ho = Dry(TS(houses), 4);
+            o.Fill(ro, pi, de, ho, rd, 40, Math.Max(1, (int)Math.Round((area - 1) * start.Length))); return o;
+        }
+        /// <summary>Villages with oil, supplies, derricks and rocks on what is still free. "room" is the ground that belongs to a base.</summary>
+        void Fill(List<float[]> ro, List<Spot> pi, List<Spot> de, List<Spot> ho, List<float[]> rd, float room, int per)
+        {
+            float C = N / 2f; var riv = river != null ? new List<float[]>(river) : new List<float[]>(); float SeaD(float x, float z) => Shore(x, z) - 3;
+            float LineD(float x, float z, List<float[]> L) { float d = 1e9f; foreach (var q in Fold(x, z)) foreach (var l in L) for (int i = 0; i + 3 < l.Length; i += 2) { float dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], n = dx * dx + dz * dz, t = n > 0 ? Math.Max(0, Math.Min(1, ((q.x - l[i]) * dx + (q.z - l[i + 1]) * dz) / n)) : 0; d = Math.Min(d, H(q.x - l[i] - dx * t, q.z - l[i + 1] - dz * t)); } return d; }
             // what is already taken: x, z, radius
-            var used = new List<(float x, float z, float r)>(); void Use(float x, float z, float r) { foreach (var q in o.Fold(x, z)) used.Add((q.x, q.z, r)); } foreach (var s in o.start) Use(s.x, s.z, 40); foreach (var p in pi) Use(p.x, p.z, 10); foreach (var p in de) Use(p.x, p.z, 7); foreach (var p in ho) Use(p.x, p.z, 6); foreach (var r in ro) Use(r[0], r[1], r[2] + 1); if (br != null) foreach (var b in br) Use(b.x, b.z, 16);
-            uint k = o.seed * 2654435761u + 7; float Rn() { k ^= k << 13; k ^= k >> 17; k ^= k << 5; return (k >> 8) / 16777216f; } float Co(float a) => (float)Math.Cos(a); float Si(float a) => (float)Math.Sin(a);
+            var used = new List<(float x, float z, float r)>(); void Use(float x, float z, float r) { foreach (var q in Fold(x, z)) used.Add((q.x, q.z, r)); } foreach (var s in start) Use(s.x, s.z, room); foreach (var p in pi) Use(p.x, p.z, 10); foreach (var p in de) Use(p.x, p.z, 7); foreach (var p in ho) Use(p.x, p.z, 6); foreach (var r in ro) Use(r[0], r[1], r[2] + 1); if (bridges != null) foreach (var b in bridges) Use(b.x, b.z, 16);
+            uint k = seed * 2654435761u + 7; float Rn() { k ^= k << 13; k ^= k >> 17; k ^= k << 5; return (k >> 8) / 16777216f; } float Co(float a) => (float)Math.Cos(a); float Si(float a) => (float)Math.Sin(a);
             bool Find(float r, float road, out float X, out float Z)
             {
                 for (int i = 0; i < 400; i++)
                 {
-                    float x = r + 5 + Rn() * (M - 2 * r - 10), z = r + 5 + Rn() * (M - 2 * r - 10); bool ok = true; foreach (var u in used) if (H(u.x - x, u.z - z) < u.r + r) { ok = false; break; } if (!ok) continue; var g = o.Fold(x, z); for (int j = 1; j < g.Count && ok; j++) if (H(g[j].x - x, g[j].z - z) < 2 * r + 2) ok = false; if (!ok || (riv.Count > 0 && LineD(x, z, riv) < r + o.riverW) || SeaD(x, z) < r + 2) continue; if (road > 0 && LineD(x, z, rd) < road) continue; X = x; Z = z; return true;
+                    float x = r + 5 + Rn() * (N - 2 * r - 10), z = r + 5 + Rn() * (N - 2 * r - 10); bool ok = true; foreach (var u in used) if (H(u.x - x, u.z - z) < u.r + r) { ok = false; break; } if (!ok) continue; var g = Fold(x, z); for (int j = 1; j < g.Count && ok; j++) if (H(g[j].x - x, g[j].z - z) < 2 * r + 2) ok = false; if (!ok || (riv.Count > 0 && LineD(x, z, riv) < r + riverW) || SeaD(x, z) < r + 2) continue; if (road > 0 && LineD(x, z, rd) < road) continue; X = x; Z = z; return true;
                 }
                 X = Z = 0; return false;
             }
-            int per = Math.Max(1, (int)Math.Round((area - 1) * start.Length));
-            for (int i = 0; i < per; i++) if (Find(21, 0, out var x, out var z)) // a village on a road of its own, with oil next to it
-                { float a0 = Rn() * 6.28f; int n = 4 + (int)(Rn() * 2); for (int j = 0; j < n; j++) { float a = a0 + j * 6.283f / n, d = 9 + Rn() * 2; ho.Add(new Spot(x + Co(a) * d, z + Si(a) * d, j == 0 ? 2 : j % 2)); } de.Add(new Spot(x + Co(a0 + .6f) * 17, z + Si(a0 + .6f) * 17, 0)); Use(x, z, 21); float bd = 1e9f; (float x, float z) to = (C, C); foreach (var l in rd) for (int j = 0; j + 1 < l.Length; j += 2) foreach (var q in o.Fold(l[j], l[j + 1])) { float d = H(q.x - x, q.z - z); if (d < bd) { bd = d; to = (q.x, q.z); } } rd.Add(new[] { x, z, (x + to.x) / 2 + (Rn() - .5f) * bd * .2f, (z + to.z) / 2 + (Rn() - .5f) * bd * .2f, to.x, to.z }); }
+            bool any = false; for (int i = 0; i < per; i++) if (Find(21, 0, out var x, out var z)) // a village on a road of its own, with oil next to it
+                { float a0 = Rn() * 6.28f; int n = 4 + (int)(Rn() * 2); for (int j = 0; j < n; j++) { float a = a0 + j * 6.283f / n, d = 9 + Rn() * 2; ho.Add(new Spot(x + Co(a) * d, z + Si(a) * d, j == 0 ? 2 : j % 2)); } de.Add(new Spot(x + Co(a0 + .6f) * 17, z + Si(a0 + .6f) * 17, 0)); Use(x, z, 21); any = true; float bd = 1e9f; (float x, float z) to = (C, C); foreach (var l in rd) for (int j = 0; j + 1 < l.Length; j += 2) foreach (var q in Fold(l[j], l[j + 1])) { float d = H(q.x - x, q.z - z); if (d < bd) { bd = d; to = (q.x, q.z); } } rd.Add(new[] { x, z, (x + to.x) / 2 + (Rn() - .5f) * bd * .2f, (z + to.z) / 2 + (Rn() - .5f) * bd * .2f, to.x, to.z }); }
+            for (int i = 0; i < 2 && !any; i++) if (Find(12, 0, out var x, out var z)) { for (int j = 0; j < 3; j++) ho.Add(new Spot(x + Co(j * 2.1f) * 6.5f, z + Si(j * 2.1f) * 6.5f, j)); Use(x, z, 12); }
             for (int i = 0; i < per * 2; i++) if (Find(9, 6, out var x, out var z)) { pi.Add(new Spot((float)Math.Round(x), (float)Math.Round(z), 26000)); Use(x, z, 9); }
             for (int i = 0; i < per; i++) if (Find(6, 5, out var x, out var z)) { de.Add(new Spot(x, z, 0)); Use(x, z, 7); }
             for (int i = 0; i < per * 7; i++) if (Find(9, 8, out var x, out var z)) { float a = Rn() * 6.28f, r0 = 4.5f + Rn() * 2.5f; ro.Add(new[] { x, z, r0 }); ro.Add(new[] { x + Co(a) * r0 * 1.2f, z + Si(a) * r0 * 1.2f, r0 * .75f }); if (Rn() < .5f) ro.Add(new[] { x - Co(a + .7f) * r0 * 1.2f, z - Si(a + .7f) * r0 * 1.2f, r0 * .65f }); Use(x, z, 13); }
-            o.rocks = ro.ToArray(); o.piles = pi.ToArray(); o.derricks = de.ToArray(); o.houses = ho.ToArray(); o.roads = rd.ToArray(); return o;
+            rocks = ro.ToArray(); piles = pi.ToArray(); derricks = de.ToArray(); houses = ho.ToArray(); roads = rd.ToArray();
         }
+
+        // ---- maps for teams: the bases are given, the rest is worked out
+        static MapDef Plain(string id, string en, string el, int theme, int N, int fold, uint seed, Spot[] start) => Isle(id, en, el, theme, N, fold, seed, start, null, 0);
+        static MapDef Isle(string id, string en, string el, int theme, int N, int fold, uint seed, Spot[] start, float[][] sea = null, float coast = 27)
+        {
+            var o = new MapDef { id = id, en = en, el = el, N = N, fold = fold, theme = (Theme)theme, seed = seed, start = start, sea = sea, coast = coast, palms = N * N / 560 }; float C = N / 2f; var pi = new List<Spot>(); var de = new List<Spot>(); var ro = new List<float[]>(); var rd = new List<float[]>();
+            var bs = new List<(float x, float z)>(); foreach (var s in start) foreach (var q in o.Fold(s.x, s.z)) bs.Add((q.x, q.z)); var got = new List<(float x, float z, float r)>();
+            // the first free place at this distance from the base, looking from one side to the other
+            bool Near(Spot b, float r, float a0, float free, out float X, out float Z)
+            {
+                for (int k = 0; k < 5; k++) for (int i = 0; i < 24; i++)
+                    {
+                        float a = a0 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .26f, R = r + k * 2.5f, x = (float)Math.Round(b.x + Math.Cos(a) * R), z = (float)Math.Round(b.z + Math.Sin(a) * R); if (x < 9 || z < 9 || x > N - 9 || z > N - 9 || o.Shore(x, z) < free + 3) continue; bool ok = true; foreach (var q in bs) if (H(q.x - x, q.z - z) < r - .5f) ok = false; foreach (var q in got) if (H(q.x - x, q.z - z) < q.r + free) ok = false; var g = o.Fold(x, z); for (int j = 1; j < g.Count; j++) if (H(g[j].x - x, g[j].z - z) < 2 * free + 4) ok = false; if (!ok) continue;
+                        foreach (var q in g) got.Add((q.x, q.z, free)); X = x; Z = z; return true;
+                    }
+                X = Z = 0; return false;
+            }
+            foreach (var b in start) { float a = (float)Math.Atan2(b.z - C, b.x - C); if (Near(b, 19, a + 1.1f, 6, out var x, out var z)) pi.Add(new Spot(x, z, 30000)); if (Near(b, 20, a - 1.1f, 6, out x, out z)) pi.Add(new Spot(x, z, 24000)); }
+            foreach (var b in start) { float a = (float)Math.Atan2(b.z - C, b.x - C) + 3.14f; if (Near(b, 32, a + .6f, 5, out var x, out var z)) de.Add(new Spot(x, z, 0)); if (Near(b, 30, a - .5f, 6, out x, out z)) pi.Add(new Spot(x, z, 22000)); }
+            // roads to the middle that stay on dry land
+            bool Dry(float x0, float z0, float x1, float z1) { int n = (int)(H(x1 - x0, z1 - z0) / 3) + 1; for (int i = 0; i <= n; i++) if (o.Shore(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) < 7) return false; return true; }
+            foreach (var b in start) { if (Dry(b.x, b.z, C, C)) { rd.Add(new[] { b.x, b.z, (b.x + C) / 2 + (b.z - C) * .08f, (b.z + C) / 2 - (b.x - C) * .08f, C, C }); continue; } float bd = 1e9f; (float x, float z) m = (b.x, b.z); for (float x = 30; x < N - 30; x += 6) for (float z = 30; z < N - 30; z += 6) { float d = H(x - b.x, z - b.z) + H(x - C, z - C); if (d < bd && Dry(b.x, b.z, x, z) && Dry(x, z, C, C)) { bd = d; m = (x, z); } } rd.Add(new[] { b.x, b.z, m.x, m.z, C, C }); }
+            o.Fill(ro, pi, de, new List<Spot>(), rd, 27, Math.Max(2, (int)Math.Round((N - 2 * coast) * (N - 2 * coast) / 9000f / fold))); return o;
+        }
+        static float[][] Sea(params float[] a) => R(a);
 
         static Spot[] S(params float[] a) { var r = new Spot[a.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = new Spot(a[i * 2], a[i * 2 + 1], 0); return r; }
         static Spot[] S3(params float[] a) { var r = new Spot[a.Length / 3]; for (int i = 0; i < r.Length; i++) r[i] = new Spot(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]); return r; }

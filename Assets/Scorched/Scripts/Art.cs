@@ -12,7 +12,7 @@ namespace Scorched
     {
         public class Part { public string k; public Vector3 pivot; public Mesh mesh; public Matrix4x4[] m; public Vector4[] ia; public int n; public MaterialPropertyBlock mpb;  public int fr;}
         public class Model { public string k; public Part[] parts; public float top; public Bounds box; }
-        public static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>(); public static Material Mat, Ground, Fx, Decal, Glow, Dome, Post, Flag, Glass, Lamp; public static Mesh FlagMesh; public static readonly Dictionary<string, Texture2D> Flags = new Dictionary<string, Texture2D>(); public static Texture2D Noise, FogT, FxAtlas, DecalAtlas; static readonly Vector4[] pal = new Vector4[30]; static readonly int IA = Shader.PropertyToID("_IA"), PAL = Shader.PropertyToID("_Pal"), MAPN = Shader.PropertyToID("_MapN");
+        public static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>(); public static Material Mat, Ground, Fx, Decal, Glow, Dome, Post, Flag, Glass, Lamp; public static Mesh FlagMesh; public static readonly Dictionary<string, Texture2D> Flags = new Dictionary<string, Texture2D>(); public static Texture2D Noise, FogT, FxAtlas, DecalAtlas; static readonly Vector4[] pal = new Vector4[51]; static readonly int IA = Shader.PropertyToID("_IA"), PAL = Shader.PropertyToID("_Pal"), MAPN = Shader.PropertyToID("_MapN");
         public static readonly Dictionary<string, Texture> Icons = new Dictionary<string, Texture>();
         /// <summary>Rules use x to the right and z towards the viewer; Unity's z points away from him.</summary>
         public static Vector3 W(float x, float y, float z) => new Vector3(x, y, -z);
@@ -77,7 +77,7 @@ namespace Scorched
         }
         // ---- colours of the armies
         public static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
-        /// <summary>Slot 0 to 8 are players, 9 is the one used for icons.</summary>
+        /// <summary>Slot 0 to 15 are players, 16 is the one used for icons.</summary>
         /// <summary>The kind of camouflage: 0 plain, 1 soft patches, 2 small squares, 3 stripes.</summary>
         static float Camo(string nat) => nat == "cn" || nat == "us" ? 2 : nat == "ru" ? 3 : nat == "il" ? 0 : 1;
         public static readonly string[] Tank = new string[32]; // every country has its own battle tank
@@ -126,12 +126,12 @@ namespace Scorched
         public static bool Mute; // self-test: many steps in one frame, only the last one is drawn
         public static int Flush(bool shadows) { int c = 0; if (Mute) return 0; foreach (var m in Models.Values) foreach (var p in m.parts) if (p.n > 0) { p.mpb.SetVectorArray(IA, p.ia); Graphics.DrawMeshInstanced(p.mesh, 0, Mat, p.m, p.n, p.mpb, shadows && m.k != "peb" && !m.k.StartsWith("grass") ? ShadowCastingMode.On : ShadowCastingMode.Off, true, 0); c++; } return c; }
 
-        /// <summary>A small picture of a model in the colours of palette slot 9.</summary>
+        /// <summary>A small picture of a model in the colours of palette slot 16.</summary>
         public static Texture Icon(string k, int sz, float yaw)
         {
             if (!Models.TryGetValue(k, out var R)) return Texture2D.blackTexture; var go = new GameObject("icon"); var cam = go.AddComponent<Camera>(); cam.enabled = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.045f, .036f, .024f, 1); cam.cullingMask = 1 << 30; cam.fieldOfView = 26; cam.nearClipPlane = .1f; cam.farClipPlane = 300; cam.allowHDR = false; cam.renderingPath = RenderingPath.Forward;
             var lg = new GameObject("l"); var l = lg.AddComponent<Light>(); l.type = LightType.Directional; l.color = new Color(1, .92f, .8f); l.intensity = 1.5f; l.cullingMask = 1 << 30; l.shadows = LightShadows.None; lg.transform.rotation = Quaternion.LookRotation(new Vector3(.45f, -.8f, .6f)); var lg2 = new GameObject("l2"); var l2 = lg2.AddComponent<Light>(); l2.type = LightType.Directional; l2.color = new Color(.6f, .76f, 1); l2.intensity = .55f; l2.cullingMask = 1 << 30; lg2.transform.rotation = Quaternion.LookRotation(new Vector3(-.7f, -.3f, .3f));
-            var rot = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg, 0); var B = R.box; var c = rot * B.center; float d = B.size.magnitude * 1.62f; if (B.size.y > B.size.x * 1.25f && B.size.y < 3) { c.y += B.size.y * .13f; d *= 1.12f; } cam.transform.position = c + new Vector3(0, d * .5f, -d * .9f); cam.transform.LookAt(c); var rt = new RenderTexture(sz, sz, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 }; cam.targetTexture = rt; var mb = new MaterialPropertyBlock(); mb.SetVector(IA, new Vector4(0, 0, 99, 20)); foreach (var p in R.parts) if (p.k[0] != 'f' || p.k == "f8") Graphics.DrawMesh(p.mesh, Matrix4x4.TRS(rot * p.pivot, rot, Vector3.one), Mat, 30, cam, 0, mb, false, false);
+            var rot = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg, 0); var B = R.box; var c = rot * B.center; float d = B.size.magnitude * 1.62f; if (B.size.y > B.size.x * 1.25f && B.size.y < 3) { c.y += B.size.y * .13f; d *= 1.12f; } cam.transform.position = c + new Vector3(0, d * .5f, -d * .9f); cam.transform.LookAt(c); var rt = new RenderTexture(sz, sz, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 }; cam.targetTexture = rt; var mb = new MaterialPropertyBlock(); mb.SetVector(IA, new Vector4(0, 0, 99, 34)); foreach (var p in R.parts) if (p.k[0] != 'f' || p.k == "f8") Graphics.DrawMesh(p.mesh, Matrix4x4.TRS(rot * p.pivot, rot, Vector3.one), Mat, 30, cam, 0, mb, false, false);
             cam.Render(); cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(lg); UnityEngine.Object.DestroyImmediate(lg2); return rt;
         }
     }

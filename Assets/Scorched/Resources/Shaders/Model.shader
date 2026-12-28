@@ -11,7 +11,7 @@ Shader "Scorched/Model"
         #pragma instancing_options assumeuniformscaling
         #pragma target 4.0
         #include "Fow.cginc"
-        sampler2D _Nz; float4 _Pal[30];
+        sampler2D _Nz; float4 _Pal[51];
         #if defined(SHADER_TARGET_SURFACE_ANALYSIS)
         #define SMP(t, uv, dx, dy) float4((uv).xyz, 1)
         #else
