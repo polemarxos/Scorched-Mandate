@@ -41,7 +41,13 @@ def commando2(p,M):
     f=Fig('m');f.pose(**LOW);dress(f,M,mask='full',loose=.8);vest(f,p,M['web']);pads(f,p,p.k);goggles(f,p,p.lens);patch(f,p)
     f.on('head',lambda:(lathe([(.118,-.01),(.126,.02),(.12,.055),(.08,.085),(0,.095)],M['shell'],(0,-.01,1.61),(.08,0,0),28),[rbox((s*.116,.01,1.555),(.035,.07,.085),p.k,.015)for s in(-1,1)]));S.objects[-1]
     place(lambda:(rifle(p,'smg',p.k),cyl((0,-.62,.062),.022,.2,p.k,(pi/2,0,0),.004,n=16)),(-.15,-.27,1.05),(-.32,0,.72));f.clear()
-H2=dict(conscript=(rifleman,'gr',4200),irocket=(rocketeer,'gr',4200),commando=(commando2,'gr',4400),nightjar=(nightjar,'us',6500),lotus=(lotus,'cn',6500),bear=(bear,'ru',7000),kara=(kara,'tr',6500),hermes=(hermes,'gr',7000),shade=(shade,'ir',6500),raven=(raven,'il',7000))
+def worker(p,M):
+    f=Fig('m');f.pose(hands={'R':((-.24,-.36,1.02),(-.6,.5,-.6),(.1,-.95,0)),'L':((.24,-.36,1.02),(.6,.5,-.6),(-.1,-.95,0))},feet={'L':(.13,-.05,.09),'R':(-.13,.05,.09),'yR':-.15,'yL':.15},lean=-.03,twist=0,head=(.0,.0));dress(f,M,mask='low')
+    vm=mat('#d0651a',.8);wm=mat('#d9d6c8',.6);hm=mat('#d9a520',.45)
+    f.on('chest',lambda:(rbox((0,-.115,1.24),(.33,.045,.42),vm,.02),rbox((0,.125,1.24),(.33,.045,.42),vm,.02),rbox((0,-.142,1.20),(.33,.008,.045),wm,.003),rbox((0,.152,1.20),(.33,.008,.045),wm,.003)))
+    f.on('head',lambda:(lathe([(.15,-.012),(.132,.0),(.128,.05),(.09,.10),(0,.125)],hm,(0,-.01,1.615),(.05,0,0),24),rbox((0,-.145,1.605),(.18,.08,.012),hm,.004)))
+    place(lambda:(rbox((0,0,0),(.46,.34,.30),M['wood'],.012),[rbox((q,0,0),(.035,.355,.315),p.b,.004)for q in(-.17,.17)]),(-.001,-.40,1.10),(0,0,0));f.clear()
+H2=dict(worker=(worker,'gr',3200),conscript=(rifleman,'gr',4200),irocket=(rocketeer,'gr',4200),commando=(commando2,'gr',4400),nightjar=(nightjar,'us',6500),lotus=(lotus,'cn',6500),bear=(bear,'ru',7000),kara=(kara,'tr',6500),hermes=(hermes,'gr',7000),shade=(shade,'ir',6500),raven=(raven,'il',7000))
 GLOBAL_SCALE=1.05
 def frames(key):
     a=AIMP;F=[];rif=key in('conscript','commando','nightjar','kara','raven');low=dict(LOW);gl=Matrix.Translation((-.15,-.27,1.05))@Euler((-.32,0,.72)).to_matrix().to_4x4();gun=GUN['aim']

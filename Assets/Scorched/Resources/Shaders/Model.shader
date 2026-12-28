@@ -31,7 +31,7 @@ Shader "Scorched/Model"
         }
         void surf(Input i, inout SurfaceOutputStandard o)
         {
-            float4 ia = UNITY_ACCESS_INSTANCED_PROP(P, _IA); float3 w = i.worldPos; clip(ia.z < 90 ? ia.z - w.y : 1);
+            float4 ia = UNITY_ACCESS_INSTANCED_PROP(P, _IA); float lamp = ia.x > 2 ? 1 : ia.x < -2 ? -1 : 0; ia.x -= lamp * 4; float3 w = i.worldPos; clip(ia.z < 90 ? ia.z - w.y : 1);
             float3 L = i.op, on = normalize(i.on) * (i.side < 0 && i.ty.x < 10.5 ? -1 : 1), wn0 = UnityObjectToWorldNormal(on); int ty = (int)(i.ty.x + .5); float edge = i.ty.y; bool rock = ty == 12, leaf = ty == 11;
             float3 an = abs(on), an1 = an / (an.x + an.y + an.z); float3 q = tex2D(_Nz, L.zy * .55).rgb * an1.x + tex2D(_Nz, L.xz * .55).rgb * an1.y + tex2D(_Nz, L.xy * .55).rgb * an1.z; float3 dLx = ddx(L), dLy = ddy(L), dWx = ddx(w), dWy = ddy(w); float stk = tex2D(_Nz, float2(L.x + L.z, L.y * .12) * .9).g; float3 q2 = tex2D(_Nz, L.xz * .13 + L.y * .09).rgb;
             float nt = floor(ia.w * .5 + .01), fire = ia.w - nt * 2, role = i.mx.w, em = i.mx.z; float3 c = GammaToLinearSpace(i.col.rgb); float rough = i.mx.x, metal = i.mx.y, ao = lerp(1, i.col.a, .95), burn = saturate(ia.y); float4 pal = 0; int part = role < .2 ? 0 : role < .375 ? 1 : role < .625 ? 2 : role < .8 ? 3 : 0;
@@ -63,16 +63,16 @@ Shader "Scorched/Model"
                 // dust and mud from below, dirt running down the walls
                 float3 mud = _Theme > 1.5 ? float3(.3, .32, .35) : _Theme > .5 ? float3(.13, .10, .06) : float3(.40, .30, .18); float dirt = (ty == 5 ? .45 : 1) * (1 - smoothstep(0, 1.5, w.y + (q.g - .5) * 1.1)) * lerp(.66, .13, smoothstep(.5, .95, wn0.y)) + smoothstep(.45, .78, q2.g + q.b * .2) * wn0.y * (wn0.y > 0) * .22; c = lerp(c, mud, dirt * (1 - em)); rough = lerp(rough, .95, dirt); c *= lerp(1, .72, smoothstep(.46, .62, stk) * (1 - an.y) * (ty == 9 || ty == 3 || ty == 6 ? 1 : .4));
             }
-            else if (ty == 8) { c = float3(.02, .035, .045); rough = .06; metal = .2; }
+            else if (ty == 8) { c = float3(.02, .035, .045); rough = .06; metal = .2; if (lamp > .5 && _Night > .01) { float h = frac(sin(dot(floor(L * float3(1.6, 1.1, 1.6) + .37), float3(12.99, 78.23, 37.7))) * 43758.5); o.Emission += float3(1.15, .72, .34) * _Night * step(.34, h) * (.5 + .7 * h) * (1 - burn); } }
             c *= lerp(1, ao, rock || leaf ? .55 : .6); c = lerp(c, float3(.014, .012, .011) * (.6 + q.r), burn * (.7 + .3 * q.r));
             float up = wn0.y + (q.g - .5) * .5, sn = _MapN.z * smoothstep(.45, .8, up) * (nt < .5 ? 1 : .55 * smoothstep(.42, .6, q2.r + q.b * .15)) * (1 - burn) * (1 - em) * (leaf ? .8 : 1); c = lerp(c, .8, sn); rough = lerp(rough, .82, sn); metal *= 1 - sn;
-            float glow = em * 1.05 * (1 - burn); o.Emission += GammaToLinearSpace(i.col.rgb) * glow + float3(1, .5, .25) * ia.x * .12 + float3(1, .25, .04) * burn * smoothstep(.62, .75, q.b) * (.5 + .5 * sin(_MapN.w * 7 + L.x * 3)) * fire * 2.6; if (ia.z < 90) o.Emission += float3(1, .6, .15) * smoothstep(.22, 0, ia.z - w.y) * 2;
+            float glow = em * (1.05 + 2.2 * _Night) * (1 - burn) * (lamp < -.5 ? .02 : 1); o.Emission += GammaToLinearSpace(i.col.rgb) * glow + float3(1, .5, .25) * ia.x * .12 + float3(1, .25, .04) * burn * smoothstep(.62, .75, q.b) * (.5 + .5 * sin(_MapN.w * 7 + L.x * 3)) * fire * 2.6; if (ia.z < 90) o.Emission += float3(1, .6, .15) * smoothstep(.22, 0, ia.z - w.y) * 2;
             // surface normal: bent in the space of the model, then into the frame that the light uses
             float3 wn = rock ? normalize(wn0 + tn * .9) : leaf ? wn0 : normalize(UnityObjectToWorldNormal(normalize(on + tn * .75 * (1 - sn))));
             float3 wT = WorldNormalVector(i, float3(1, 0, 0)), wB = WorldNormalVector(i, float3(0, 1, 0)), wN = WorldNormalVector(i, float3(0, 0, 1)); o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), dot(wn, wN)));
             o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao;
         }
-        void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb *= FowAt(p) * Clouds(p); }
+        void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + (o.Albedo + .01) * LitAt(p, i.worldPos.y)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); }
         ENDCG
     }
 }

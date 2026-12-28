@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace Scorched
     /// <summary>The running game: menu, battle, mouse and keyboard, and what happens on each event of the rules.</summary>
     public class Game : MonoBehaviour
     {
-        public static Game I; public Sim S; public View V; public Hud H; public Mode mode = Mode.Menu; public int me = 0; public bool demo => mode == Mode.Menu; public float speed = 1, acc; public readonly List<AI> ai = new List<AI>(); public string mapId; public readonly Slot[] slots = new Slot[8]; public int money = 8000; public bool held;
+        public static Game I; public Sim S; public View V; public Hud H; public Mode mode = Mode.Menu; public int me = 0; public bool demo => mode == Mode.Menu; public float speed = 1, acc; public readonly List<AI> ai = new List<AI>(); public string mapId; public readonly Slot[] slots = new Slot[8]; public int money = 8000, sky; public bool held;
         public List<int> sel = new List<int>(); public string act; public string actArg; public int actT; readonly Dictionary<int, List<int>> groups = new Dictionary<int, List<int>>(); public Vector2 dragA; public bool drag; Vector2 pan; public Ent hover; public float alX, alZ; public bool hasAl; float lastClick, lastGroup; Vector2 lastPos; public int vehicles; public bool genOn;
         public struct Say { public string t; public int c; public float at; } public readonly List<Say> says = new List<Say>(); public struct Pop { public float x, z, t; public string s; } public readonly List<Pop> pops = new List<Pop>(); public struct Mk { public float x, z, t, s; public Color c; public bool ping; } public readonly List<Mk> marks = new List<Mk>(); public struct Pg { public float x, z, t; } public readonly List<Pg> pings = new List<Pg>(); int strikeP; public float endAt = -1; public bool won;
         public static string T(string k) => Txt.T(k);
@@ -19,7 +20,7 @@ namespace Scorched
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { if (I) return; var g = new GameObject("Game"); DontDestroyOnLoad(g); g.AddComponent<Game>(); }
         void Awake()
         {
-            I = this; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; V = gameObject.AddComponent<View>(); V.quality = int.Parse(AutoTest.Arg("-gfx", PlayerPrefs.GetInt("gfx", 2).ToString())); V.Init(); gameObject.AddComponent<Sfx>(); H = gameObject.AddComponent<Hud>(); mapId = PlayerPrefs.GetString("map", "basin"); money = PlayerPrefs.GetInt("money", 8000); for (int i = 0; i < 8; i++) slots[i] = new Slot { type = PlayerPrefs.GetInt("st" + i, i == 0 ? 9 : i == 1 ? 2 : 0), nat = PlayerPrefs.GetInt("sn" + i, i == 0 ? 4 : -1), team = PlayerPrefs.GetInt("sm" + i, i) }; slots[0].type = 9; if (slots[0].nat < 0) slots[0].nat = 0;
+            I = this; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; V = gameObject.AddComponent<View>(); V.quality = int.Parse(AutoTest.Arg("-gfx", PlayerPrefs.GetInt("gfx", 2).ToString())); V.Init(); gameObject.AddComponent<Sfx>(); H = gameObject.AddComponent<Hud>(); mapId = PlayerPrefs.GetString("map", "basin"); money = PlayerPrefs.GetInt("money", 8000); sky = PlayerPrefs.GetInt("sky", 0); for (int i = 0; i < 8; i++) slots[i] = new Slot { type = PlayerPrefs.GetInt("st" + i, i == 0 ? 9 : i == 1 ? 2 : 0), nat = PlayerPrefs.GetInt("sn" + i, i == 0 ? 4 : -1), team = PlayerPrefs.GetInt("sm" + i, i) }; slots[0].type = 9; if (slots[0].nat < 0) slots[0].nat = 0;
             Icons(); foreach (var a in Environment.GetCommandLineArgs()) if (a == "-autotest") { held = true; gameObject.AddComponent<AutoTest>(); } Demo(); Updater.Begin(this);
         }
         void Icons()
@@ -27,16 +28,55 @@ namespace Scorched
             Art.World(160, false, 0, 0); foreach (var q in Data.Nats) { Art.Pal(9, q, Art.Hex(q.pal[2])); Art.Icons["nat_" + q.id] = Art.Icon(q.star, 256, .62f); foreach (var u in Data.Units) if (Art.Models.ContainsKey(u.id)) Art.Icons[q.id + "_" + u.id] = Art.Icon(u.id == "mauler" ? "mauler_" + q.id : u.id, 192, u.ar == Ar.Inf ? .35f : .7f); foreach (var b in Data.Blds) if (Art.Models.ContainsKey(b.id)) Art.Icons[q.id + "_" + b.id] = Art.Icon(b.id == "isilo" ? q.sm : b.id, 128, .7f); } Art.Icons["pile"] = Art.Icon("pile", 128, .7f);
             foreach (var t in Resources.LoadAll<Texture2D>("Icons")) Art.Icons["i_" + t.name] = t;
         }
-        public void SavePrefs() { PlayerPrefs.SetString("map", mapId); PlayerPrefs.SetInt("money", money); for (int i = 0; i < 8; i++) { PlayerPrefs.SetInt("st" + i, slots[i].type); PlayerPrefs.SetInt("sn" + i, slots[i].nat); PlayerPrefs.SetInt("sm" + i, slots[i].team); } PlayerPrefs.Save(); }
+        public void SavePrefs() { PlayerPrefs.SetString("map", mapId); PlayerPrefs.SetInt("money", money); PlayerPrefs.SetInt("sky", sky); for (int i = 0; i < 8; i++) { PlayerPrefs.SetInt("st" + i, slots[i].type); PlayerPrefs.SetInt("sn" + i, slots[i].nat); PlayerPrefs.SetInt("sm" + i, slots[i].team); } PlayerPrefs.Save(); }
 
         // ---- starting battles
         static readonly string[] Extra = { "#ff7a1a", "#b04ae0", "#19c7b5", "#ff5fa8", "#f2e6c8", "#8fd13a", "#7a5cff", "#c98a3a" };
         void Begin(MapDef m, Seat[] seats, uint seed, bool watch)
         {
-            S = new Sim(m, seats, seed, money); ai.Clear(); me = watch ? -1 : 0; for (int i = 0; i < seats.Length; i++) if (!seats[i].human) { var l = AI.Level[Mathf.Clamp(seats[i].diff, 0, 2)]; ai.Add(new AI(S, i, watch ? 200 : l.first, l.grow, l.every)); }
-            var used = new List<Color>(); foreach (var p in S.P) { var c = Art.Hex(p.nat.pal[2]); bool Clash(Color a) => used.Any(u => Mathf.Abs(u.r - a.r) + Mathf.Abs(u.g - a.g) + Mathf.Abs(u.b - a.b) < .35f); int k = 0; while (Clash(c) && k < Extra.Length) c = Art.Hex(Extra[k++]); used.Add(c); Art.Pal(p.i, p.nat, c); } TeamCol = used.ToArray();
-            V.me = me; V.LoadMap(S); sel.Clear(); act = null; groups.Clear(); says.Clear(); pops.Clear(); marks.Clear(); pings.Clear(); acc = 0; speed = 1; hasAl = false; endAt = -1; vehicles = 0; genOn = false; H.Reset(); if (!watch) { V.tx = S.P[0].sx + 4; V.tz = S.P[0].sz - 2; V.dist = 50; foreach (var u in S.units) if (u.pl == 0 && u.d.builder) sel.Add(u.id); }
+            S = new Sim(m, seats, seed, money) { sky = watch ? 0 : sky }; ai.Clear(); me = watch ? -1 : 0; for (int i = 0; i < seats.Length; i++) if (!seats[i].human) { var l = AI.Level[Mathf.Clamp(seats[i].diff, 0, 2)]; ai.Add(new AI(S, i, watch ? 200 : l.first, l.grow, l.every)); }
+            Show(watch);
+            if (!watch) { V.tx = S.P[0].sx + 4; V.tz = S.P[0].sz - 2; V.dist = 50; foreach (var u in S.units) if (u.pl == 0 && u.d.builder) sel.Add(u.id); }
         }
+        /// <summary>Colours, map and empty lists for the battle in S, new or loaded.</summary>
+        void Show(bool watch)
+        {
+            var used = new List<Color>(); foreach (var p in S.P) { var c = Art.Hex(p.nat.pal[2]); bool Clash(Color a) => used.Any(u => Mathf.Abs(u.r - a.r) + Mathf.Abs(u.g - a.g) + Mathf.Abs(u.b - a.b) < .35f); int k = 0; while (Clash(c) && k < Extra.Length) c = Art.Hex(Extra[k++]); used.Add(c); Art.Pal(p.i, p.nat, c); } TeamCol = used.ToArray();
+            V.me = me; V.LoadMap(S); sel.Clear(); act = null; groups.Clear(); says.Clear(); pops.Clear(); marks.Clear(); pings.Clear(); acc = 0; speed = 1; hasAl = false; endAt = -1; vehicles = 0; genOn = false; late.Clear(); H.Reset();
+        }
+        // ---- saved battles
+        public class SaveFile { public string path, map, nat; public float time; public DateTime when; public bool auto, ok; public int players; }
+        static string Folder => Path.Combine(Application.persistentDataPath, "battles"); const int Magic = 0x56534d53; float autoT; public List<SaveFile> saves;
+        /// <summary>Writes the battle to a file. The rules are copied at once, packing and writing goes on in the background.</summary>
+        public bool SaveGame(bool auto = false)
+        {
+            if (S == null || demo || mode == Mode.End || me < 0 || S.winner >= 0) return false; try
+            {
+                var raw = Snap.Save(S, ai); var h = new MemoryStream(); var w = new BinaryWriter(h); w.Write(Magic); w.Write(Snap.Format()); w.Write(auto); w.Write(S.map.id); w.Write(S.P[me].nat.id); w.Write(S.t); w.Write(DateTime.Now.Ticks); w.Write(S.P.Length); w.Write(V.tx); w.Write(V.tz); w.Write(V.dist); w.Write(vehicles); w.Write(groups.Count); foreach (var g in groups) { w.Write(g.Key); w.Write(g.Value.Count); foreach (int i in g.Value) w.Write(i); } w.Flush(); var head = h.ToArray(); string dir = Folder; Directory.CreateDirectory(dir); string file = Path.Combine(dir, auto ? "auto.battle" : DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".battle");
+                void Pack() { using (var f = File.Create(file + ".tmp")) { f.Write(head, 0, head.Length); using (var z = new System.IO.Compression.DeflateStream(f, System.IO.Compression.CompressionLevel.Fastest)) z.Write(raw, 0, raw.Length); } if (File.Exists(file)) File.Delete(file); File.Move(file + ".tmp", file); }
+                if (auto) System.Threading.Tasks.Task.Run(() => { try { Pack(); } catch (Exception) { } }); else { Pack(); Scan(); foreach (var old in saves.Where(q => !q.auto).Skip(9)) File.Delete(old.path); Scan(); } return true;
+            }
+            catch (Exception e) { Debug.LogWarning("save: " + e.Message); return false; }
+        }
+        /// <summary>The battles on the disk, newest first.</summary>
+        public void Scan()
+        {
+            saves = new List<SaveFile>(); try { if (Directory.Exists(Folder)) foreach (var p in Directory.GetFiles(Folder, "*.battle")) try { using (var r = new BinaryReader(File.OpenRead(p))) { if (r.ReadInt32() != Magic) continue; int f = r.ReadInt32(); saves.Add(new SaveFile { path = p, ok = f == Snap.Format(), auto = r.ReadBoolean(), map = r.ReadString(), nat = r.ReadString(), time = r.ReadSingle(), when = new DateTime(r.ReadInt64()), players = r.ReadInt32() }); } } catch (Exception) { } } catch (Exception) { } saves.Sort((a, b) => b.when.CompareTo(a.when));
+        }
+        public bool LoadGame(string path)
+        {
+            try
+            {
+                using (var f = File.OpenRead(path))
+                {
+                    var r = new BinaryReader(f); if (r.ReadInt32() != Magic || r.ReadInt32() != Snap.Format()) { Tell(T("oldsave"), 2); return false; } r.ReadBoolean(); r.ReadString(); r.ReadString(); r.ReadSingle(); r.ReadInt64(); r.ReadInt32(); float x = r.ReadSingle(), z = r.ReadSingle(), d = r.ReadSingle(); int veh = r.ReadInt32(); var gr = new Dictionary<int, List<int>>(); for (int n = r.ReadInt32(); n > 0; n--) { int k = r.ReadInt32(); var l = new List<int>(); for (int c = r.ReadInt32(); c > 0; c--) l.Add(r.ReadInt32()); gr[k] = l; }
+                    var m = new MemoryStream(); using (var q = new System.IO.Compression.DeflateStream(f, System.IO.Compression.CompressionMode.Decompress)) q.CopyTo(m); var s = Snap.Load(m.ToArray(), out var a); S = s; ai.Clear(); ai.AddRange(a); me = 0; Show(false); foreach (var g in gr) groups[g.Key] = g.Value; vehicles = veh; V.tx = x; V.tz = z; V.dist = d; mode = Mode.Play; wasLow = S.P[me].low; autoT = 0; Tell(T("loaded"), 1); Sfx.Play("good"); return true;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("load: " + e.Message); Tell(T("badsave"), 2); return false; }
+        }
+        public void Forget(SaveFile f) { try { File.Delete(f.path); } catch (Exception) { } Scan(); }
+        void Quick() { if (SaveGame()) { Tell(T("saved"), 1); Sfx.Play("good"); } else Sfx.Play("no"); }
         public Color[] TeamCol = new Color[0];
         public void Demo() { mode = Mode.Menu; var r = new System.Random(held ? 5 : Environment.TickCount); int a = r.Next(7), b = (a + 1 + r.Next(6)) % 7; Begin(MapDef.Of("basin"), new[] { new Seat { nat = Data.Nats[a].id, team = 0 }, new Seat { nat = Data.Nats[b].id, team = 1 } }, (uint)r.Next(9999), true); V.tx = 80; V.tz = 82; V.dist = 46; for (int i = 0; i < 15 * 290; i++) { S.Step(); foreach (var x in ai) x.Step(); S.ev.Clear(); } }
         public bool CanStart() { var t = new HashSet<int>(); var m = MapDef.Of(mapId); for (int i = 0; i < m.Players; i++) if (slots[i].type != 0) t.Add(slots[i].team); return t.Count >= 2; }
@@ -52,7 +92,7 @@ namespace Scorched
         bool wasLow;
         public void Tick(float dt)
         {
-            if (S == null) return; bool run = mode == Mode.Play || mode == Mode.Menu || mode == Mode.End; if (run) { acc += dt * speed; int g = 0; while (acc >= Sim.DT && g < 6) { S.Step(); foreach (var a in ai) a.Step(); acc -= Sim.DT; g++; Events(); } if (g >= 6) acc = 0; } if (mode == Mode.Play && me >= 0) { bool low = S.P[me].low; if (low && !wasLow) Sfx.Say("power", 30); wasLow = low; } if (demo && (S.winner >= 0 || S.t > 1500)) Demo(); if (endAt > 0 && mode == Mode.Play) { endAt -= dt; if (endAt <= 0) { mode = Mode.End; Sfx.Play(won ? "win" : "lose"); Sfx.Say(won ? "win" : "lose", 1); } }
+            if (S == null) return; bool run = mode == Mode.Play || mode == Mode.Menu || mode == Mode.End; if (run) { acc += dt * speed; int g = 0; while (acc >= Sim.DT && g < 6) { S.Step(); foreach (var a in ai) a.Step(); acc -= Sim.DT; g++; Events(); } if (g >= 6) acc = 0; } if (mode == Mode.Play && me >= 0) { bool low = S.P[me].low; if (low && !wasLow) Sfx.Say("power", 30); wasLow = low; } if (demo && (S.winner >= 0 || S.t > 1500)) Demo(); if (mode == Mode.Play && !held && (autoT += dt) > 180) { autoT = 0; SaveGame(true); } if (endAt > 0 && mode == Mode.Play) { endAt -= dt; if (endAt <= 0) { mode = Mode.End; Sfx.Play(won ? "win" : "lose"); Sfx.Say(won ? "win" : "lose", 1); } }
             if (!held) Controls(dt); else hover = null; DemoCam(dt); for (int i = marks.Count - 1; i >= 0; i--) { var m = marks[i]; m.t -= dt; if (m.t <= 0) { marks.RemoveAt(i); continue; } marks[i] = m; float f = m.ping ? m.t / .55f : 1; V.Ring(m.x, m.z, m.ping ? m.s * (.4f + .6f * f) : m.s * (1 + .06f * Mathf.Sin(m.t * 10)), m.c, m.ping ? f : .85f); } for (int i = pings.Count - 1; i >= 0; i--) { var p = pings[i]; p.t -= dt; if (p.t <= 0) pings.RemoveAt(i); else pings[i] = p; } for (int i = pops.Count - 1; i >= 0; i--) { var p = pops[i]; p.t += dt; if (p.t > 1.3f) pops.RemoveAt(i); else pops[i] = p; }
             sel.RemoveAll(i => S.Get(i) == null); if (!demo) { foreach (int i in sel) { var e = S.Get(i); if (e.U) { if (V.rec.TryGetValue(i, out var r)) V.Ring(r.x, r.z, e.d.r * 3 + .7f, new Color(.3f, .95f, .25f), .95f); } else V.Ring(e.x, e.z, Mathf.Max(e.d.bw, e.d.bh) * 1.55f, S.Ally(e.pl, me) ? new Color(.3f, .95f, .25f) : new Color(1, .85f, .3f), .9f); if (!e.U && e.rally && e.pl == me) V.Ring(e.rx, e.rz, 2, new Color(.3f, .95f, .25f), .9f); } Aim(); } else V.ghost = null; V.Frame(mode == Mode.Pause ? 0 : dt * Mathf.Max(1, speed), Mathf.Clamp01(acc / Sim.DT));
         }
@@ -69,7 +109,7 @@ namespace Scorched
                 {
                     case "shot":
                         {
-                            if (!v && !Vis(e.ax, e.az)) break; var u = S.Get(e.id); float h = Mathf.Atan2(e.x - e.ax, e.z - e.az); bool sup = u != null && u.U && u.d.sup, bld = u != null && !u.U, inf = u != null && u.U && u.d.ar == Ar.Inf; float y = e.big ? (bld ? 2.7f : 1.6f) : bld ? 2 : u != null && u.d.hover ? u.y - 1 : sup ? 2.5f : inf ? 1.4f : 1.7f, o = bld ? (e.big ? 2 : 1.6f) : sup ? (e.fx == Fx.Laser ? 4 : 2.4f) : inf ? .9f : 1.5f; if (e.big && !bld) h += UnityEngine.Random.Range(-.3f, .3f); float sx = e.ax + Mathf.Sin(h) * o, sz = e.az + Mathf.Cos(h) * o, ty = e.air ? (S.Get(e.id2)?.y ?? 8) : .8f;
+                            if (!v && !Vis(e.ax, e.az)) break; var u = S.Get(e.id); float h = Mathf.Atan2(e.x - e.ax, e.z - e.az); bool sup = u != null && u.U && u.d.sup, bld = u != null && !u.U, inf = u != null && u.U && u.d.ar == Ar.Inf; float y = e.big ? (bld ? 2.7f : 1.6f) : bld ? 2 : u != null && u.d.hover ? u.y - 1 : sup ? 2.5f : inf ? 1.4f : 1.7f, o = u != null && u.U && u.d.ship ? u.d.r * .8f : bld ? (e.big ? 2 : 1.6f) : sup ? (e.fx == Fx.Laser ? 4 : 2.4f) : inf ? .9f : 1.5f; if (e.big && !bld) h += UnityEngine.Random.Range(-.3f, .3f); float sx = e.ax + Mathf.Sin(h) * o, sz = e.az + Mathf.Cos(h) * o, ty = e.air ? (S.Get(e.id2)?.y ?? 8) : .8f;
                             if (e.fx == Fx.Laser) { V.Laser(sx, y - .3f, sz, e.x, ty, e.z, new Color(.5f, 2.2f, 4), .3f, .2f); if (!e.air) V.Spark(e.x, .8f, e.z, 3, 3, new Color(1, 2.4f, 4)); Sfx.At("laser", e.ax, e.az); break; }
                             V.Muzzle(sx, y, sz, h, e.fx == Fx.Mg ? .3f : .5f); if (UnityEngine.Random.value < .7f) V.Tracer(sx, y, sz, e.x + UnityEngine.Random.Range(-.4f, .4f), ty, e.z + UnityEngine.Random.Range(-.4f, .4f)); if (!e.air && UnityEngine.Random.value < .5f) { V.Spark(e.x + UnityEngine.Random.Range(-.5f, .5f), .6f, e.z + UnityEngine.Random.Range(-.5f, .5f), 2, 2.5f); if (UnityEngine.Random.value < .08f) Sfx.At("ric", e.x, e.z); } Sfx.At(e.fx == Fx.Mg2 ? "mg2" : e.fx == Fx.Flak ? "flak" : "mg", e.ax, e.az); break;
                         }
@@ -146,7 +186,7 @@ namespace Scorched
         void Aim()
         {
             V.ghost = null; if (act == null || held && act != "build") { if (act == null) return; } Vector2 m = held ? new Vector2(Screen.width * .56f, Screen.height * .55f) : (Vector2)Input.mousePosition; if (!V.Pick(m, 0, out var x, out var z)) return; var P = S.P[me];
-            if (act == "build") { var d = P.B[actArg]; float bx = Mathf.Round(x - d.bw / 2f) + d.bw / 2f, bz = Mathf.Round(z - d.bh / 2f) + d.bh / 2f; bool ok = S.CanPlace(actArg, me, x, z); V.ghost = d.m ?? actArg; V.gx = bx; V.gz = bz; V.gh = P.flip ? Mathf.PI : 0; V.ghostOk = ok; V.Ring(bx, bz, Mathf.Max(d.bw, d.bh) * 1.5f, ok ? new Color(.3f, .95f, .25f) : new Color(1, .2f, .1f), .8f); if (d.drop) foreach (var p in S.piles) if (p.amt > 0 && S.Seen(me, p.x, p.z)) V.Ring(p.x, p.z, 8, new Color(1, .8f, .3f), .8f); if (d.gun != null) V.Ring(bx, bz, d.gun.rg * 2.27f, new Color(1, .8f, .3f), .5f); }
+            if (act == "build") { var d = P.B[actArg]; float bx = Mathf.Round(x - d.bw / 2f) + d.bw / 2f, bz = Mathf.Round(z - d.bh / 2f) + d.bh / 2f; bool ok = S.CanPlace(actArg, me, x, z); V.ghost = d.m ?? actArg; V.gx = bx; V.gz = bz; V.gh = P.flip ? Mathf.PI : 0; if (actArg == "idock") V.gh = S.Dock((int)Mathf.Round(x - d.bw / 2f), (int)Mathf.Round(z - d.bh / 2f), d.bw, d.bh, out var dir) ? dir : 0; V.ghostOk = ok; V.Ring(bx, bz, Mathf.Max(d.bw, d.bh) * 1.5f, ok ? new Color(.3f, .95f, .25f) : new Color(1, .2f, .1f), .8f); if (d.drop) foreach (var p in S.piles) if (p.amt > 0 && S.Seen(me, p.x, p.z)) V.Ring(p.x, p.z, 8, new Color(1, .8f, .3f), .8f); if (d.gun != null) V.Ring(bx, bz, d.gun.rg * 2.27f, new Color(1, .8f, .3f), .5f); }
             else if (act == "sw") V.Ring(x, z, 30, CB, .9f); else if (act == "hero") { var h = S.Get(actT); if (h == null || h.pl != me) act = null; else { bool aim = h.d.hab == "mark" || h.d.hab == "hack"; var q = aim ? S.HeroAim(h, x, z) : null; if (h.d.hrg < 99) V.Ring(h.x, h.z, h.d.hrg * 2.27f, new Color(1, .8f, .3f), .45f); V.Ring(q != null ? q.x : x, q != null ? q.z : z, q != null ? (q.U ? q.d.r * 3 : q.d.bw * 1.6f) : h.d.hab == "hive" ? 11 : 4, aim && q == null ? new Color(.7f, .7f, .7f) : CB, .9f); } } else if (act == "ability") V.Ring(x, z, Rad(Sim.PwOf(P, actArg).ty) * 2.27f, CB, .9f); else if (act == "unload") V.Ring(x, z, 5, new Color(.4f, .8f, 1), .9f);
         }
         void Box(Vector2 a, Vector2 b, bool add) { var r = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)); var l = S.units.Where(u => { if (u.pl != me) return false; var q = V.Proj(u.x, u.y + .6f, u.z); return r.Contains(new Vector2(q.x, Screen.height - q.y)); }).ToList(); if (l.Any(u => u.d.w != null)) l = l.FindAll(u => u.d.w != null || u.d.hold > 0); if (!add) sel.Clear(); else sel.RemoveAll(i => !S.Get(i).U); foreach (var u in l) if (!sel.Contains(u.id)) sel.Add(u.id); if (l.Count > 0) { Sfx.Play("sel"); Sfx.Unit(S.P[me].nat, l[0].k, 's'); } }
@@ -163,7 +203,7 @@ namespace Scorched
             float dx = 0, dz = 0; if (Input.GetKey(KeyCode.LeftArrow)) dx--; if (Input.GetKey(KeyCode.RightArrow)) dx++; if (Input.GetKey(KeyCode.UpArrow)) dz--; if (Input.GetKey(KeyCode.DownArrow)) dz++; if (!drag && Application.isFocused && !Input.GetMouseButton(2) && m.x > -2 && m.y > -2 && m.x < Screen.width + 2 && m.y < Screen.height + 2) { const float g = 6; if (m.x < g) dx = -1; if (m.x > Screen.width - g) dx = 1; if (m.y < g) dz = 1; if (m.y > Screen.height - g) dz = -1; } if (dx != 0 || dz != 0) { float k = dt * V.dist * .95f * PlayerPrefs.GetFloat("scroll", 1); V.tx += dx * k; V.tz += dz * k; Clamp(); }
             if (Input.GetMouseButtonDown(0) && !over) { dragA = m; drag = true; } if (drag && Input.GetMouseButtonUp(0)) { drag = false; if (Vector2.Distance(m, dragA) > 8 && act == null) Box(dragA, m, shift); else { bool dbl = Time.unscaledTime - lastClick < .32f && Vector2.Distance(m, lastPos) < 12; lastClick = Time.unscaledTime; lastPos = m; Click(m, shift, dbl); } } if (Input.GetMouseButtonDown(1) && !over) { if (act != null) act = null; else Order(m, shift); }
             for (int i = 1; i <= 9; i++) if (Input.GetKeyDown(KeyCode.Alpha0 + i)) { if (ctrl) { groups[i] = new List<int>(sel); Sfx.Play("click"); } else if (groups.TryGetValue(i, out var g)) { sel = g.Where(q => S.Get(q) != null).ToList(); if (Time.unscaledTime - lastGroup < .35f && sel.Count > 0) { var u = S.Get(sel[0]); GoTo(u.x, u.z); } lastGroup = Time.unscaledTime; } } if (ctrl) return;
-            if (Input.GetKeyDown(KeyCode.Space)) { if (hasAl) GoTo(alX, alZ); else Home(); } if (Input.GetKeyDown(KeyCode.H)) Home(); if (Input.GetKeyDown(KeyCode.C)) Army(); if (Input.GetKeyDown(KeyCode.N)) { genOn = !genOn; Sfx.Play("click"); } if (Input.GetKeyDown(KeyCode.B)) { var d = S.units.FirstOrDefault(u => u.pl == me && u.d.builder && u.ord.k == O.Idle) ?? S.units.FirstOrDefault(u => u.pl == me && u.d.builder); if (d != null) { sel.Clear(); sel.Add(d.id); GoTo(d.x, d.z); } } var pw = MyPowers(); for (int i = 0; i < pw.Count && i < 5; i++) if (Input.GetKeyDown(PK[i])) UsePower(pw[i]); H.Keys();
+            if (Input.GetKeyDown(KeyCode.F5)) { Quick(); return; } if (Input.GetKeyDown(KeyCode.F9)) { Scan(); var q = saves.Find(a => a.ok); if (q != null) LoadGame(q.path); else Sfx.Play("no"); return; } if (Input.GetKeyDown(KeyCode.Space)) { if (hasAl) GoTo(alX, alZ); else Home(); } if (Input.GetKeyDown(KeyCode.H)) Home(); if (Input.GetKeyDown(KeyCode.C)) Army(); if (Input.GetKeyDown(KeyCode.N)) { genOn = !genOn; Sfx.Play("click"); } if (Input.GetKeyDown(KeyCode.B)) { var d = S.units.FirstOrDefault(u => u.pl == me && u.d.builder && u.ord.k == O.Idle) ?? S.units.FirstOrDefault(u => u.pl == me && u.d.builder); if (d != null) { sel.Clear(); sel.Add(d.id); GoTo(d.x, d.z); } } var pw = MyPowers(); for (int i = 0; i < pw.Count && i < 5; i++) if (Input.GetKeyDown(PK[i])) UsePower(pw[i]); H.Keys();
         }
     }
 }

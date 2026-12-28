@@ -12,7 +12,7 @@ for i,n in enumerate(names):
     for o in S.objects:
         if o not in a and o.parent is None and o!=e:o.parent=e
     e.location=((i-(len(names)-1)/2)*gap,0,0);e.scale=(sc,)*3
-    if 'mauler' in n or n in('goliath','rampart','jet','radar'):e.rotation_euler=(0,0,-.6)
+    if 'mauler' in n or(n in RM2 and RM2[n][1]is I)or n in('goliath','rampart'):e.rotation_euler=(0,0,-.6)
 nat=PA['gr'];cam={RP.army.name:nat[0],RP.b.name:nat[1],RP.acc.name:nat[2],RP.ct.name:nat[1],RP.net.name:nat[0],I.a.name:nat[0],I.b.name:nat[1],I.acc.name:nat[2]};cache={}
 for o in S.objects:
     if o.type in('MESH','CURVE'):

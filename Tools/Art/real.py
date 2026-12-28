@@ -167,3 +167,5 @@ SG=.54
 RM={'ihq':(hqR,RP,.68),'ipower':(powerR,RP,.72),'isupply':(supplyR,RP,.78),'ibarracks':(barracksR,RP,.76),'ifactory':(factoryR,RP,.72),'iair':(airfieldR,RP,.8),'isilo':(silo,RP,.8),'iuplink':(uplink,RP,.86),'rtunnel':(tunnel,RP,.8),'mauler':(m_gr,I,SG),'goliath':(m_heavy,I,.6),'rampart':(m_ramp,I,.62),'jet':(jet,I,.45)}
 for n_,f_ in MBT.items():RM['mauler_'+n_]=(f_,I,SG)
 M.update(RM);[G.pop(k,None)for k in RM if k!='isilo']
+exec(open('real2.py').read())
+exec(open('real3.py').read())

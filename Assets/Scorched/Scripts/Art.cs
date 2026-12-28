@@ -12,7 +12,7 @@ namespace Scorched
     {
         public class Part { public string k; public Vector3 pivot; public Mesh mesh; public Matrix4x4[] m; public Vector4[] ia; public int n; public MaterialPropertyBlock mpb;  public int fr;}
         public class Model { public string k; public Part[] parts; public float top; public Bounds box; }
-        public static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>(); public static Material Mat, Ground, Fx, Decal, Glow, Dome, Post, Flag; public static Mesh FlagMesh; public static readonly Dictionary<string, Texture2D> Flags = new Dictionary<string, Texture2D>(); public static Texture2D Noise, FogT, FxAtlas, DecalAtlas; static readonly Vector4[] pal = new Vector4[30]; static readonly int IA = Shader.PropertyToID("_IA"), PAL = Shader.PropertyToID("_Pal"), MAPN = Shader.PropertyToID("_MapN");
+        public static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>(); public static Material Mat, Ground, Fx, Decal, Glow, Dome, Post, Flag, Glass, Lamp; public static Mesh FlagMesh; public static readonly Dictionary<string, Texture2D> Flags = new Dictionary<string, Texture2D>(); public static Texture2D Noise, FogT, FxAtlas, DecalAtlas; static readonly Vector4[] pal = new Vector4[30]; static readonly int IA = Shader.PropertyToID("_IA"), PAL = Shader.PropertyToID("_Pal"), MAPN = Shader.PropertyToID("_MapN");
         public static readonly Dictionary<string, Texture> Icons = new Dictionary<string, Texture>();
         /// <summary>Rules use x to the right and z towards the viewer; Unity's z points away from him.</summary>
         public static Vector3 W(float x, float y, float z) => new Vector3(x, y, -z);
@@ -21,7 +21,7 @@ namespace Scorched
 
         public static void Load()
         {
-            if (Mat) return; Mat = M("Model"); Mat.enableInstancing = true; Ground = M("Ground"); Fx = M("Part"); Decal = M("Decal"); Glow = M("Glow"); Dome = M("Glow"); Dome.SetFloat("_Dome", 1); Post = M("Post"); var n1 = Fbm(256, 4, 5, 5); var n2 = Fbm(256, 8, 5, 9); var n3 = Fbm(256, 16, 4, 13); Noise = Make(256, i => new Color(n1[i], n2[i], n3[i], 1), true); Mat.SetTexture("_Nz", Noise); Ground.SetTexture("_Nz", Noise); Mat.SetTexture("_MatC", Layers("c", false)); Mat.SetTexture("_MatN", Layers("n", true)); Shader.SetGlobalTexture("_CloudT", Noise); Flag = M("Flag"); FlagMesh = Cloth(); foreach (var q in Data.Nats) { var t = Resources.Load<Texture2D>("Flags/" + q.id); Flags[q.id] = t; Icons["flag_" + q.id] = t; }
+            if (Mat) return; Mat = M("Model"); Mat.enableInstancing = true; Ground = M("Ground"); Fx = M("Part"); Decal = M("Decal"); Glow = M("Glow"); Dome = M("Glow"); Dome.SetFloat("_Dome", 1); Post = M("Post"); Glass = M("Glass"); Lamp = M("Lamp"); var n1 = Fbm(256, 4, 5, 5); var n2 = Fbm(256, 8, 5, 9); var n3 = Fbm(256, 16, 4, 13); Noise = Make(256, i => new Color(n1[i], n2[i], n3[i], 1), true); Mat.SetTexture("_Nz", Noise); Ground.SetTexture("_Nz", Noise); Mat.SetTexture("_MatC", Layers("c", false)); Mat.SetTexture("_MatN", Layers("n", true)); Shader.SetGlobalTexture("_CloudT", Noise); Flag = M("Flag"); FlagMesh = Cloth(); foreach (var q in Data.Nats) { var t = Resources.Load<Texture2D>("Flags/" + q.id); Flags[q.id] = t; Icons["flag_" + q.id] = t; }
             FxAtlas = Tex("fx"); Fx.mainTexture = FxAtlas; DecalAtlas = MakeDecals(); Decal.mainTexture = DecalAtlas; Read(Resources.Load<TextAsset>("Models/models").bytes); 
         }
 
@@ -73,7 +73,7 @@ namespace Scorched
         }
         static void Add(string k, Part[] parts)
         {
-            var d = Data.Unit(k); var bd = Data.Bld(k); int cap = d != null ? d.One ? 16 : 400 : bd != null ? 90 : k == "missile" ? 300 : k == "peb" ? 700 : k.StartsWith("grass") ? 1000 : k.StartsWith("bush") ? 400 : k == "palm" || k == "quiver" || k.StartsWith("fir") || k.StartsWith("oak") ? 320 : k == "mine" ? 200 : 90; var o = new Model { k = k, parts = parts }; bool first = true; foreach (var p in parts) { p.m = new Matrix4x4[cap]; p.ia = new Vector4[cap]; p.mpb = new MaterialPropertyBlock(); var b = p.mesh.bounds; b.center += p.pivot; if (p.k[0] == 'f' && p.k != "f8") continue; if (first) o.box = b; else o.box.Encapsulate(b); first = false; } o.top = o.box.max.y; Models[k] = o;
+            var d = Data.Unit(k); var bd = Data.Bld(k); int cap = d != null ? d.One ? 16 : 400 : bd != null ? 90 : k == "missile" ? 300 : k == "worker" ? 260 : k == "peb" ? 700 : k.StartsWith("grass") ? 1000 : k.StartsWith("bush") ? 400 : k == "palm" || k == "quiver" || k.StartsWith("fir") || k.StartsWith("oak") ? 320 : k == "mine" ? 200 : 90; var o = new Model { k = k, parts = parts }; bool first = true; foreach (var p in parts) { p.m = new Matrix4x4[cap]; p.ia = new Vector4[cap]; p.mpb = new MaterialPropertyBlock(); var b = p.mesh.bounds; b.center += p.pivot; if (p.k[0] == 'f' && p.k != "f8") continue; if (first) o.box = b; else o.box.Encapsulate(b); first = false; } o.top = o.box.max.y; Models[k] = o;
         }
         // ---- colours of the armies
         public static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
@@ -85,11 +85,11 @@ namespace Scorched
         public static void World(float n, bool fog, float snow, float t) { Shader.SetGlobalVector(MAPN, new Vector4(n, fog ? 1 : 0, snow, t)); Shader.SetGlobalFloat("_GameT", t); }
 
         // ---- drawing
-        public struct Look { public float th, th2, th3, leg, rx, rz, s, sy, hit, burn, clip, fire; public int pl, frame; public static Look New(int pl) => new Look { frame = 9, s = 1, sy = 1, clip = 99, pl = pl }; }
+        public struct Look { public float th, th2, th3, leg, rx, rz, s, sy, hit, burn, clip, fire, lamp; public int pl, frame; public static Look New(int pl) => new Look { frame = 9, s = 1, sy = 1, clip = 99, pl = pl }; }
         static readonly Quaternion id = Quaternion.identity;
         public static void Draw(string k, float x, float y, float z, float h, Look o)
         {
-            if (k == "mauler" && o.pl >= 0 && Tank[o.pl] != null) k = Tank[o.pl]; if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(o.hit, o.burn, o.clip, (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
+            if (k == "mauler" && o.pl >= 0 && Tank[o.pl] != null) k = Tank[o.pl]; if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(Mathf.Min(1, o.hit) + o.lamp * 4, o.burn, o.clip, (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
             foreach (var p in R.parts)
             {
                 if (p.n >= p.m.Length || (p.k[0] == 'f' && p.fr != o.frame)) continue; int i = p.n++; if (p.k == "b" || p.k[0] == 'f') p.m[i] = M4; else { float rx = 0, ry = 0, rz = 0; switch (p.k[0]) { case 'l': rx = o.leg; break; case 'r': rx = -o.leg; break; case 't': ry = o.th; break; case 'u': ry = o.th2; break; case 'v': ry = o.th3; break; case 's': ry = View.T * 26; break; case 'p': rz = View.T * 24; break; } p.m[i] = M4 * Matrix4x4.TRS(p.pivot, Quaternion.Euler(-rx * Mathf.Rad2Deg, -ry * Mathf.Rad2Deg, rz * Mathf.Rad2Deg), Vector3.one); }

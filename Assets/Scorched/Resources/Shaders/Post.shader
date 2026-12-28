@@ -4,7 +4,7 @@ Shader "Scorched/Post"
     CGINCLUDE
     #include "UnityCG.cginc"
     #pragma target 3.0
-    sampler2D_half _MainTex, _BloomTex; float4 _MainTex_TexelSize; float _Amount, _White, _Ao; float4 _Haze; sampler2D _AoTex; sampler2D_float _CameraDepthTexture; float4 _Pr; // tan of half the view, sideways and up
+    sampler2D_half _MainTex, _BloomTex; float4 _MainTex_TexelSize; float _Amount, _White, _Ao, _Exp, _Storm; float4 _StormC, _StormO; sampler2D _CloudT; float4 _Haze; sampler2D _AoTex; sampler2D_float _CameraDepthTexture; float4 _Pr; // tan of half the view, sideways and up
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
     v2f vert(appdata_img v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord; return o; }
     float3 S(float2 uv) { return min(tex2D(_MainTex, uv).rgb, 40); }
@@ -36,7 +36,8 @@ Shader "Scorched/Post"
         float2 t = _MainTex_TexelSize.xy; float3 c = tex2D(_MainTex, i.uv).rgb, b = (min(tex2D(_MainTex, i.uv + float2(t.x, 0)).rgb, 8) + min(tex2D(_MainTex, i.uv - float2(t.x, 0)).rgb, 8) + min(tex2D(_MainTex, i.uv + float2(0, t.y)).rgb, 8) + min(tex2D(_MainTex, i.uv - float2(0, t.y)).rgb, 8)) * .25;
         c = max(0, c + clamp(c - b, -.12, .12) * .32 * _Ao); float a = lerp(1, tex2D(_AoTex, i.uv).r, _Ao); float br = max(c.r, max(c.g, c.b)); a = lerp(a, 1, smoothstep(1, 2.5, br)); c *= lerp(float3(.93, .97, 1.05) * a, 1, a);
         c += tex2D(_BloomTex, i.uv).rgb * _Amount; float dz = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv)), lum = dot(c, float3(.3, .59, .11)); c = lerp(c, _Haze.rgb, saturate((dz - _Haze.w) * .0052) * .3 * saturate(lum * 5) * _Ao); // dust in the air, further away
-        c = agx(c * 1.3); float g = dot(c, float3(.3, .59, .11)); float2 q = i.uv - .5; c *= 1 - .24 * smoothstep(.35, .8, length(q)); c += (frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5) - .5) * .10 * g * (1 - g); c = lerp(c, float3(1, .93, .8), saturate(_White)); return float4(c, 1);
+        if (_Storm > .001) { float2 u = i.uv * float2(1.5, .85) + _StormO.xy; float n = tex2Dlod(_CloudT, float4(u * .55 + _StormO.zw * float2(.20, .03), 0, 1)).r * .6 + tex2Dlod(_CloudT, float4(u * 1.35 + _StormO.zw * float2(.46, -.05), 0, 1)).g * .4, k = tex2Dlod(_CloudT, float4(u * float2(1.1, 5) + _StormO.zw * float2(1.5, .1), 0, 0)).b; float am = _Storm * saturate(.30 + (n - .40) * 1.9 + (k - .5) * .5); c = lerp(c, _StormC.rgb * (.75 + .5 * n), saturate(am) * .86); }
+        c = agx(c * 1.3 * _Exp); float g = dot(c, float3(.3, .59, .11)); float2 q = i.uv - .5; c *= 1 - .24 * smoothstep(.35, .8, length(q)); c += (frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5) - .5) * .10 * g * (1 - g); c = lerp(c, float3(1, .93, .8), saturate(_White)); return float4(c, 1);
     }
     ENDCG
     SubShader

@@ -19,7 +19,7 @@ namespace Scorched
     public class Def
     {
         public string id, n, hab; public Ar ar; public float cost, t, hp, sp, r, sight, carry, alt, orbit, icept, laz, aps, hcd, hrg; public int num = 1, ammo, hold;
-        public bool builder, fly, hover, stealth, crush, tur, cap, sup, hero, still, hself, detect, drone, neutral, drop, tunnel, ports; public Wpn w, w2, w3, gun;
+        public bool ship; public bool builder, fly, hover, stealth, crush, tur, cap, sup, hero, still, hself, detect, drone, neutral, drop, tunnel, ports; public Wpn w, w2, w3, gun;
         public int bw, bh, pads; public float pw; public string[] mk = None, req = None; public string sw, m;
         public static readonly string[] None = new string[0];
         public Def Copy() { var d = (Def)MemberwiseClone(); d.w = w?.Copy(); d.w2 = w2?.Copy(); d.w3 = w3?.Copy(); d.gun = gun?.Copy(); return d; }
@@ -57,6 +57,7 @@ namespace Scorched
         public static Nat NatOf(string id) { foreach (var q in Nats) if (q.id == id) return q; return Nats[0]; }
 
         /// <summary>The unit and building tables of one country.</summary>
+        static Data() { foreach (var n in Nats) { var l = new List<string>(n.blds) { "idock" }; n.blds = l.ToArray(); } }
         public static void Build(Nat q, out Dictionary<string, Def> u, out Dictionary<string, Def> b)
         {
             u = new Dictionary<string, Def>(); b = new Dictionary<string, Def>(); float Rd(float v) => (float)Math.Round(v / 10) * 10;
@@ -109,6 +110,10 @@ namespace Scorched
             new Def{id="kara",n="Kara",cost=1500,t=16,hp=380,sp=3.4f,ar=Ar.Inf,r=.5f,sight=26,w=new Wpn{ty=Dt.Blast,d=30,rate=2.2f,rg=19,fx=Fx.Drone,v=20,aoe=1.3f,burst=4,gap=.18f,spread=.8f},hab="hive",hcd=50,hrg=34,hero=true,cap=true},
             new Def{id="hermes",n="Hermes",cost=1500,t=16,hp=460,sp=4.6f,ar=Ar.Inf,r=.5f,sight=22,w=new Wpn{ty=Dt.Bullet,d=20,rate=.24f,rg=14,fx=Fx.Mg},hab="jump",hcd=28,hrg=28,hero=true,cap=true},
             new Def{id="shade",n="Shade",cost=1500,t=16,hp=400,sp=3.6f,ar=Ar.Inf,r=.5f,sight=20,w=new Wpn{ty=Dt.Rocket,d=120,rate=2.6f,rg=18,air=true,rga=20,fx=Fx.Rocket,v=30,aoe=1.2f},hab="hole",hcd=60,hrg=999,stealth=true,still=true,hero=true,cap=true},
+            new Def{id="boat",n="Patrol Boat",cost=900,t=9,hp=420,sp=8,ar=Ar.Light,r=1.7f,sight=22,w=new Wpn{ty=Dt.Bullet,d=22,rate=.22f,rg=17,air=true,rga=20,fx=Fx.Mg2},w2=new Wpn{ty=Dt.Rocket,d=60,rate=4,rg=20,fx=Fx.Rocket,v=30,burst=2},tur=true,ship=true},
+            new Def{id="lander",n="Landing Ship",cost=1000,t=10,hp=900,sp=6.5f,ar=Ar.Light,r=2.2f,sight=18,w=new Wpn{ty=Dt.Bullet,d=12,rate=.22f,rg=14,air=true,rga=17,fx=Fx.Mg2},tur=true,hold=12,ship=true},
+            new Def{id="frigate",n="Frigate",cost=2200,t=20,hp=1700,sp=5,ar=Ar.Tank,r=3,sight=28,w=new Wpn{ty=Dt.Shell,d=95,rate=1.9f,rg=26,fx=Fx.Shell,v=62,aoe=1.6f},w2=new Wpn{ty=Dt.Sam,d=90,rate=1.6f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=12,detect=true,ship=true},
+            new Def{id="destroyer",n="Destroyer",cost=3600,t=30,hp=2600,sp=4,ar=Ar.Tank,r=3.7f,sight=26,w=new Wpn{ty=Dt.Shell,d=130,rate=2.2f,rg=28,fx=Fx.Shell,v=62,aoe=2},w2=new Wpn{ty=Dt.Blast,d=120,rate=9,rg=68,min=16,fx=Fx.Arc,v=34,aoe=3,burst=6,gap=.3f,spread=3.4f},tur=true,ship=true},
             new Def{id="raven",n="Raven",cost=1500,t=16,hp=620,sp=3.4f,ar=Ar.Inf,r=.5f,sight=22,w=new Wpn{ty=Dt.Laser,d=26,rate=.2f,rg=17,air=true,rga=19,fx=Fx.Laser},hab="bubble",hcd=45,hself=true,hero=true,cap=true},
         };
         public static readonly Def[] Blds={
@@ -121,6 +126,7 @@ namespace Scorched
             new Def{id="iflak",n="Flak Tower",cost=900,t=11,hp=1200,bw=3,bh=3,pw=-1,req=new[]{"ibarracks"},sight=22,gun=new Wpn{ty=Dt.Shell,d=30,rate=.55f,rg=18,air=true,rga=24,aird=36,fx=Fx.Shell,v=80,aoe=.7f,infx=2.2f},tur=true,ar=Ar.Bld},
             new Def{id="rtunnel",n="Tunnel",cost=800,t=10,hp=1150,bw=4,bh=4,pw=0,req=new[]{"ibarracks"},sight=20,gun=new Wpn{ty=Dt.Bullet,d=15,rate=.16f,rg=16,air=true,rga=20,fx=Fx.Mg2},tur=true,tunnel=true,ar=Ar.Bld},
             new Def{id="isilo",n="Missile Silo",cost=5000,t=45,hp=2800,bw=7,bh=8,pw=-6,req=new[]{"ifactory","iair"},sight=12,sw="nuke",ar=Ar.Bld},
+            new Def{id="idock",n="Shipyard",cost=1800,t=18,hp=2600,bw=8,bh=8,pw=-2,mk=new[]{"boat","lander","frigate","destroyer"},req=new[]{"ifactory"},sight=16,ar=Ar.Bld},
             new Def{id="house0",n="House",hp=1500,bw=4,bh=4,sight=14,neutral=true,hold=8,ports=true,ar=Ar.Bld},
             new Def{id="house1",n="Town House",hp=1700,bw=4,bh=4,sight=14,neutral=true,hold=8,ports=true,ar=Ar.Bld},
             new Def{id="tower",n="Old Tower",hp=1300,bw=3,bh=3,sight=20,neutral=true,hold=5,ports=true,ar=Ar.Bld},
