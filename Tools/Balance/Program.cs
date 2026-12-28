@@ -19,6 +19,26 @@ static class Program
             var S = new Sim(MapDef.Of("ocean"), Enumerable.Range(0, 8).Select(i => new Seat { nat = K[i % 7], team = i }).ToArray(), 5); var P0 = S.P[0]; var men = new List<Ent>(); for (int i = 0; i < 14; i++) men.Add(S.AddU("conscript", 0, P0.sx + 6, P0.sz + 6 + i * .25f)); S.Move(0, men.Select(u => u.id).ToArray(), S.N / 2f, 20);
             for (int k = 1; k <= 15 * 24; k++) { S.Step(); S.ev.Clear(); if (k % 60 == 0) { var a = men.Where(u => u.hp > 0).ToList(); Console.WriteLine($"{k / 15} s: {a.Count} men, nearest neighbour on average {a.Average(u => a.Where(o => o != u).Min(o => Math.Sqrt((o.x - u.x) * (o.x - u.x) + (o.z - u.z) * (o.z - u.z)))):0.00}, width {a.Max(u => u.x) - a.Min(u => u.x):0.0} x {a.Max(u => u.z) - a.Min(u => u.z):0.0}"); } }
         }
+        else if (mode == "touch")
+        {
+            // how many vehicles are inside each other or inside walls during real battles, by true size
+            foreach (var id in A.Length > 3 ? new[] { A[3] } : new[] { "basin", "cross", "gulf" })
+            {
+                var m = MapDef.Of(id); var S = new Sim(m, Enumerable.Range(0, m.Players).Select(i => new Seat { nat = K[(i * 3 + 1) % 7], team = i % 2 }).ToArray(), sd); var ai = S.P.Select(p => new AI(S, p.i, 270)).ToArray(); var why = new Dictionary<string, int>(); long seen = 0, deep = 0, deep2 = 0, wall = 0, stuck = 0; var last = new Dictionary<int, (float x, float z, int n)>(); var sw = Stopwatch.StartNew(); int st = 0;
+                while (S.winner < 0 && S.t < 900)
+                {
+                    S.Step(); foreach (var x in ai) x.Step(); S.ev.Clear(); st++; if (st % 30 != 0) continue; var v = S.units.Where(u => !u.d.fly && u.box == 0 && u.d.ar != Ar.Inf).ToList();
+                    for (int i = 0; i < v.Count; i++)
+                    {
+                        var u = v[i]; var B = Sim.Body(u.d); seen++; float worst = 0; for (int j = 0; j < v.Count; j++) if (j != i) worst = Math.Max(worst, Sim.Overlap(u.x, u.z, u.h, B, v[j].x, v[j].z, v[j].h, Sim.Body(v[j].d), out _, out _)); if (worst > .25f) deep++; if (worst > .6f) deep2++;
+                        bool wants = u.ord.k == O.Move || u.ord.k == O.AMove && S.Get(u.tg) == null; last.TryGetValue(u.id, out var l); int n2 = 0; n2 = wants && Math.Abs(l.x - u.x) + Math.Abs(l.z - u.z) < .5f ? l.n + 1 : 0; last[u.id] = (u.x, u.z, n2); 
+                        bool w = false; for (float a = -B.l; a <= B.l && !w; a += .25f) for (int q = -1; q <= 1 && !w; q++) { float hw = B.w * .8f * q * (Math.Abs(a) > B.l - .4f ? .5f : 1), x = u.x + MathF.Sin(u.h) * a * .9f + MathF.Cos(u.h) * hw, z = u.z + MathF.Cos(u.h) * a * .9f - MathF.Sin(u.h) * hw; int c = (int)z * S.N + (int)x; if (c >= 0 && c < S.block.Length && (u.d.ship ? !S.water[c] || S.bown[c] != 0 : S.block[c] != 0)) w = true; } if (n > 2 && (u.k == "dozer" && w && u.mv > 0 && u.stall < 0) && why.GetValueOrDefault("n") < 24) { why["n"] = why.GetValueOrDefault("n") + 1; string g = ""; for (int zz = 6; zz >= -6; zz--) { for (int xx = -9; xx <= 9; xx++) { int c = ((int)u.z + zz) * S.N + (int)u.x + xx; g += c < 0 || c >= S.block.Length ? "?" : xx == 0 && zz == 0 ? "o" : S.block[c] == 0 ? "." : S.water[c] ? "~" : S.bown[c] != 0 ? S.Get(S.bown[c]).k[1].ToString() : "#"; } g += " "; } Console.WriteLine($"{S.t:0} {u.k} {u.ord.k} {u.x:0.0},{u.z:0.0} h {u.h * 57:0} goal {u.ord.x:0},{u.ord.z:0} t {S.Get(u.ord.t)?.k} st {u.ord.st} stall {u.stall:0.0} touch {worst:0.0} look {u.lx - u.x:0.0},{u.lz - u.z:0.0} v {u.vv:0.0}\n" + string.Join("\n", g.Trim().Split(' '))); } if (w) { wall++; string key = "wall " + u.k + " " + u.ord.k + (u.mv > 0 ? " moving" : " still") + (u.stall < 0 ? " squeezed" : ""); why[key] = why.GetValueOrDefault(key) + 1; } if (worst > .6f) { string key = "touch " + u.k + " " + u.ord.k + (u.mv > 0 ? " moving" : " still"); why[key] = why.GetValueOrDefault(key) + 1; }
+                        if (n2 >= 4) stuck++;
+                    }
+                }
+                Console.WriteLine($"{id}: {S.t / 60:0.0} min, looked at {seen} vehicles: touching more than .25 m {100f * deep / seen:0.0}%, more than .6 m {100f * deep2 / seen:0.0}%, in walls {100f * wall / seen:0.0}%, stuck over 8 s {100f * stuck / seen:0.0}%, {sw.ElapsedMilliseconds / (float)st:0.00} ms/step, mined {S.P.Sum(p => p.mined):0}"); if (n > 1) foreach (var q in why.OrderByDescending(q => q.Value).Take(14)) Console.WriteLine($"   {q.Value} {q.Key}");
+            }
+        }
         else if (mode == "save")
         {
             // a battle that was saved and loaded has to go on exactly like the one that was not

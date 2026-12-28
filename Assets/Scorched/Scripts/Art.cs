@@ -85,7 +85,7 @@ namespace Scorched
         public static void World(float n, bool fog, float snow, float t) { Shader.SetGlobalVector(MAPN, new Vector4(n, fog ? 1 : 0, snow, t)); Shader.SetGlobalFloat("_GameT", t); }
 
         // ---- drawing
-        public struct Look { public float th, th2, th3, leg, rx, rz, s, sy, hit, burn, clip, fire, lamp; public int pl, frame; public static Look New(int pl) => new Look { frame = 9, s = 1, sy = 1, clip = 99, pl = pl }; }
+        public struct Look { public float y0, th, th2, th3, leg, rx, rz, s, sy, hit, burn, clip, fire, lamp; public int pl, frame; public static Look New(int pl) => new Look { frame = 9, s = 1, sy = 1, clip = 99, pl = pl }; }
         static readonly Quaternion id = Quaternion.identity;
         public static void Draw(string k, float x, float y, float z, float h, Look o)
         {
