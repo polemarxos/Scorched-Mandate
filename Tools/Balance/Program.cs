@@ -13,6 +13,12 @@ static class Program
                 var S = new Sim(MapDef.Of("basin"), new[] { new Seat { nat = "us", team = 0 }, new Seat { nat = "gr", team = 1 } }, 5); foreach (var q in S.blds) q.hp = q.mhp; Ent b = null; for (int r = 0; r < 60 && b == null; r++) b = S.AddB("iair", 0, bx + r % 8 * 2, 120 - r / 8 * 3, true); Console.WriteLine($"field {b?.x} {b?.z}"); var J = new List<Ent>(); for (int i = 0; i < 4; i++) { var u = S.AddU("jet", 0, 0, 0); S.PadT(u, b); J.Add(u); } var tg = S.blds.First(q => q.pl == 1 && q.k == "ihq"); S.P[0].seen.AsSpan().Fill(1); S.Attack(0, J.Select(u => u.id).ToArray(), tg.id); var log = new string[4]; float min = 99; for (int i = 0; i < 15 * 120; i++) { S.Step(); S.ev.Clear(); for (int j = 0; j < 4; j++) { var u = J[j]; string st = u.air + "/" + u.gp; if (log[j] == null || !log[j].EndsWith(st)) log[j] += $" {S.t:0.0}:{st}"; for (int k = 0; k < j; k++) if (u.air == 0 && J[k].air == 0) min = Math.Min(min, MathF.Sqrt((u.x - J[k].x) * (u.x - J[k].x) + (u.z - J[k].z) * (u.z - J[k].z))); } } foreach (var l in log) Console.WriteLine(l); Console.WriteLine($"closest on the ground {min:0.0}, ammo {string.Join(",", J.Select(u => u.ammo))}, target {tg.hp:0}/{tg.mhp:0}, enemies saw hp {string.Join(",", J.Select(u => u.hp.ToString("0")))}");
             }
         }
+        else if (mode == "column")
+        {
+            // soldiers on a long way must not walk inside each other
+            var S = new Sim(MapDef.Of("ocean"), Enumerable.Range(0, 8).Select(i => new Seat { nat = K[i % 7], team = i }).ToArray(), 5); var P0 = S.P[0]; var men = new List<Ent>(); for (int i = 0; i < 14; i++) men.Add(S.AddU("conscript", 0, P0.sx + 6, P0.sz + 6 + i * .25f)); S.Move(0, men.Select(u => u.id).ToArray(), S.N / 2f, 20);
+            for (int k = 1; k <= 15 * 24; k++) { S.Step(); S.ev.Clear(); if (k % 60 == 0) { var a = men.Where(u => u.hp > 0).ToList(); Console.WriteLine($"{k / 15} s: {a.Count} men, nearest neighbour on average {a.Average(u => a.Where(o => o != u).Min(o => Math.Sqrt((o.x - u.x) * (o.x - u.x) + (o.z - u.z) * (o.z - u.z)))):0.00}, width {a.Max(u => u.x) - a.Min(u => u.x):0.0} x {a.Max(u => u.z) - a.Min(u => u.z):0.0}"); } }
+        }
         else if (mode == "save")
         {
             // a battle that was saved and loaded has to go on exactly like the one that was not
