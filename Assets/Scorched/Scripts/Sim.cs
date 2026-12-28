@@ -123,6 +123,8 @@ namespace Scorched
         }
         public bool Has(int pl, string k) { foreach (var b in blds) if (b.pl == pl && b.k == k && b.prog >= 1) return true; return false; }
         public bool ReqOk(int pl, string k) { foreach (var r in P[pl].B[k].req) if (!Has(pl, r)) return false; return true; }
+        /// <summary>A building that needs power stands still while its owner is short of it. HQ, reactors and the unloading of supplies go on, so that nobody is stuck for good.</summary>
+        public bool Off(Ent b) => b.pl >= 0 && !b.U && b.prog >= 1 && b.d.pw < 0 && P[b.pl] != null && P[b.pl].low;
         void Power() { foreach (var p in P) { if (p == null) continue; p.pw = 0; p.use = 0; } foreach (var b in blds) if (b.pl >= 0 && b.prog >= 1) { var p = P[b.pl]; if (p == null) continue; if (b.d.pw > 0) p.pw += b.d.pw * (p.Has("overload") ? 1.5f : 1); else p.use -= b.d.pw; } foreach (var p in P) if (p != null) p.low = p.use > p.pw; }
 
         // ---- orders from players

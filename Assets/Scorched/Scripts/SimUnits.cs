@@ -8,9 +8,9 @@ namespace Scorched
         // ---- buildings
         void StepB(Ent b)
         {
-            if (b.inside != null) Crew(b); if (b.pl < 0 || b.prog < 1 || b.emp > t) return; var p = P[b.pl]; float slow = p.low ? .5f : 1; if (b.d.sw != null && b.sw > 0 && !p.low) { b.sw -= DT; if (b.sw <= 0) ev.Add(new Ev { k = "swready", pl = b.pl, s = b.d.sw }); }
-            if (b.make.Count > 0) { var q = b.make[0]; q.p += DT * slow / q.t; if (q.p >= 1) { b.make.RemoveAt(0); if (q.up) { p.ups[q.u] = 1; Power(); ev.Add(new Ev { k = "upgrade", pl = b.pl, s = q.u }); } else Made(b, q.u); } }
-            if (b.d.gun != null && !(p.low && b.d.pw < 0)) Gunner(b, b.d.gun);
+            if (b.inside != null) Crew(b); if (b.pl < 0 || b.prog < 1 || b.emp > t || Off(b)) return; var p = P[b.pl]; if (b.d.sw != null && b.sw > 0) { b.sw -= DT; if (b.sw <= 0) ev.Add(new Ev { k = "swready", pl = b.pl, s = b.d.sw }); }
+            if (b.make.Count > 0) { var q = b.make[0]; q.p += DT / q.t; if (q.p >= 1) { b.make.RemoveAt(0); if (q.up) { p.ups[q.u] = 1; Power(); ev.Add(new Ev { k = "upgrade", pl = b.pl, s = q.u }); } else Made(b, q.u); } }
+            if (b.d.gun != null) Gunner(b, b.d.gun);
         }
         void Made(Ent b, string k)
         {
@@ -124,7 +124,7 @@ namespace Scorched
         {
             var o = u.ord; var d = u.d; u.cd -= DT; var b = Get(u.home); u.px = u.x; u.pz = u.z; bool has = false; float tx = 0, tz = 0;
             float dir = b == null ? 1 : b.x < 42 ? -1 : 1; // the side planes come from: never from outside the map
-            if (u.air == 0) { if (b == null) { Kill(u, null); return; } if (u.gp == 0) { u.mv = 0; if (u.ammo < d.ammo) { u.re += DT; if (u.re > 3.5f) { u.re = 0; u.ammo++; } } if (u.hp < u.mhp) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .04f * DT); if (u.ammo >= d.ammo && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove)) { u.gp = 1; u.wp = 0; u.gw = 0; } else if (o.k == O.Attack && Get(o.t) == null) Next(u); return; } Ground(u, b, dir); return; }
+            if (u.air == 0) { if (b == null) { Kill(u, null); return; } if (u.gp == 0) { u.mv = 0; if (u.ammo < d.ammo && !Off(b)) { u.re += DT; if (u.re > 3.5f) { u.re = 0; u.ammo++; } } if (u.hp < u.mhp) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .04f * DT); if (u.ammo >= d.ammo && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove)) { u.gp = 1; u.wp = 0; u.gw = 0; } else if (o.k == O.Attack && Get(o.t) == null) Next(u); return; } Ground(u, b, dir); return; }
             if (u.air == 1)
             {
                 if (u.ammo <= 0) u.air = 2; else if (o.k == O.Attack) { var q = Get(o.t); if (q == null || q.hp <= 0 || !Foe(q.pl, u.pl) || q.Fly) { Next(u); if (u.ord.k == O.Idle) u.air = 2; } else { has = true; tx = q.x; tz = q.z; float D1 = Hyp(tx - u.x, tz - u.z), a1 = Math.Abs(Wrap(At(tx - u.x, tz - u.z) - u.h)); if (D1 < d.w.rg + (q.U ? 0 : 3) && a1 < .35f && u.cd <= 0) { u.cd = d.w.rate; u.ammo--; Fire(u, q, d.w); } } }
