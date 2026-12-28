@@ -59,7 +59,7 @@ namespace Scorched
         public static Nat NatOf(string id) { foreach (var q in Nats) if (q.id == id) return q; return Nats[0]; }
 
         /// <summary>The unit and building tables of one country.</summary>
-        static Data() { foreach (var n in Nats) { var l = new List<string>(n.blds) { "idock" }; n.blds = l.ToArray(); Real.Trait(n); } }
+        static Data() { foreach (var n in Nats) { var l = new List<string>(n.blds) { "idock" }; l.Add("iammo"); n.blds = l.ToArray(); if (n.air.Length > 0) n.air = new List<string>(n.air) { "recon" }.ToArray(); else n.fac = new List<string>(n.fac) { "recon" }.ToArray(); Real.Trait(n); } }
         public static void Build(Nat q, out Dictionary<string, Def> u, out Dictionary<string, Def> b)
         {
             u = new Dictionary<string, Def>(); b = new Dictionary<string, Def>(); float Rd(float v) => (float)Math.Round(v / 10) * 10;
@@ -74,11 +74,13 @@ namespace Scorched
                 var d = o.Copy(); b[d.id] = d; if (d.cost > 0) d.cost = Rd(d.cost * q.bc); if (q.nopw) d.pw = 0; var rq = new List<string>(); foreach (var r in d.req) if (Array.IndexOf(q.blds, r) >= 0) rq.Add(r); d.req = rq.ToArray();
                 if (!d.neutral) d.hp = (float)Math.Round(d.hp * q.bldHp); if (d.gun != null && q.gunRg > 0) { d.gun.rg += q.gunRg; d.gun.rga += q.gunRg; }
             }
-            b["iammo"].hp *= q.deep; b["ihq"].icept = q.dome; b["ibarracks"].mk = q.bar; var f = new List<string>(q.fac) { "itruck" }; b["ifactory"].mk = f.ToArray(); b["iair"].mk = q.air; var s = b["isilo"]; s.sw = q.sw; s.n = q.sn; s.m = q.sm;
+            b["iammo"].hp *= q.deep; b["iammo"].mk = new[] { "atruck" }; foreach (var d in u.Values) if (d.sup) d.cost = Real.SupPrice(d); b["ihq"].icept = q.dome; b["ibarracks"].mk = q.bar; var f = new List<string>(q.fac) { "itruck" }; b["ifactory"].mk = f.ToArray(); b["iair"].mk = q.air; var s = b["isilo"]; s.sw = q.sw; s.n = q.sn; s.m = q.sm;
         }
         public static readonly Def[] Units={
             new Def{id="dozer",n="Dozer",cost=900,t=9,hp=320,sp=4.2f,ar=Ar.Light,r=1.3f,sight=14,builder=true},
             new Def{id="itruck",n="Supply Truck",cost=600,t=8,hp=320,sp=5,ar=Ar.Light,r=1.1f,sight=12,carry=100},
+            new Def{id="atruck",n="Ammo Truck",cost=1400,t=12,hp=340,sp=5,ar=Ar.Light,r=1.1f,sight=12},
+            new Def{id="recon",n="Recon Drone",drone=true,cost=500,t=9,hp=90,sp=9,ar=Ar.Air,r=1,sight=36,fly=true,hover=true,orbit=7,alt=13},
             new Def{id="conscript",n="Riflemen",cost=300,t=6,hp=130,sp=2.9f,ar=Ar.Inf,r=.42f,sight=16,w=new Wpn{ty=Dt.Bullet,d=9,rate=.45f,rg=11,fx=Fx.Mg},num=2,cap=true},
             new Def{id="irocket",n="Rocket Trooper",cost=300,t=5,hp=115,sp=2.6f,ar=Ar.Inf,r=.42f,sight=17,w=new Wpn{ty=Dt.Rocket,d=38,rate=2.1f,rg=15,air=true,fx=Fx.Rocket,v=26,rga=19},cap=true},
             new Def{id="apc",n="Troop Carrier",cost=800,t=8,hp=520,sp=5.8f,ar=Ar.Light,r=1.45f,sight=16,w=new Wpn{ty=Dt.Bullet,d=12,rate=.2f,rg=12,air=true,rga=16,fx=Fx.Mg2},tur=true,hold=8,ports=true},
