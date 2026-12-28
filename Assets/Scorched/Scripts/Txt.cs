@@ -102,6 +102,8 @@ namespace Scorched
             {"d_commando",new[]{"Δεν φαίνεται όσο δεν πυροβολεί και δεν τον πλησιάζουν. Καλός και σε κτίρια.","Unseen until he fires or someone gets close. Good against buildings too."}},
             {"d_mauler",new[]{"Το βασικό τανκ. Λιώνει πεζικό στον δρόμο του.","Main tank. Crushes infantry."}},
             {"d_goliath",new[]{"Διπλό κανόνι, αργό και σκληρό.","Twin guns, slow and tough."}},
+            {"d_radar",new[]{"Βλέπει πολύ μακριά και ανοίγει μεγάλο κομμάτι του χάρτη. Αποκαλύπτει και κρυμμένους εχθρούς δίπλα του. Δεν έχει όπλο.","Sees very far and opens a large part of the map. It also reveals hidden enemies near it. It has no weapon."}},
+            {"size0",new[]{"Κανονικός","Normal"}},{"size1",new[]{"Μεγάλος","Large"}},
             {"d_flaktrack",new[]{"Σταματά πεζικό και αεροπλάνα.","Stops infantry and aircraft."}},
             {"d_guntruck",new[]{"Πολύ γρήγορο. Για πεζικό και αεροπλάνα.","Very fast. For infantry and aircraft."}},
             {"d_rockettruck",new[]{"Οκτώ ρουκέτες από πολύ μακριά. Για κτίρια.","Eight rockets from far away. For buildings."}},

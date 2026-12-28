@@ -80,7 +80,8 @@ namespace Scorched
         /// <summary>Slot 0 to 8 are players, 9 is the one used for icons.</summary>
         /// <summary>The kind of camouflage: 0 plain, 1 soft patches, 2 small squares, 3 stripes.</summary>
         static float Camo(string nat) => nat == "cn" || nat == "us" ? 2 : nat == "ru" ? 3 : nat == "il" ? 0 : 1;
-        public static void Pal(int slot, Nat n, Color team) { string a = n.pal[0], b = n.pal[1]; pal[slot * 3] = Hex(a).linear; pal[slot * 3].w = Camo(n.id); pal[slot * 3 + 1] = Hex(b).linear; pal[slot * 3 + 2] = team.linear; Shader.SetGlobalVectorArray(PAL, pal); }
+        public static readonly string[] Tank = new string[32]; // every country has its own battle tank
+        public static void Pal(int slot, Nat n, Color team) { if (slot < 32) Tank[slot] = "mauler_" + n.id; string a = n.pal[0], b = n.pal[1]; pal[slot * 3] = Hex(a).linear; pal[slot * 3].w = Camo(n.id); pal[slot * 3 + 1] = Hex(b).linear; pal[slot * 3 + 2] = team.linear; Shader.SetGlobalVectorArray(PAL, pal); }
         public static void World(float n, bool fog, float snow, float t) { Shader.SetGlobalVector(MAPN, new Vector4(n, fog ? 1 : 0, snow, t)); Shader.SetGlobalFloat("_GameT", t); }
 
         // ---- drawing
@@ -88,7 +89,7 @@ namespace Scorched
         static readonly Quaternion id = Quaternion.identity;
         public static void Draw(string k, float x, float y, float z, float h, Look o)
         {
-            if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(o.hit, o.burn, o.clip, (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
+            if (k == "mauler" && o.pl >= 0 && Tank[o.pl] != null) k = Tank[o.pl]; if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(o.hit, o.burn, o.clip, (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
             foreach (var p in R.parts)
             {
                 if (p.n >= p.m.Length || (p.k[0] == 'f' && p.fr != o.frame)) continue; int i = p.n++; if (p.k == "b" || p.k[0] == 'f') p.m[i] = M4; else { float rx = 0, ry = 0, rz = 0; switch (p.k[0]) { case 'l': rx = o.leg; break; case 'r': rx = -o.leg; break; case 't': ry = o.th; break; case 'u': ry = o.th2; break; case 'v': ry = o.th3; break; case 's': ry = View.T * 26; break; case 'p': rz = View.T * 24; break; } p.m[i] = M4 * Matrix4x4.TRS(p.pivot, Quaternion.Euler(-rx * Mathf.Rad2Deg, -ry * Mathf.Rad2Deg, rz * Mathf.Rad2Deg), Vector3.one); }

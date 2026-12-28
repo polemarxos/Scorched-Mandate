@@ -12,7 +12,8 @@ namespace Scorched
     {
         public int id, pl; public bool U; public string k; public Def d; public float x, z, y, h, th, hp, mhp; public float px, pz, r;
         public Ord ord = new Ord(O.Idle); public readonly List<Ord> q = new List<Ord>(); public float cd, cd2, cd3, scan, kv; public int vet, tg, t2, t3, look, hitBy, load; public float a2, a3;
-        public float lx, lz, sx, sz, stall, mv, vv, vx, vz, bank, gx, gz, spot, emp, bst, hitT = -9, apsT, ic, ic2, lzT, life, cir, re; public bool hasG, tmp, horde, wk, cp; public int home, slot, ammo; public float hc, mark, hold, jt, jx, jz, jx0, jz0; // heroes: wait for the ability, marked by Nightjar, dug in, the jump
+        public float lx, lz, sx, sz, stall, mv, vv, vx, vz, bank, gx, gz, spot, emp, bst, hitT = -9, apsT, ic, ic2, lzT, life, cir, re; public bool hasG, tmp, horde, wk, cp; public int home, slot, ammo, gp, wp; public float gw; // aircraft on the ground: 0 parked, 1 taxi out, 2 take-off, 3 roll-out, 4 taxi in, 5 final approach
+         public float hc, mark, hold, jt, jx, jz, jx0, jz0; // heroes: wait for the ability, marked by Nightjar, dug in, the jump
          public float hx, hz; public byte air; // air: 0 on its pad, 1 flying, 2 going home
         // building
         public float prog; public readonly List<Q> make = new List<Q>(); public bool rally; public float rx, rz, cap, sw; public int capBy = -1, x0, z0, skin;
@@ -221,6 +222,7 @@ namespace Scorched
             void Mark(Player p, float x, float z, float r) { float R = r / 2, cx = x / 2, cz = z / 2; int a = Math.Max(0, (int)Math.Ceiling(cz - R)), b = Math.Min(F - 1, (int)Math.Floor(cz + R)); var V = p.vis; var S = p.seen; for (int j = a; j <= b; j++) { float w = (float)Math.Sqrt(Math.Max(0, R * R - (j - cz) * (j - cz))); int x0 = Math.Max(0, (int)Math.Ceiling(cx - w)), x1 = Math.Min(F - 1, (int)Math.Floor(cx + w)); for (int i = x0; i <= x1; i++) { V[j * F + i] = 1; S[j * F + i] = 1; } } }
             foreach (var u in units) Mark(P[u.pl], u.x, u.z, u.d.sight); foreach (var b in blds) if (b.pl >= 0) Mark(P[b.pl], b.x, b.z, b.prog < 1 ? 8 : b.d.sight);
             foreach (var z in zones) if (z.k == "scan") { Mark(P[z.pl], z.x, z.z, z.r); foreach (var u in units) if (u.d.stealth && Foe(u.pl, z.pl) && Hyp(u.x - z.x, u.z - z.z) < z.r) u.spot = t + 1; }
+            foreach (var q in units) if (q.d.detect && q.emp <= t) foreach (var u in units) if (u.d.stealth && Foe(u.pl, q.pl) && Hyp(u.x - q.x, u.z - q.z) < 26) u.spot = t + 1;
         }
         public bool Vis(int pl, float x, float z) { int i = (int)x >> 1, j = (int)z >> 1; return i >= 0 && j >= 0 && i < F && j < F && P[pl].vis[j * F + i] != 0; }
         public bool Seen(int pl, float x, float z) { int i = (int)x >> 1, j = (int)z >> 1; return i >= 0 && j >= 0 && i < F && j < F && P[pl].seen[j * F + i] != 0; }

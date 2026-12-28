@@ -24,7 +24,7 @@ namespace Scorched
         }
         void Icons()
         {
-            Art.World(160, false, 0, 0); foreach (var q in Data.Nats) { Art.Pal(9, q, Art.Hex(q.pal[2])); Art.Icons["nat_" + q.id] = Art.Icon(q.star, 256, .62f); foreach (var u in Data.Units) if (Art.Models.ContainsKey(u.id)) Art.Icons[q.id + "_" + u.id] = Art.Icon(u.id, 128, u.ar == Ar.Inf ? .35f : .7f); foreach (var b in Data.Blds) if (Art.Models.ContainsKey(b.id)) Art.Icons[q.id + "_" + b.id] = Art.Icon(b.id == "isilo" ? q.sm : b.id, 128, .7f); } Art.Icons["pile"] = Art.Icon("pile", 128, .7f);
+            Art.World(160, false, 0, 0); foreach (var q in Data.Nats) { Art.Pal(9, q, Art.Hex(q.pal[2])); Art.Icons["nat_" + q.id] = Art.Icon(q.star, 256, .62f); foreach (var u in Data.Units) if (Art.Models.ContainsKey(u.id)) Art.Icons[q.id + "_" + u.id] = Art.Icon(u.id == "mauler" ? "mauler_" + q.id : u.id, 128, u.ar == Ar.Inf ? .35f : .7f); foreach (var b in Data.Blds) if (Art.Models.ContainsKey(b.id)) Art.Icons[q.id + "_" + b.id] = Art.Icon(b.id == "isilo" ? q.sm : b.id, 128, .7f); } Art.Icons["pile"] = Art.Icon("pile", 128, .7f);
             foreach (var t in Resources.LoadAll<Texture2D>("Icons")) Art.Icons["i_" + t.name] = t;
         }
         public void SavePrefs() { PlayerPrefs.SetString("map", mapId); PlayerPrefs.SetInt("money", money); for (int i = 0; i < 8; i++) { PlayerPrefs.SetInt("st" + i, slots[i].type); PlayerPrefs.SetInt("sn" + i, slots[i].nat); PlayerPrefs.SetInt("sm" + i, slots[i].team); } PlayerPrefs.Save(); }
@@ -95,6 +95,7 @@ namespace Scorched
                             if (e.s == "mark") { if (v || al) { marks.Add(new Mk { x = e.x, z = e.z, t = 1.6f, c = CB, s = 6 }); Sfx.At("zap", e.x, e.z, .6f); } } else if (e.s == "hack") { V.Emp(e.x, e.z); Sfx.At("emp", e.x, e.z); if (!demo && S.Get(e.id2) != null && !mine && S.P[me].team != S.P[e.pl].team && S.P.Length == 2) { Tell(T("hacked"), 2); Sfx.Play("alarm"); } } else if (v || al) { if (e.s == "hive") marks.Add(new Mk { x = e.x, z = e.z, t = 3, c = CB, s = 12 }); Sfx.At(e.s == "bubble" ? "emp" : e.s == "hold" ? "turret" : "launch", e.x, e.z, .7f); if (e.s == "hold") V.Dust(e.x, e.z, 10, 1.3f); }
                             break;
                         }
+                    case "touch": if (v) { V.Dust(e.x, e.z, 5, .8f); } break;
                     case "land": if (v) { V.Boom(e.x, e.z, e.b ? 2 : 1); V.Dust(e.x, e.z, 18, 2.2f); Sfx.At("big", e.x, e.z); } break;
                     case "dig": if (v || mine) { V.Dust(e.x, e.z, 16, 1.8f); Sfx.At("fall", e.x, e.z, .6f); } break;
                     case "pop": if (v) { V.Dust(e.x, e.z, 5, 1.1f); } break; case "enter": V.rec.Remove(e.id); break; case "cash": if (mine && !demo) { pops.Add(new Pop { x = e.x, z = e.z, s = "+" + e.v.ToString("0") }); if (V.Near(e.x, e.z) > .4f) Sfx.Play("cash", .5f); } break; case "vet": if (v) V.Add(View.Mk(2, e.x, 2, e.z, .6f, 1, 5, new Color(2, 1.6f, .5f), .8f)); break;

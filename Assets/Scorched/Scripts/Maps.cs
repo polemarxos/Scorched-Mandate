@@ -13,7 +13,7 @@ namespace Scorched
     /// </summary>
     public class MapDef
     {
-        public string id, en, el; public int N, fold; public Theme theme; public Spot[] start, piles, derricks, houses; public float[][] rocks; public float[][] roads, river; public float riverW; public Spot[] bridges; public int palms; public uint seed;
+        public string id, en, el; public int N, fold; public Theme theme; public Spot[] start, piles, derricks, houses; public float[][] rocks; public float[][] roads, river; public float riverW; public Spot[] bridges; public int palms; public uint seed; public bool big;
         public int Players => start.Length * fold;
 
         /// <summary>All copies of a point, with the turn each one gets.</summary>
@@ -45,7 +45,45 @@ namespace Scorched
                 houses = S3(96, 144, 0, 88, 152, 1, 104, 154, 2, 60, 166, 0), rocks = R(66,220,6, 70,213,5, 84,206,5, 40,180,6, 48,176,5, 120,196,5, 90,170,5.5f, 110,132,4.5f, 26,164,5.5f),
                 roads = new[] { new float[] { 30, 210, 60, 180, 92, 150, 120, 120 }, new float[] { 104, 214, 106, 176, 100, 152, 120, 120 } } },
         };
-        public static MapDef Of(string id) { foreach (var m in All) if (m.id == id) return m; return All[0]; }
+        public static MapDef Of(string id) { foreach (var m in All) if (m.id == id) return m; if (id.EndsWith("_xl")) { if (large.TryGetValue(id, out var L)) return L; foreach (var m in All) if (m.id + "_xl" == id) return large[id] = m.Large(); } return All[0]; }
+        static readonly Dictionary<string, MapDef> large = new Dictionary<string, MapDef>(); static float H(float a, float b) => (float)Math.Sqrt(a * a + b * b);
+
+        /// <summary>
+        /// The same place, larger: twice the ground for 2 players, four times for 4, six times for 8.
+        /// The surroundings of each base stay as they are, the rest moves apart, and new villages, oil, supplies and rocks fill the space.
+        /// </summary>
+        MapDef Large()
+        {
+            int pl = Players; float area = fold == 2 ? 2 : pl > 4 ? 6 : 4; int M = (int)Math.Round(N * Math.Sqrt(area) / 4) * 4; float f = M / (float)N, c = N / 2f, C = M / 2f;
+            var bs = new List<(float x, float z)>(); foreach (var s in start) foreach (var q in Fold(s.x, s.z)) bs.Add((q.x, q.z));
+            Spot T(float x, float z, float v) { float bd = 1e9f; (float x, float z) b = (0, 0); foreach (var q in bs) { float d = H(x - q.x, z - q.z); if (d < bd) { bd = d; b = q; } } float X = C + (x - c) * f, Z = C + (z - c) * f, w = Math.Max(0, Math.Min(1, (bd - 34) / 46)); w = w * w * (3 - 2 * w); float bx = C + (b.x - c) * f + x - b.x, bz = C + (b.z - c) * f + z - b.z; return new Spot(bx + (X - bx) * w, bz + (Z - bz) * w, v); }
+            Spot[] TS(Spot[] a) { if (a == null) return null; var r = new Spot[a.Length]; for (int i = 0; i < r.Length; i++) r[i] = T(a[i].x, a[i].z, a[i].v); return r; }
+            float[][] TL(float[][] a, bool plain) { if (a == null) return null; var r = new float[a.Length][]; for (int i = 0; i < r.Length; i++) { var l = new List<float>(); for (int j = 0; j + 1 < a[i].Length; j += 2) { var q = plain ? new Spot(C + (a[i][j] - c) * f, C + (a[i][j + 1] - c) * f, 0) : T(a[i][j], a[i][j + 1], 0); l.Add(q.x); l.Add(q.z); } r[i] = l.ToArray(); } return r; }
+            Spot[] br = null; if (bridges != null) { br = new Spot[bridges.Length]; for (int i = 0; i < br.Length; i++) br[i] = new Spot(C + (bridges[i].x - c) * f, C + (bridges[i].z - c) * f, 0); }
+            var o = new MapDef { id = id + "_xl", en = en, el = el, N = M, fold = fold, theme = theme, seed = seed + 1000, palms = (int)(palms * area), big = true, start = TS(start), river = TL(river, true), riverW = riverW * 1.2f, bridges = br }; var riv = new List<float[]>(); if (o.river != null) riv.AddRange(o.river); var rd = new List<float[]>(TL(roads, false));
+            float LineD(float x, float z, List<float[]> L) { float d = 1e9f; foreach (var q in o.Fold(x, z)) foreach (var l in L) for (int i = 0; i + 3 < l.Length; i += 2) { float dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], n = dx * dx + dz * dz, t = n > 0 ? Math.Max(0, Math.Min(1, ((q.x - l[i]) * dx + (q.z - l[i + 1]) * dz) / n)) : 0; d = Math.Min(d, H(q.x - l[i] - dx * t, q.z - l[i + 1] - dz * t)); } return d; }
+            var ro = new List<float[]>(); foreach (var r in rocks) { var q = T(r[0], r[1], 0); if (riv.Count == 0 || LineD(q.x, q.z, riv) > r[2] + o.riverW * .5f) ro.Add(new[] { q.x, q.z, r[2] }); }
+            List<Spot> Dry(Spot[] a, float r) { var l = new List<Spot>(); foreach (var q in a) if (riv.Count == 0 || LineD(q.x, q.z, riv) > r + o.riverW * .5f) l.Add(q); return l; } var pi = Dry(TS(piles), 3); var de = Dry(TS(derricks), 5); var ho = Dry(TS(houses), 4);
+            // what is already taken: x, z, radius
+            var used = new List<(float x, float z, float r)>(); void Use(float x, float z, float r) { foreach (var q in o.Fold(x, z)) used.Add((q.x, q.z, r)); } foreach (var s in o.start) Use(s.x, s.z, 40); foreach (var p in pi) Use(p.x, p.z, 10); foreach (var p in de) Use(p.x, p.z, 7); foreach (var p in ho) Use(p.x, p.z, 6); foreach (var r in ro) Use(r[0], r[1], r[2] + 1); if (br != null) foreach (var b in br) Use(b.x, b.z, 16);
+            uint k = o.seed * 2654435761u + 7; float Rn() { k ^= k << 13; k ^= k >> 17; k ^= k << 5; return (k >> 8) / 16777216f; } float Co(float a) => (float)Math.Cos(a); float Si(float a) => (float)Math.Sin(a);
+            bool Find(float r, float road, out float X, out float Z)
+            {
+                for (int i = 0; i < 400; i++)
+                {
+                    float x = r + 5 + Rn() * (M - 2 * r - 10), z = r + 5 + Rn() * (M - 2 * r - 10); bool ok = true; foreach (var u in used) if (H(u.x - x, u.z - z) < u.r + r) { ok = false; break; } if (!ok) continue; var g = o.Fold(x, z); for (int j = 1; j < g.Count && ok; j++) if (H(g[j].x - x, g[j].z - z) < 2 * r + 2) ok = false; if (!ok || (riv.Count > 0 && LineD(x, z, riv) < r + o.riverW)) continue; if (road > 0 && LineD(x, z, rd) < road) continue; X = x; Z = z; return true;
+                }
+                X = Z = 0; return false;
+            }
+            int per = Math.Max(1, (int)Math.Round((area - 1) * start.Length));
+            for (int i = 0; i < per; i++) if (Find(21, 0, out var x, out var z)) // a village on a road of its own, with oil next to it
+                { float a0 = Rn() * 6.28f; int n = 4 + (int)(Rn() * 2); for (int j = 0; j < n; j++) { float a = a0 + j * 6.283f / n, d = 9 + Rn() * 2; ho.Add(new Spot(x + Co(a) * d, z + Si(a) * d, j == 0 ? 2 : j % 2)); } de.Add(new Spot(x + Co(a0 + .6f) * 17, z + Si(a0 + .6f) * 17, 0)); Use(x, z, 21); float bd = 1e9f; (float x, float z) to = (C, C); foreach (var l in rd) for (int j = 0; j + 1 < l.Length; j += 2) foreach (var q in o.Fold(l[j], l[j + 1])) { float d = H(q.x - x, q.z - z); if (d < bd) { bd = d; to = (q.x, q.z); } } rd.Add(new[] { x, z, (x + to.x) / 2 + (Rn() - .5f) * bd * .2f, (z + to.z) / 2 + (Rn() - .5f) * bd * .2f, to.x, to.z }); }
+            for (int i = 0; i < per * 2; i++) if (Find(9, 6, out var x, out var z)) { pi.Add(new Spot((float)Math.Round(x), (float)Math.Round(z), 26000)); Use(x, z, 9); }
+            for (int i = 0; i < per; i++) if (Find(6, 5, out var x, out var z)) { de.Add(new Spot(x, z, 0)); Use(x, z, 7); }
+            for (int i = 0; i < per * 7; i++) if (Find(9, 8, out var x, out var z)) { float a = Rn() * 6.28f, r0 = 4.5f + Rn() * 2.5f; ro.Add(new[] { x, z, r0 }); ro.Add(new[] { x + Co(a) * r0 * 1.2f, z + Si(a) * r0 * 1.2f, r0 * .75f }); if (Rn() < .5f) ro.Add(new[] { x - Co(a + .7f) * r0 * 1.2f, z - Si(a + .7f) * r0 * 1.2f, r0 * .65f }); Use(x, z, 13); }
+            o.rocks = ro.ToArray(); o.piles = pi.ToArray(); o.derricks = de.ToArray(); o.houses = ho.ToArray(); o.roads = rd.ToArray(); return o;
+        }
+
         static Spot[] S(params float[] a) { var r = new Spot[a.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = new Spot(a[i * 2], a[i * 2 + 1], 0); return r; }
         static Spot[] S3(params float[] a) { var r = new Spot[a.Length / 3]; for (int i = 0; i < r.Length; i++) r[i] = new Spot(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]); return r; }
         static float[][] R(params float[] a) { var r = new float[a.Length / 3][]; for (int i = 0; i < r.Length; i++) r[i] = new[] { a[i * 3], a[i * 3 + 1], a[i * 3 + 2] }; return r; }

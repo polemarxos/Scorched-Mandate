@@ -38,7 +38,10 @@ namespace Scorched
             }
             if (!b.U && b.hp < b.mhp && t - b.hitT > 12) b.hp = Math.Min(b.mhp, b.hp + b.mhp * .004f * DT * 15);
         }
-        void Pad(Ent u, Ent b) { int s = 0; while (true) { bool used = false; foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.slot == s) used = true; if (!used) break; s++; } u.home = b.id; u.slot = s; float f = b.pl >= 0 && P[b.pl].flip ? -1 : 1; u.hx = b.x + (-3.4f + s * 2.3f) * f; u.hz = b.z + 1.2f * f; u.x = u.hx; u.z = u.hz; u.px = u.x; u.pz = u.z; u.h = b.h + PI / 2; u.air = 0; u.y = 0; }
+// where things are on an airfield: the runway in front, a lane for taxiing, four stands before the hangars
+        const float RunZ = 3.75f, LaneZ = 1.35f, StandZ = -1.0f, RunX = 7.2f;
+        public void PadT(Ent u, Ent b) => Pad(u, b);
+        void Pad(Ent u, Ent b) { int s = 0; while (true) { bool used = false; foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.slot == s) used = true; if (!used) break; s++; } u.home = b.id; u.slot = s; u.hx = b.x - 5.4f + s * 3.6f; u.hz = b.z + StandZ; u.x = u.hx; u.z = u.hz; u.px = u.x; u.pz = u.z; u.h = 0; u.air = 0; u.y = 0; u.gp = 0; }
 
         // ---- ground units
         void StepU(Ent u)
@@ -120,7 +123,8 @@ namespace Scorched
         void StepJet(Ent u)
         {
             var o = u.ord; var d = u.d; u.cd -= DT; var b = Get(u.home); u.px = u.x; u.pz = u.z; bool has = false; float tx = 0, tz = 0;
-            if (u.air == 0) { if (b == null) { Kill(u, null); return; } if (u.ammo < d.ammo) { u.re += DT; if (u.re > 4) { u.re = 0; u.ammo++; } } if (u.hp < u.mhp) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .04f * DT); if (u.ammo >= d.ammo && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove)) { u.air = 1; u.vv = 3; } else { if (o.k == O.Attack && Get(o.t) == null) Next(u); return; } }
+            float dir = b == null ? 1 : b.x < 42 ? -1 : 1; // the side planes come from: never from outside the map
+            if (u.air == 0) { if (b == null) { Kill(u, null); return; } if (u.gp == 0) { u.mv = 0; if (u.ammo < d.ammo) { u.re += DT; if (u.re > 3.5f) { u.re = 0; u.ammo++; } } if (u.hp < u.mhp) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .04f * DT); if (u.ammo >= d.ammo && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove)) { u.gp = 1; u.wp = 0; u.gw = 0; } else if (o.k == O.Attack && Get(o.t) == null) Next(u); return; } Ground(u, b, dir); return; }
             if (u.air == 1)
             {
                 if (u.ammo <= 0) u.air = 2; else if (o.k == O.Attack) { var q = Get(o.t); if (q == null || q.hp <= 0 || !Foe(q.pl, u.pl) || q.Fly) { Next(u); if (u.ord.k == O.Idle) u.air = 2; } else { has = true; tx = q.x; tz = q.z; float D1 = Hyp(tx - u.x, tz - u.z), a1 = Math.Abs(Wrap(At(tx - u.x, tz - u.z) - u.h)); if (D1 < d.w.rg + (q.U ? 0 : 3) && a1 < .35f && u.cd <= 0) { u.cd = d.w.rate; u.ammo--; Fire(u, q, d.w); } } }
@@ -129,10 +133,42 @@ namespace Scorched
             if (u.air == 2)
             {
                 if (b == null) { Ent n = null; foreach (var q in blds) if (q.pl == u.pl && q.d.pads > 0 && q.prog >= 1) { int c = 0; foreach (var k in flyers) if (k.home == q.id && !k.d.hover) c++; if (c < q.d.pads) n = q; } if (n != null) { float x = u.x, z = u.z, y = u.y, h = u.h; Pad(u, n); u.x = x; u.z = z; u.y = y; u.h = h; u.air = 2; b = n; } else { u.hp -= u.mhp * .05f * DT; if (u.hp <= 0) { Kill(u, null); return; } has = true; tx = P[u.pl].sx; tz = P[u.pl].sz; } }
-                if (!has) { has = true; tx = u.hx; tz = u.hz; if (Hyp(tx - u.x, tz - u.z) < 2.2f && b != null) { u.x = u.hx; u.z = u.hz; u.y = 0; u.h = b.h + PI / 2; u.air = 0; u.re = 0; u.ammo = 0; if (o.k != O.Attack) SetOrd(u, new Ord(O.Idle)); return; } }
+                if (!has)
+                {
+                    float gx = b.x - dir * RunX, gz = b.z + RunZ; if (u.gp == 5)
+                    {
+                        // final approach: straight at the threshold, lower and slower all the way
+                        float left = (gx - u.x) * dir, want = PI / 2 * dir; u.h = Wrap(u.h + Cl(Wrap(want - u.h), -2.5f * DT, 2.5f * DT)); u.bank = 0; u.vv += (Math.Max(9, 9 + left * .35f) - u.vv) * Math.Min(1, DT * 2.5f); u.x += dir * u.vv * DT; u.z += Cl(gz - u.z, -5 * DT, 5 * DT); u.y += (Math.Max(0, left / 32 * 8) - u.y) * Math.Min(1, DT * 4); u.mv = u.vv; if (left <= 0) { u.y = 0; u.z = gz; u.h = want; u.air = 0; u.gp = 3; u.wp = 0; u.gw = 0; if (o.k != O.Attack) SetOrd(u, new Ord(O.Idle)); ev.Add(new Ev { k = "touch", x = u.x, z = u.z, id = u.id }); } return;
+                    }
+                    has = true; tx = gx - dir * 32; tz = gz; float q = Math.Abs(Wrap(PI / 2 * dir - u.h)); if (Hyp(tx - u.x, tz - u.z) < 6 || (q < .5f && Math.Abs(u.z - gz) < 4 && (gx - u.x) * dir > 22 && (gx - u.x) * dir < 38)) { if (RunwayFree(u, b)) { u.gp = 5; return; } u.cir = 0; }
+                }
             }
             if (!has) { tx = u.x + Sin(u.h) * 9; tz = u.z + Cos(u.h) * 9; }
-            float a = At(tx - u.x, tz - u.z), qq = Wrap(a - u.h), D = Hyp(tx - u.x, tz - u.z); bool land = u.air == 2 && D < 26, hot = D < 9 && Math.Abs(qq) > 1 && u.air != 2; float tr = (land ? 4 : hot ? 0 : 2.1f) * DT; u.h = Wrap(u.h + Cl(qq, -tr, tr)); u.bank = qq; float v = land ? Math.Max(5, d.sp * D / 26) * (Math.Abs(qq) > 1 ? .5f : 1) : d.sp; u.vv += (v - u.vv) * Math.Min(1, DT * 1.8f); u.x = Cl(u.x + Sin(u.h) * u.vv * DT, 1, N - 1); u.z = Cl(u.z + Cos(u.h) * u.vv * DT, 1, N - 1); float ty = land ? Math.Max(.2f, D / 26 * 9) : 9; u.y += (ty - u.y) * Math.Min(1, DT * (land ? 3 : 1.4f)); u.mv = u.vv;
+            float a = At(tx - u.x, tz - u.z), qq = Wrap(a - u.h), D = Hyp(tx - u.x, tz - u.z); bool land = false, hot = D < 9 && Math.Abs(qq) > 1; float tr = (hot ? 0 : 2.1f) * DT; u.h = Wrap(u.h + Cl(qq, -tr, tr)); u.bank = qq; float v = land ? Math.Max(5, d.sp * D / 26) * (Math.Abs(qq) > 1 ? .5f : 1) : d.sp; u.vv += (v - u.vv) * Math.Min(1, DT * 1.8f); u.x = Cl(u.x + Sin(u.h) * u.vv * DT, 1, N - 1); u.z = Cl(u.z + Cos(u.h) * u.vv * DT, 1, N - 1); float ty = land ? Math.Max(.2f, D / 26 * 9) : 9; u.y += (ty - u.y) * Math.Min(1, DT * (land ? 3 : 1.4f)); u.mv = u.vv;
+        }
+bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && (o.gp == 2 || o.gp == 3 || o.gp == 5)) return false; return true; }
+        /// <summary>A plane on the ground: out of its stand, along the lane, down the runway, and the same way back.</summary>
+        void Ground(Ent u, Ent b, float dir)
+        {
+            float rz = b.z + RunZ, lz = b.z + LaneZ, xs = b.x - dir * RunX, xe = b.x + dir * RunX;
+            if (u.gp == 2)
+            {
+                u.h = Wrap(u.h + Cl(Wrap(PI / 2 * dir - u.h), -2 * DT, 2 * DT)); u.vv = Math.Min(u.d.sp, u.vv + 13 * DT); u.x += dir * u.vv * DT; u.z += Cl(rz - u.z, -DT, DT); u.mv = u.vv; float past = (u.x - b.x) * dir; if (past > RunX * .35f) u.y += 3.2f * DT; if (past > RunX + 1) { u.air = 1; u.gp = 0; } return;
+            }
+            if (u.gp == 3)
+            {
+                float left = (xe - u.x) * dir; u.vv = Math.Max(3.2f, u.vv - 6.5f * DT); u.x += dir * u.vv * DT; u.mv = u.vv; if (left < 1.2f) { u.gp = 4; u.wp = 0; u.gw = 0; } return;
+            }
+            float X, Z; if (u.gp == 1) { if (u.wp == 0) { X = u.hx; Z = lz; } else if (u.wp == 1) { X = xs; Z = lz; } else { X = xs; Z = rz; } } else { if (u.wp == 0) { X = xe - dir * .4f; Z = lz; } else if (u.wp == 1) { X = u.hx; Z = lz; } else { X = u.hx; Z = u.hz; } }
+            float D = Hyp(X - u.x, Z - u.z);
+            if (D < .45f)
+            {
+                if (u.wp < 2) { if (u.gp == 1 && u.wp == 1 && !RunwayFree(u, b)) { u.vv = 0; u.mv = 0; return; } u.wp++; return; }
+                float want = u.gp == 1 ? PI / 2 * dir : 0, q = Wrap(want - u.h); u.vv = 0; u.mv = 0; u.h = Wrap(u.h + Cl(q, -2.2f * DT, 2.2f * DT)); if (Math.Abs(q) > .04f) return; u.h = want; if (u.gp == 1) { u.gp = 2; } else { u.x = u.hx; u.z = u.hz; u.gp = 0; u.re = 0; u.ammo = 0; } return;
+            }
+            // wait for the plane in front
+            float a = At(X - u.x, Z - u.z), sx = Sin(a), sz = Cos(a); if (u.gw < 12) foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.air == 0 && o.gp != 0) { float ox = o.x - u.x, oz = o.z - u.z, f = ox * sx + oz * sz; if (f > .3f && f < 3.4f && Math.Abs(ox * sz - oz * sx) < 1.4f) { u.gw += DT; u.vv = 0; u.mv = 0; return; } }
+            float e = Wrap(a - u.h); u.h = Wrap(u.h + Cl(e, -3 * DT, 3 * DT)); float v = Math.Abs(e) > .5f ? 0 : Math.Min(4.6f, 1.2f + D * 2.5f); u.vv += (v - u.vv) * Math.Min(1, DT * 6); u.x += Sin(u.h) * u.vv * DT; u.z += Cos(u.h) * u.vv * DT; u.mv = u.vv;
         }
         void StepHover(Ent u)
         {

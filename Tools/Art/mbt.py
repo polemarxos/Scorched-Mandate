@@ -6,7 +6,7 @@ def era(p,c,ux,uy,nx,ny,s,m,th=.07,gap=.93):
     """τούβλα θωράκισης σε πλέγμα: κέντρο, δύο διευθύνσεις"""
     c,ux,uy=Vector(c),Vector(ux).normalized(),Vector(uy).normalized();n=ux.cross(uy);R=Matrix((ux,uy,n)).transposed().to_euler()
     for i in range(nx):
-        for j in range(ny):box(c+ux*(i-(nx-1)/2)*s[0]+uy*(j-(ny-1)/2)*s[1]+n*th*.5,(s[0]*gap,s[1]*gap,th),m,.012,R)
+        for j in range(ny):box(c+ux*(i-(nx-1)/2)*s[0]+uy*(j-(ny-1)/2)*s[1]+n*th*.5,(s[0]*gap,s[1]*gap,th),m,0,R)
 def cable(p,pts,r=.03):
     c=bpy.data.curves.new('c','CURVE');c.dimensions='3D';c.bevel_depth=r;c.bevel_resolution=1;c.resolution_u=5;s=c.splines.new('NURBS');s.points.add(len(pts)-1);s.order_u=3;s.use_endpoint_u=True
     for q,v in zip(s.points,pts):q.co=(*v,1)
@@ -30,11 +30,11 @@ def ltrack(x,p,H,w,m,zr=.47):
         elif s<S_+C:t=(s-S_)/zr;y,z,a=L-zr+zr*sin(t),zr+zr*cos(t),-t
         elif s<2*S_+C:y,z,a=L-zr-(s-S_-C),.035,pi
         else:t=(s-2*S_-C)/zr;y,z,a=-L+zr-zr*sin(t),zr-zr*cos(t),pi-t
-        box((x,y,max(z,.035)),(w,pt*.86,.06),p.k,.01,(a,0,0));box((x,y-.05*sin(a),max(z,.03)+.05*cos(a)),(w*.8,pt*.28,.05),p.s,0,(a,0,0))
+        box((x,y,max(z,.035)),(w,pt*.86,.06),p.k,0,(a,0,0));box((x,y-.05*sin(a),max(z,.03)+.05*cos(a)),(w*.8,pt*.28,.05),p.s,0,(a,0,0))
     r=min(.36,(2*L-2*zr-.2)/m*.48)
     for i in range(m):
         y=-L+zr+.28+i*(2*L-2*zr-.56)/(m-1)
-        for sd in(1,-1):X=x+sd*w*.3;cyl((X,y,r+.06),r,.16,p.k,(0,pi/2,0),.02,n=22);cyl((X+sd*.05,y,r+.06),r*.78,.1,p.b,(0,pi/2,0),.03,n=20);cyl((X+sd*.1,y,r+.06),r*.26,.09,p.s,(0,pi/2,0),.01,n=10);[cyl((X+sd*.11,y+r*.5*cos(q),r+.06+r*.5*sin(q)),.025,.03,p.s,(0,pi/2,0),0,n=6)for q in(0,1.05,2.1,3.14,4.2,5.25)]
+        for sd in(1,-1)if 1 else():X=x+sd*w*.3;cyl((X,y,r+.06),r,.16,p.k,(0,pi/2,0),0,n=16);cyl((X+sd*.05,y,r+.06),r*.78,.1,p.b,(0,pi/2,0),0,n=14);cyl((X+sd*.1,y,r+.06),r*.26,.09,p.s,(0,pi/2,0),0,n=8)
     for y in(-L+zr,L-zr):cyl((x,y,zr),zr*.8,w*.62,p.s,(0,pi/2,0),.02,n=11);cyl((x,y,zr),zr*.5,w*.8,p.b,(0,pi/2,0),.02,n=16)
 def hull(p,H=3.65,W=1.5,tw=.62,m=7,glacis=1.25,nose=.30,top=1.18,deck=1.18,skirt='flat',fend=True):
     for s in(-1,1):ltrack(s*W,p,H,tw,m)
@@ -47,7 +47,7 @@ def hull(p,H=3.65,W=1.5,tw=.62,m=7,glacis=1.25,nose=.30,top=1.18,deck=1.18,skirt
     for s in(-1,1):
         if skirt=='flat':
             n=7
-            for i in range(n):Ly=2*H*.93/n;y=-H*.93+(i+.5)*Ly;box((s*(wf+.045),y,.80),(.07 if i<4 else .035,Ly*.97,.46),p.a,.02);[cyl((s*(wf+.09),y+q*Ly*.3,.95),.03,.03,p.s,(0,pi/2,0),0,n=6)for q in(-1,1)]
+            for i in range(n):Ly=2*H*.93/n;y=-H*.93+(i+.5)*Ly;box((s*(wf+.045),y,.80),(.07 if i<4 else .035,Ly*.97,.46),p.a,.02);None
         elif skirt=='era':
             for i in range(10):
                 Ly=2*H*.72/10;y=-H*.90+(i+.5)*Ly;box((s*(wf+.07),y,.86),(.12,Ly*.94,.30),p.a,.025);box((s*(wf+.055),y,.60),(.03,Ly*.98,.24),p.k,.01)

@@ -26,6 +26,11 @@ namespace Scorched
             }
             if (sc == "all" || sc == "fx") yield return Things();
             if (sc == "all" || sc == "hero") yield return Heroes();
+            if (sc == "atlas") { Art.Mute = false; foreach (var m in new[] { "basin", "pass", "river", "cross", "ring", "isles", "basin_xl", "pass_xl", "river_xl", "cross_xl", "ring_xl", "isles_xl" }) { Set(m, (9, 4, 0), (2, 3, 1)); g.StartBattle(5); yield return null; var t = g.V.MapPic(1024); File.WriteAllBytes(Path.Combine(dir, "atlas_" + m + ".jpg"), t.EncodeToJPG(95)); Debug.Log("[Test] atlas " + m); } }
+            if (sc == "all" || sc == "look")
+            {
+                Set("basin", (9, 4, 0), (2, 3, 1)); g.StartBattle(5); var me = new AI(g.S, 0, 300); Skip(300, me); g.Home(); yield return Run(2); Hud.Off = true; yield return Shot("clean"); Hud.Off = false; Reveal(); var ds = g.S.blds.Where(b => b.k == "derrick").Take(2).ToList(); ds[0].pl = 0; if (ds.Count > 1) ds[1].pl = 1; var hs = g.S.blds.First(b => b.d.ports); g.V.dist = 26; g.GoTo(ds[0].x, ds[0].z); yield return Run(.9f); yield return Shot("flag_up"); yield return Run(2); yield return Shot("flag_on"); if (ds.Count > 1) { g.GoTo(ds[1].x, ds[1].z); yield return Run(2.5f); yield return Shot("flag_foe"); }
+            }
             if (sc == "all" || sc == "maps") foreach (var (m, n) in new[] { ("pass", 0), ("river", 1), ("cross", 3), ("ring", 5), ("isles", 6) })
                 {
                     var d = MapDef.Of(m); var s = Enumerable.Range(0, d.Players).Select(i => (i == 0 ? 9 : 2, (n + i) % 7, i % 2)).ToArray(); Set(m, s); g.StartBattle(9); var me = new AI(g.S, 0, 300); Skip(40, me); yield return Run(1); yield return Shot("map_" + m + "_0"); Skip(m == "ring" ? 330 : 420, me); FindFight(); yield return Run(1.5f); yield return Shot("map_" + m + "_1"); if (d.bridges != null) { var b = d.Fold(d.bridges[1].x, d.bridges[1].z)[0]; Reveal(); g.GoTo(b.x, b.z); g.V.dist = 60; yield return Run(.6f); yield return Shot("map_" + m + "_2"); } Debug.Log($"[Test] {m} t {g.S.t:0} units {g.S.units.Count} houses held {g.S.blds.Count(b => b.d.neutral && b.inside != null)} errors {errors}");
