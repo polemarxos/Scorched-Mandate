@@ -23,7 +23,7 @@ namespace Scorched
             var p = P[b.pl]; int n = p.U[k].num;
             for (int i = 0; i < n; i++)
             {
-                var u = AddU(k, b.pl, 0, 0); ExitPos(b, u); if (k == "atruck") { Arrive(u); continue; } if (i > 0) u.x += .9f; u.px = u.x; u.pz = u.z; if (u.d.hover) { u.x = b.x + (R() - .5f) * 5; u.z = b.z; u.gx = u.x; u.gz = u.z + (p.flip ? -9 : 9); u.hasG = true; } else u.home = b.id; if (u.d.fly && !u.d.hover) Pad(u, b);
+                var u = AddU(k, b.pl, 0, 0); ExitPos(b, u); if (k == "atruck") { Arrive(u); continue; } if (i > 0) u.x += .9f; u.px = u.x; u.pz = u.z; if (u.d.hover) { u.x = b.x + (R() - .5f) * 5; u.z = b.z; u.gx = u.x; u.gz = u.z + (p.flip ? -1 : 1) * (u.d.drone ? 20 : 9); u.hasG = true; } else u.home = b.id; if (u.d.fly && !u.d.hover) Pad(u, b);
                 else if (b.rally) { Pile pi = null; foreach (var q in piles) if (Hyp(q.x - b.rx, q.z - b.rz) < 3) pi = q; if (pi != null && u.d.carry > 0) SetOrd(u, new Ord(O.Harvest) { t = pi.id }); else SetOrd(u, new Ord(O.Move) { x = b.rx + (R() - .5f) * 5, z = b.rz + (R() - .5f) * 5, gx = b.rx, gz = b.rz, hasG = true }); }
                 else if (u.d.carry > 0) SetOrd(u, new Ord(O.Harvest)); else if (!u.d.hover) SetOrd(u, new Ord(O.Move) { x = u.x + (R() - .5f) * 5, z = u.z + (p.flip ? -1 : 1) * (2 + R() * 3), gx = u.x, gz = u.z, hasG = true });
             }
@@ -55,11 +55,14 @@ namespace Scorched
             var d = u.d; var o = u.ord; if (d.hover) { StepHover(u); return; } if (d.fly) { StepJet(u); return; } if (u.inside != null) Crew(u); u.px = u.x; u.pz = u.z; if (d.hero) { u.hc -= DT; if (u.jt > 0) { Fly(u); return; } if (u.hold > t) u.cd -= DT; } if (u.emp > t) { u.mv = 0; u.vv = 0; return; } if (d.icept > 0) Guard(u); if (d.laz > 0) Lazer(u); u.cd -= DT; u.scan -= DT; bool go = false, goOrd = false; float X = 0, Z = 0, FX = 0, FZ = 0, stop = .6f; bool face = false; float faceX = 0, faceZ = 0; var w = d.w; bool chase = false;
             void Go(float x, float z) { go = true; X = FX = x; Z = FZ = z; } void GoO() { go = goOrd = true; X = o.x; Z = o.z; FX = o.hasG ? o.gx : o.x; FZ = o.hasG ? o.gz : o.z; } void Face(float x, float z) { face = true; faceX = x; faceZ = z; }
             var e = u.tg != 0 ? Get(u.tg) : null; if (e != null && (e.hp <= 0 || !Foe(e.pl, u.pl))) e = null;
-            if (w != null && u.scan <= 0 && o.k != O.Attack) { u.scan = .35f + R() * .1f; float reach = Math.Min(w.rg, 70), can = o.k == O.Move ? (d.tur ? reach : 0) : o.k == O.Idle ? reach + 4 : o.k == O.AMove ? reach + 3 : 0; /* further away only on orders: every missile is paid */ e = can > 0 ? Acquire(u, w, can) : null; u.tg = e?.id ?? 0; if (e == null && o.k == O.Idle && u.hitBy != 0 && t - u.hitT < 1.5f) { var h = Get(u.hitBy); if (h != null && Dist(u, h) < 34 && !h.d.fly && Foe(h.pl, u.pl)) { e = h; u.tg = h.id; } } }
+            if (w != null && u.scan <= 0 && o.k != O.Attack) { u.scan = .35f + R() * .1f; float reach = Math.Min(w.rg, 70), can = o.k == O.Move ? (d.tur ? reach : 0) : o.k == O.Idle || o.k == O.AMove ? reach + (w.min > 0 ? 0 : 3) : 0; /* further away only on orders: every missile is paid */ e = can > 0 ? Acquire(u, w, can) : null; u.tg = e?.id ?? 0; if (e == null && o.k == O.Idle && u.hitBy != 0 && t - u.hitT < 1.5f) { var h = Get(u.hitBy); if (h != null && Dist(u, h) < 34 && !h.d.fly && Foe(h.pl, u.pl)) { e = h; u.tg = h.id; } } }
             switch (o.k)
             {
                 case O.Move: GoO(); break;
-                case O.AMove: if (e == null) GoO(); break;
+                case O.AMove:
+                    // artillery stays behind: it stops as soon as the place it was sent against is in range
+                    if (e == null && w != null && w.fx == Fx.Arc && w.min > 0 && !d.sup && !d.ship && u.q.Count == 0 && Hyp(o.x - u.x, o.z - u.z) < Math.Min(w.rg, 70) * .8f) { Next(u); return; }
+                    if (e == null) GoO(); break;
                 case O.Attack: { var q = Get(o.t); if (q == null || q.hp <= 0 || Ally(q.pl, u.pl) || q.pl < 0) { Next(u); return; } if (q.Fly && !w.air) { Next(u); return; } e = q; u.tg = q.id; break; }
                 case O.Idle: if (u.load > 0 && u.k == "atruck") { SetOrd(u, new Ord(O.Deliver)); return; } if (e == null && u.hasG && Hyp(u.x - u.gx, u.z - u.gz) > 5 && w != null) { Go(u.gx, u.gz); stop = 2.5f; } break;
                 case O.Repair:

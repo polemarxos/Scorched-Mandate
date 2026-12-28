@@ -60,6 +60,12 @@ namespace Scorched
 
         /// <summary>The unit and building tables of one country.</summary>
         static Data() { foreach (var n in Nats) { var l = new List<string>(n.blds) { "idock" }; l.Add("iammo"); n.blds = l.ToArray(); if (n.air.Length > 0) n.air = new List<string>(n.air) { "recon" }.ToArray(); else n.fac = new List<string>(n.fac) { "recon" }.ToArray(); Real.Trait(n); } }
+        /// <summary>Direct fire reaches almost as far as the eye: whoever sees an enemy shoots at once and does not have to drive up to him. Artillery has its own rule (Real.Reach).</summary>
+        static void Far(Def d)
+        {
+            float k = d.ship ? 1.25f : d.sup || d.hero ? 1.4f : d.fly ? 1.45f : 1.6f, best = 0; foreach (var w in new[] { d.w, d.w2, d.w3, d.gun }) { if (w == null || w.fx == Fx.Arc) continue; if (w.rg > 6) { w.rg = (float)Math.Round(w.rg * k); best = Math.Max(best, w.rg); } if (w.rga > 0) w.rga = (float)Math.Round(w.rga * (1 + (k - 1) * .6f)); if (w.v > 0) w.v *= (float)Math.Sqrt(k); }
+            if (best > 0) d.sight = Math.Max(d.sight, best + 2);
+        }
         public static void Build(Nat q, out Dictionary<string, Def> u, out Dictionary<string, Def> b)
         {
             u = new Dictionary<string, Def>(); b = new Dictionary<string, Def>(); float Rd(float v) => (float)Math.Round(v / 10) * 10;
@@ -68,10 +74,10 @@ namespace Scorched
                 var d = o.Copy(); u[d.id] = d; if (d.w == null) continue; d.cost = q.id == "us" && d.id == "jet" ? 1150 : Rd(d.cost * q.cost); d.hp = (float)Math.Round(d.hp * q.hp); d.w.d *= q.dmg; if (d.w2 != null) d.w2.d *= q.dmg; if (d.w3 != null) d.w3.d *= q.dmg;
                 if (d.ar == Ar.Tank) { d.hp = (float)Math.Round(d.hp * q.tankHp); d.sp *= q.tankSp; } if (d.ar != Ar.Inf && !d.fly) d.sp *= q.vehSp;
             }
-            foreach (var d in u.Values) { Real.Apply(q.id, d); d.t *= q.fast; if (d.fly && !d.hover && !d.drone && d.w != null) d.w.d *= q.pilot; }
+            foreach (var d in u.Values) { Far(d); Real.Apply(q.id, d); d.t *= q.fast; if (d.fly && !d.hover && !d.drone && d.w != null) d.w.d *= q.pilot; }
             foreach (var o in Blds)
             {
-                var d = o.Copy(); b[d.id] = d; if (d.cost > 0) d.cost = Rd(d.cost * q.bc); if (q.nopw) d.pw = 0; var rq = new List<string>(); foreach (var r in d.req) if (Array.IndexOf(q.blds, r) >= 0) rq.Add(r); d.req = rq.ToArray();
+                var d = o.Copy(); b[d.id] = d; if (d.gun != null) Far(d); if (d.cost > 0) d.cost = Rd(d.cost * q.bc); if (q.nopw) d.pw = 0; var rq = new List<string>(); foreach (var r in d.req) if (Array.IndexOf(q.blds, r) >= 0) rq.Add(r); d.req = rq.ToArray();
                 if (!d.neutral) d.hp = (float)Math.Round(d.hp * q.bldHp); if (d.gun != null && q.gunRg > 0) { d.gun.rg += q.gunRg; d.gun.rga += q.gunRg; }
             }
             b["iammo"].hp *= q.deep; b["iammo"].mk = new[] { "atruck" }; foreach (var d in u.Values) if (d.sup) d.cost = Real.SupPrice(d); b["ihq"].icept = q.dome; b["ibarracks"].mk = q.bar; var f = new List<string>(q.fac) { "itruck" }; b["ifactory"].mk = f.ToArray(); b["iair"].mk = q.air; var s = b["isilo"]; s.sw = q.sw; s.n = q.sn; s.m = q.sm;
@@ -80,7 +86,7 @@ namespace Scorched
             new Def{id="dozer",n="Dozer",cost=900,t=9,hp=320,sp=4.2f,ar=Ar.Light,r=1.3f,sight=14,builder=true},
             new Def{id="itruck",n="Supply Truck",cost=600,t=8,hp=320,sp=5,ar=Ar.Light,r=1.1f,sight=12,carry=100},
             new Def{id="atruck",n="Ammo Truck",cost=1400,t=12,hp=340,sp=5,ar=Ar.Light,r=1.1f,sight=12},
-            new Def{id="recon",n="Recon Drone",drone=true,cost=500,t=9,hp=90,sp=9,ar=Ar.Air,r=1,sight=36,fly=true,hover=true,orbit=7,alt=13},
+            new Def{id="recon",n="Recon Drone",drone=true,stealth=true,cost=500,t=9,hp=90,sp=9,ar=Ar.Air,r=1,sight=36,fly=true,hover=true,orbit=7,alt=13},
             new Def{id="conscript",n="Riflemen",cost=300,t=6,hp=130,sp=2.9f,ar=Ar.Inf,r=.42f,sight=16,w=new Wpn{ty=Dt.Bullet,d=9,rate=.45f,rg=11,fx=Fx.Mg},num=2,cap=true},
             new Def{id="irocket",n="Rocket Trooper",cost=300,t=5,hp=115,sp=2.6f,ar=Ar.Inf,r=.42f,sight=17,w=new Wpn{ty=Dt.Rocket,d=38,rate=2.1f,rg=15,air=true,fx=Fx.Rocket,v=26,rga=19},cap=true},
             new Def{id="apc",n="Troop Carrier",cost=800,t=8,hp=520,sp=5.8f,ar=Ar.Light,r=1.45f,sight=16,w=new Wpn{ty=Dt.Bullet,d=12,rate=.2f,rg=12,air=true,rga=16,fx=Fx.Mg2},tur=true,hold=8,ports=true},
@@ -94,10 +100,10 @@ namespace Scorched
             new Def{id="rockettruck",n="Rocket Truck",cost=1200,t=13,hp=210,sp=5.2f,ar=Ar.Light,r=1.25f,sight=16,w=new Wpn{ty=Dt.Blast,d=48,rate=8,rg=58,min=18,fx=Fx.Arc,v=28,aoe=2.6f,burst=8,gap=.16f,spread=2.6f}},
             new Def{id="jet",n="Kestrel Jet",cost=1300,t=16,hp=230,sp=24,ar=Ar.Air,r=1.4f,sight=14,w=new Wpn{ty=Dt.Blast,d=165,rate=.35f,rg=15,fx=Fx.Rocket,v=38,aoe=2.2f},fly=true,ammo=2},
             new Def{id="hornet",n="Hornet",cost=1500,t=16,hp=420,sp=9,ar=Ar.Air,r=1.6f,sight=20,w=new Wpn{ty=Dt.Rocket,d=46,rate=1.15f,rg=15,fx=Fx.Rocket,v=34,burst=2,twin=true},fly=true,hover=true,alt=7},
-            new Def{id="falcon",n="Falcon Drone",drone=true,cost=800,t=10,hp=170,sp=10,ar=Ar.Air,r=1.2f,sight=24,w=new Wpn{ty=Dt.Blast,d=125,rate=3.1f,rg=17,fx=Fx.Rocket,v=32,aoe=1.6f},fly=true,hover=true,orbit=9,alt=10},
+            new Def{id="falcon",n="Falcon Drone",drone=true,stealth=true,cost=1100,t=10,hp=170,sp=10,ar=Ar.Air,r=1.2f,sight=24,w=new Wpn{ty=Dt.Blast,d=90,rate=3.4f,rg=17,fx=Fx.Rocket,v=32,aoe=1.6f},fly=true,hover=true,orbit=9,alt=10},
             new Def{id="stormrack",n="Stormrack",cost=1500,t=16,hp=260,sp=4.4f,ar=Ar.Light,r=1.6f,sight=16,w=new Wpn{ty=Dt.Blast,d=36,rate=10,rg=60,min=18,fx=Fx.Arc,v=29,aoe=2.6f,burst=15,gap=.12f,spread=3.4f},tur=true},
             new Def{id="behemoth",n="Behemoth",cost=3000,t=28,hp=2100,sp=2.4f,ar=Ar.Tank,r=2.5f,sight=17,w=new Wpn{ty=Dt.Shell,d=80,rate=2.5f,rg=16,fx=Fx.Shell,v=60,aoe=1.6f,burst=3},w2=new Wpn{ty=Dt.Rocket,d=34,rate=1.6f,rg=15,air=true,rga=20,fx=Fx.Rocket,v=28,burst=2},tur=true,crush=true},
-            new Def{id="aegis",n="Aegis Battery",cost=1400,t=14,hp=360,sp=4.6f,ar=Ar.Light,r=1.6f,sight=26,w=new Wpn{ty=Dt.Sam,d=120,rate=1.7f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=15},
+            new Def{id="aegis",detect=true,n="Aegis Battery",cost=1400,t=14,hp=360,sp=4.6f,ar=Ar.Light,r=1.6f,sight=26,w=new Wpn{ty=Dt.Sam,d=120,rate=1.7f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=15},
             new Def{id="longbow",n="Longbow Launcher",cost=1700,t=17,hp=260,sp=4.2f,ar=Ar.Light,r=1.7f,sight=15,w=new Wpn{ty=Dt.Blast,d=430,rate=15,rg=88,min=26,fx=Fx.Arc,v=36,aoe=4.6f,spread=1.1f}},
             new Def{id="siege",n="Siege Gun",cost=1900,t=19,hp=420,sp=3.2f,ar=Ar.Light,r=1.9f,sight=16,w=new Wpn{ty=Dt.Blast,d=300,rate=6.5f,rg=33,min=9,fx=Fx.Arc,v=30,aoe=4,spread=.7f}},
             new Def{id="burrower",n="Burrower",cost=1600,t=16,hp=900,sp=4.6f,ar=Ar.Tank,r=1.7f,sight=13,w=new Wpn{ty=Dt.Cmd,d=150,rate=.9f,rg=4,fx=Fx.Mg},crush=true,stealth=true},

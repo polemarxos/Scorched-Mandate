@@ -200,7 +200,7 @@ namespace Scorched
         {
             var b = Get(bid); var p = P[pl]; if (b == null || b.pl != pl || b.prog < 1) return false; var up = Data.UpOf(k);
             if (up != null) { if (up.at != b.k || p.ups.ContainsKey(k) || p.money < up.cost) return false; p.money -= up.cost; p.ups[k] = .5f; b.make.Add(new Q { u = k, up = true, t = up.t }); return true; }
-            if (Array.IndexOf(b.d.mk, k) < 0) return false; var d = p.U[k]; if (p.rank < RankOf(p, k) || (d.One && SupAlive(pl, d.hero)) || p.money < d.cost || b.make.Count >= 9) return false; if (b.d.pads > 0 && !d.hover) { int c = b.make.Count; foreach (var u in units) if (u.home == b.id) c++; if (c >= b.d.pads) return false; } p.money -= d.cost; b.make.Add(new Q { u = k, t = d.t }); return true;
+            if (Array.IndexOf(b.d.mk, k) < 0) return false; var d = p.U[k]; if (p.rank < RankOf(p, k) || (d.One && SupAlive(pl, d.hero)) || p.money < d.cost || b.make.Count >= 9) return false; if (b.d.pads > 0 && !d.hover) { int c = 0; foreach (var q in b.make) if (!q.up && !p.U[q.u].hover) c++; foreach (var u in units) if (u.home == b.id && !u.d.hover) c++; if (c >= b.d.pads) return false; } p.money -= d.cost; b.make.Add(new Q { u = k, t = d.t }); return true;
         }
         public static int RankOf(Player p, string k) => p.nat.rk.TryGetValue(k, out var r) ? r : k == "destroyer" ? 3 : k == "frigate" ? 2 : 0;
         public void Cancel(int pl, int bid, int i) { var b = Get(bid); if (b == null || b.pl != pl || i >= b.make.Count) return; var q = b.make[i]; b.make.RemoveAt(i); P[pl].money += q.up ? Data.UpOf(q.u).cost : P[pl].U[q.u].cost; if (q.up) P[pl].ups.Remove(q.u); }
@@ -256,7 +256,7 @@ namespace Scorched
             }
             foreach (var u in units)
             {
-                if (u.d.stealth) { bool q = u.d.still && u.mv > .3f; Near(u.x, u.z, 7.5f, o => { if (Foe(o.pl, u.pl)) q = true; }); foreach (var b in blds) if (Foe(b.pl, u.pl) && b.d.gun != null && b.prog >= 1 && Hyp(b.x - u.x, b.z - u.z) < 10) q = true; if (q) u.spot = Math.Max(u.spot, t + 1.3f); }
+                if (u.d.stealth && !u.d.drone) { bool q = u.d.still && u.mv > .3f; Near(u.x, u.z, 7.5f, o => { if (Foe(o.pl, u.pl)) q = true; }); foreach (var b in blds) if (Foe(b.pl, u.pl) && b.d.gun != null && b.prog >= 1 && Hyp(b.x - u.x, b.z - u.z) < 10) q = true; if (q) u.spot = Math.Max(u.spot, t + 1.3f); }
                 if (P[u.pl].nat.horde) { int c = 0; Near(u.x, u.z, 7, o => { if (o.pl == u.pl && o.d.w != null) c++; }); u.horde = c >= 6; } if (u.vet >= 3 || (P[u.pl].Has("repair") && u.d.ar != Ar.Inf)) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .012f);
             }
         }
@@ -270,8 +270,12 @@ namespace Scorched
             foreach (var u in units) Mark(P[u.pl], u.x, u.z, u.k == "radar" ? u.d.sight : u.d.sight * dim); foreach (var b in blds) if (b.pl >= 0) Mark(P[b.pl], b.x, b.z, b.prog < 1 ? 8 : b.d.sight * dim);
             foreach (var q in P) if (q.nat.known && !q.dead) foreach (var o in P) if (o.team != q.team) Mark(o, q.sx, q.sz, 12);
             foreach (var z in zones) if (z.k == "scan") { Mark(P[z.pl], z.x, z.z, z.r); foreach (var u in units) if (u.d.stealth && Foe(u.pl, z.pl) && Hyp(u.x - z.x, u.z - z.z) < z.r) u.spot = t + 1; }
-            foreach (var q in units) if (q.d.detect && q.emp <= t) foreach (var u in units) if (u.d.stealth && Foe(u.pl, q.pl) && Hyp(u.x - q.x, u.z - q.z) < 26) u.spot = t + 1;
+            foreach (var q in units) if (q.d.detect && q.emp <= t) foreach (var u in units) if (u.d.stealth && Foe(u.pl, q.pl) && Hyp(u.x - q.x, u.z - q.z) < (u.d.drone ? Radar(q) : 26)) u.spot = t + 1;
+            // the radar of an air defence tower finds drones too
+            foreach (var b in blds) if (b.k == "iflak" && b.prog >= 1 && !Off(b)) foreach (var u in flyers) if (u.d.drone && u.d.stealth && Foe(u.pl, b.pl) && Hyp(u.x - b.x, u.z - b.z) < 32) u.spot = t + 1;
         }
+        /// <summary>How far away this one finds a drone. Nothing without a radar of its own sees them.</summary>
+        public static float Radar(Ent q) => q.d.id == "radar" ? 44 : 34;
         public bool Vis(int pl, float x, float z) { int i = (int)x >> 1, j = (int)z >> 1; return i >= 0 && j >= 0 && i < F && j < F && P[pl].vis[j * F + i] != 0; }
         public bool Seen(int pl, float x, float z) { int i = (int)x >> 1, j = (int)z >> 1; return i >= 0 && j >= 0 && i < F && j < F && P[pl].seen[j * F + i] != 0; }
         public bool Sees(int pl, Ent e) => Vis(pl, e.x, e.z) && !(e.d.stealth && !Ally(e.pl, pl) && t > e.spot);
@@ -299,7 +303,7 @@ namespace Scorched
         }
         public void Fire(Ent u, Ent e, Wpn w)
         {
-            if (!u.d.sup && !Pay(u.pl, Real.Price(w), Real.Light(w))) return; var p = P[u.pl]; float d = w.d * (1 + .12f * u.vet); if (w.ty == Dt.Shell && u.U && p.Has("shells")) d *= 1.25f; if ((w.ty == Dt.Bullet || w.ty == Dt.Cmd) && u.U && p.Has("rounds")) d *= 1.25f; if (u.d.fly && p.Has("warheads")) d *= 1.25f; if (u.horde) d *= 1.2f; if (u.bst > t) d *= 1.35f; if (u.d.stealth) u.spot = t + 3; var ar = e.Armour; if (ar == Ar.Inf) d *= w.infx; bool air = e.Fly;
+            if (!u.d.sup && !Pay(u.pl, Real.Price(w), Real.Light(w))) return; var p = P[u.pl]; float d = w.d * (1 + .12f * u.vet); if (w.ty == Dt.Shell && u.U && p.Has("shells")) d *= 1.25f; if ((w.ty == Dt.Bullet || w.ty == Dt.Cmd) && u.U && p.Has("rounds")) d *= 1.25f; if (u.d.fly && p.Has("warheads")) d *= 1.25f; if (u.horde) d *= 1.2f; if (u.bst > t) d *= 1.35f; if (u.d.stealth && !u.d.drone) u.spot = t + 3; var ar = e.Armour; if (ar == Ar.Inf) d *= w.infx; bool air = e.Fly;
             if (w.ty == Dt.Bullet || w.ty == Dt.Toxin || w.ty == Dt.Cmd || w.ty == Dt.Laser) { ev.Add(new Ev { k = "shot", fx = w.fx, id = u.box != 0 ? u.box : u.id, id2 = e.id, ax = u.x, az = u.z, x = e.x, z = e.z, air = air, big = u.box != 0, pl = u.pl }); if (w.aoe > 0) Boom(e.x, e.z, w.aoe, d, w.ty, u); else Hurt(e, d, w.ty, u, u.pl); return; }
             for (int i = 0; i < w.burst; i++) { float sp = w.spread; shots.Add(new Shot { x = u.x, z = u.z, y = u.d.alt > 0 ? u.d.alt : u.d.fly ? 9 : u.box != 0 ? 2.6f : 1.2f, x0 = u.x, z0 = u.z, tx = e.x + (R() - .5f) * sp * 2, tz = e.z + (R() - .5f) * sp * 2, t = e.id, home = sp <= 0 && (w.fx == Fx.Rocket || air || w.fx == Fx.Shell), w = w, d = air && w.aird > 0 ? w.aird : d, src = u.id, box = u.box, pl = u.pl, wait = w.gap * i, side = w.burst == 2 ? (i > 0 ? 1 : -1) : 0, air = air, id = nid++ }); }
         }
