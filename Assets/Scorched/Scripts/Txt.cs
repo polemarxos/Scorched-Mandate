@@ -37,6 +37,7 @@ namespace Scorched
             {"nomoney",new[]{"Δεν φτάνουν τα χρήματα","Not enough money"}},
             {"noplace",new[]{"Δεν χτίζεται εκεί","Cannot build there"}},
             {"lowp",new[]{"Δεν φτάνει το ρεύμα: χτίσε Reactor","Not enough power: build a Reactor"}},
+            {"s_air",new[]{"Χτυπά αεροσκάφη","Hits aircraft"}},{"s_stealth",new[]{"Αόρατο","Stealth"}},{"s_detect",new[]{"Βλέπει αόρατους","Detects stealth"}},{"s_carry",new[]{"Χωράει ","Carries "}},{"s_laser",new[]{"Κόβει ρουκέτες","Stops missiles"}},{"s_flag",new[]{"Καταλαμβάνει κτίρια","Captures buildings"}},{"s_heal",new[]{"Επισκευάζεται μόνο του","Repairs itself"}},{"s_crush",new[]{"Πατάει πεζούς","Crushes soldiers"}},{"s_min",new[]{"Δεν χτυπά από κοντά","Cannot hit up close"}},
             {"nomap",new[]{"ΧΩΡΙΣ ΡΕΥΜΑ","NO POWER"}},{"offb",new[]{"Σταματημένο: δεν φτάνει το ρεύμα","Stopped: not enough power"}},
             {"built",new[]{"Έτοιμο: ","Built: "}},
             {"ready",new[]{"Έτοιμο: ","Ready: "}},
