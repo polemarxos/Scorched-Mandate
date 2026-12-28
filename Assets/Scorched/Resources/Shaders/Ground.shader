@@ -8,24 +8,26 @@ Shader "Scorched/Ground"
         #pragma surface surf Standard fullforwardshadows vertex:vert finalcolor:fin
         #pragma target 4.0
         #include "Fow.cginc"
-        sampler2D _Map, _Nz; float4 _TintM, _Tint, _Tint2, _TintR, _Water;
+        sampler2D _Map; float4 _TintM, _Tint, _Tint2, _TintR, _Water;
         struct Input { float3 worldPos; };
         void vert(inout appdata_full v) { v.tangent = float4(1, 0, 0, -1); }
         // one sampler for all the ground pictures: there are more of them than sampler places
         #if defined(SHADER_TARGET_SURFACE_ANALYSIS)
-        sampler2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN;
+        sampler2D _Nz; sampler2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN;
         #define G2(t, u) tex2D(t, u)
+        #define NZ(u) tex2D(_Nz, u)
         #define GL(t) tex2D(t, .5)
         #define NN(t, u, k) UnpackScaleNormal(tex2D(t, u), k)
         #else
-        Texture2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN; SamplerState sampler_A;
+        Texture2D _Nz; Texture2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN; SamplerState sampler_A;
         #define G2(t, u) t.Sample(sampler_A, u)
+        #define NZ(u) _Nz.Sample(sampler_CloudT, u)
         #define GL(t) t.SampleLevel(sampler_A, .5, 12)
         #define NN(t, u, k) UnpackScaleNormal(t.Sample(sampler_A, u), k)
         #endif
         void surf(Input i, inout SurfaceOutputStandard o)
         {
-            float2 w = float2(i.worldPos.x, -i.worldPos.z), p = i.worldPos.xz; float4 m = tex2D(_Map, w / _MapN.x); float3 z1 = tex2D(_Nz, p * .021).rgb, z2 = tex2D(_Nz, p * .09).rgb, z3 = tex2D(_Nz, p * .006 + .4).rgb;
+            float2 w = float2(i.worldPos.x, -i.worldPos.z), p = i.worldPos.xz; float4 m = tex2D(_Map, w / _MapN.x); float3 z1 = NZ(p * .021).rgb, z2 = NZ(p * .09).rgb, z3 = NZ(p * .006 + .4).rgb;
             // the same picture at two sizes hides that it repeats
             float mix1 = smoothstep(.35, .65, z1.g); float3 a = lerp(G2(_A, p * .085).rgb, G2(_A, p.yx * .037 + .3).rgb, mix1 * .75); float3 na = lerp(NN(_AN, p * .085, 1.1), NN(_AN, p.yx * .037 + .3, 1.2), mix1 * .75);
             // a photograph from the air for the large shapes, the close one only adds the grain
@@ -36,7 +38,7 @@ Shader "Scorched/Ground"
             float bank = smoothstep(.08, .4, m.a), wa = smoothstep(.46, .56, m.a); c *= lerp(1, .5, bank); sm = lerp(sm, .45, bank);
             if (wa > 0) { float t = _MapN.w; float3 w1 = NN(_AN, p * .05 + float2(t * .013, t * .02), .5), w2 = NN(_AN, p.yx * .083 + float2(-t * .02, t * .011), .5); float foam = smoothstep(.6, .47, m.a) * smoothstep(.45, .62, z2.r + .12 * sin(t * 1.3 + z1.r * 20)); c = lerp(c, lerp(lerp(c * float3(.9, 1.1, 1) + _Water.rgb * .7, _Water.rgb, smoothstep(.5, .86, m.a)), .55, foam * .6), wa); n = lerp(n, normalize(float3((w1.xy + w2.xy) * 1.1, 1)), wa); sm = lerp(sm, .93 - foam * .6, wa); }
             // dunes and dips too shallow to matter for the wheels, but the light sees them
-            { const float e = .012; float2 u = p * .011; float h = tex2D(_Nz, u).r, hx = tex2D(_Nz, u + float2(e, 0)).r, hz = tex2D(_Nz, u + float2(0, e)).r; float2 u2 = p * .05; float g = tex2D(_Nz, u2).g, gx = tex2D(_Nz, u2 + float2(.02, 0)).g, gz = tex2D(_Nz, u2 + float2(0, .02)).g; float k = 1 - wa; float dry = 1 - saturate(rd + co); float2 r2 = float2(h - hx, h - hz) * 3.4 + float2(g - gx, g - gz) * 1.5; if (_Theme < .5) { float rp = sin((p.x * .9 + p.y * .35 + z1.r * 9) * 4.2); r2 += float2(.9, .35) * cos((p.x * .9 + p.y * .35 + z1.r * 9) * 4.2) * .085 * smoothstep(.45, .6, z3.b) * dry * (1 - pb); } n.xy += r2 * k; c *= 1 + (h - .5) * .5 * k; }
+            { const float e = .012; float2 u = p * .011; float h = NZ(u).r, hx = NZ(u + float2(e, 0)).r, hz = NZ(u + float2(0, e)).r; float2 u2 = p * .05; float g = NZ(u2).g, gx = NZ(u2 + float2(.02, 0)).g, gz = NZ(u2 + float2(0, .02)).g; float k = 1 - wa; float dry = 1 - saturate(rd + co); float2 r2 = float2(h - hx, h - hz) * 3.4 + float2(g - gx, g - gz) * 1.5; if (_Theme < .5) { float rp = sin((p.x * .9 + p.y * .35 + z1.r * 9) * 4.2); r2 += float2(.9, .35) * cos((p.x * .9 + p.y * .35 + z1.r * 9) * 4.2) * .085 * smoothstep(.45, .6, z3.b) * dry * (1 - pb); } n.xy += r2 * k; c *= 1 + (h - .5) * .5 * k; }
             o.Albedo = c; o.Normal = normalize(n); o.Smoothness = sm; o.Metallic = 0;
         }
         void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + o.Albedo * LitAt(p, 0)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); }
