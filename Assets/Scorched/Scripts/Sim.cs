@@ -81,15 +81,18 @@ namespace Scorched
             MkPen();
         }
         static float Seg(float x, float z, float ax, float az, float bx, float bz) { float dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, k = l > 0 ? Cl(((x - ax) * dx + (z - az) * dz) / l, 0, 1) : 0; return Hyp(x - ax - dx * k, z - az - dz * k); }
-        void MkPen() { var b = block; Array.Clear(pen, 0, pen.Length); for (int z = 1; z < N - 1; z++) for (int x = 1; x < N - 1; x++) { int i = z * N + x; if (b[i] != 0) continue; if ((b[i - 1] | b[i + 1] | b[i - N] | b[i + N] | b[i - N - 1] | b[i - N + 1] | b[i + N - 1] | b[i + N + 1]) != 0) pen[i] = 1; } fields.Clear(); order.Clear(); }
+        void MkPen() { var b = block; Array.Clear(pen, 0, pen.Length); for (int z = 1; z < N - 1; z++) for (int x = 1; x < N - 1; x++) { int i = z * N + x; if (b[i] != 0) continue; if ((b[i - 1] | b[i + 1] | b[i - N] | b[i + N] | b[i - N - 1] | b[i - N + 1] | b[i + N - 1] | b[i + N + 1]) != 0) pen[i] = 1; } if (N > 300) penT = t; else { fields.Clear(); order.Clear(); } }
+        // large maps: a way may be up to five seconds older than the newest building, and it is worked out only as far as somebody needs it
+        float penT; readonly Dictionary<int, (float at, bool all)> made = new Dictionary<int, (float, bool)>();
         public bool Free(float x, float z) => x > 1 && z > 1 && x < N - 1 && z < N - 1 && block[(int)z * N + (int)x] == 0;
         bool Los(float x0, float z0, float x1, float z1, bool fat) { float d = Hyp(x1 - x0, z1 - z0); int n = Math.Max(1, (int)Math.Ceiling(d / .5f)); for (int i = 1; i <= n; i++) { float x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; int k = (int)z * N + (int)x; if (block[k] != 0 || (fat && pen[k] != 0 && i > 3 && i < n - 3)) return false; } return true; }
         readonly List<int>[] bk = Buckets(); static List<int>[] Buckets() { var b = new List<int>[48]; for (int i = 0; i < 48; i++) b[i] = new List<int>(); return b; }
         /// <summary>Distances to one target for the whole map, shared by everybody who goes there.</summary>
-        ushort[] Field(float fx, float fz)
+        ushort[] Field(float fx, float fz, int from, bool far)
         {
-            int tx = Math.Max(1, Math.Min(N - 2, (int)fx)), tz = Math.Max(1, Math.Min(N - 2, (int)fz)), key = tz * N + tx; if (fields.TryGetValue(key, out var nd0)) { order.Remove(nd0); order.AddLast(nd0); return nd0.Value.Item2; }
-            ushort[] f; if (order.Count >= 90) { var old = order.First.Value; order.RemoveFirst(); fields.Remove(old.Item1); f = old.Item2; } else f = new ushort[N * N]; Array.Fill(f, ushort.MaxValue); for (int i = 0; i < 48; i++) bk[i].Clear(); f[key] = 0; bk[0].Add(key); int left = 1, d = 0; int[] O8 = { 1, -1, N, -N, N + 1, N - 1, -N + 1, -N - 1 };
+            int tx = Math.Max(1, Math.Min(N - 2, (int)fx)), tz = Math.Max(1, Math.Min(N - 2, (int)fz)), key = tz * N + tx; bool big = N > 300; if (big && far) { int kx = Math.Min(N - 4, tx / 8 * 8 + 4), kz = Math.Min(N - 4, tz / 8 * 8 + 4), k2 = kz * N + kx; if (block[k2] == 0) key = k2; }
+            ushort[] f = null; if (fields.TryGetValue(key, out var nd0)) { order.Remove(nd0); bool ok = true; if (big) { var (at, all) = made[key]; ok = (at >= penT || t - at < 5) && (all || nd0.Value.Item2[from] != ushort.MaxValue); } if (ok) { order.AddLast(nd0); return nd0.Value.Item2; } fields.Remove(key); f = nd0.Value.Item2; }
+            if (f != null) { } else if (order.Count >= 90) { var old = order.First.Value; order.RemoveFirst(); fields.Remove(old.Item1); f = old.Item2; } else f = new ushort[N * N]; Array.Fill(f, ushort.MaxValue); for (int i = 0; i < 48; i++) bk[i].Clear(); f[key] = 0; bk[0].Add(key); int left = 1, d = 0; int[] O8 = { 1, -1, N, -N, N + 1, N - 1, -N + 1, -N - 1 };
             while (left > 0)
             {
                 var q = bk[d % 48];
@@ -98,9 +101,9 @@ namespace Scorched
                     int c = q[q.Count - 1]; q.RemoveAt(q.Count - 1); left--; if (f[c] != d) continue; bool cb = block[c] != 0; if (cb && d > 70) continue; int x = c % N; if (x < 1 || x > N - 2 || c < N || c >= N * (N - 1)) continue;
                     for (int k = 0; k < 8; k++) { int e = c + O8[k]; if (block[e] != 0 && !cb) continue; if (k > 3 && !cb) { int a = O8[k] > 0 ? N : -N, b = O8[k] - a; if (block[c + a] != 0 || block[c + b] != 0) continue; } int v = d + (k < 4 ? 10 : 14) + (pen[e] != 0 ? 14 : 0); if (v < f[e] && v < 65000) { f[e] = (ushort)v; bk[v % 48].Add(e); left++; } }
                 }
-                d++; if (d > 65000) break;
+                d++; if (d > 65000 || big && d % 48 == 0 && f[from] != ushort.MaxValue && d > f[from] + 700) break;
             }
-            fields[key] = order.AddLast((key, f)); return f;
+            made[key] = (t, left <= 0); if (left > 0) for (int i = 0; i < f.Length; i++) if (f[i] >= d) f[i] = ushort.MaxValue; fields[key] = order.AddLast((key, f)); return f;
         }
 
         // ---- adding things

@@ -95,7 +95,7 @@ namespace Scorched
                 u.look = 3; if (dist < 40 && Los(u.x, u.z, X, Z, d.r > 1 && dist > 8)) { u.lx = X; u.lz = Z; }
                 else
                 {
-                    var f = Field(FX, FZ); int cx = (int)u.x, cz = (int)u.z, c = cz * N + cx; float bx = X, bz = Z; bool got = false; if (f[c] == ushort.MaxValue) { int m = ushort.MaxValue, c0 = c; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { int q = c0 + j * N + i; if (q >= 0 && q < f.Length && f[q] < m && block[q] == 0) { m = f[q]; c = q; } } }
+                    int cx = (int)u.x, cz = (int)u.z, c = cz * N + cx; var f = Field(FX, FZ, c, dist > 70); float bx = X, bz = Z; bool got = false; if (f[c] == ushort.MaxValue) { int m = ushort.MaxValue, c0 = c; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { int q = c0 + j * N + i; if (q >= 0 && q < f.Length && f[q] < m && block[q] == 0) { m = f[q]; c = q; } } }
                     for (int i = 0; i < 9; i++) { int m = f[c], nx = -1; for (int k = 0; k < 8; k++) { int q = k == 0 ? 1 : k == 1 ? -1 : k == 2 ? N : k == 3 ? -N : k == 4 ? N + 1 : k == 5 ? N - 1 : k == 6 ? -N + 1 : -N - 1; int g = c + q; if (g < 0 || g >= f.Length || block[g] != 0) continue; if (k > 3) { int a = q > 0 ? N : -N; if (block[c + a] != 0 || block[c + q - a] != 0) continue; } if (f[g] < m) { m = f[g]; nx = g; } } if (nx < 0) break; float x = nx % N + .5f, z = nx / N + .5f; if (i > 1 && !Los(u.x, u.z, x, z, d.r > 1)) break; c = nx; bx = x; bz = z; got = true; }
                     if (got) { u.lx = bx; u.lz = bz; } else { if ((dist < 9 || f[c] < 40) && goOrd) { Next(u); return; } u.lx = X; u.lz = Z; }
                 }
