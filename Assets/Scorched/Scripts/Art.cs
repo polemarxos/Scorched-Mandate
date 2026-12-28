@@ -81,7 +81,24 @@ namespace Scorched
         /// <summary>The kind of camouflage: 0 plain, 1 soft patches, 2 small squares, 3 stripes.</summary>
         static float Camo(string nat) => nat == "cn" || nat == "us" ? 2 : nat == "ru" ? 3 : nat == "il" ? 0 : 1;
         public static readonly string[] Tank = new string[32]; // every country has its own battle tank
-        public static void Pal(int slot, Nat n, Color team) { if (slot < 32) Tank[slot] = "mauler_" + n.id; string a = n.pal[0], b = n.pal[1]; pal[slot * 3] = Hex(a).linear; pal[slot * 3].w = Camo(n.id); pal[slot * 3 + 1] = Hex(b).linear; pal[slot * 3 + 2] = team.linear; Shader.SetGlobalVectorArray(PAL, pal); }
+        /// <summary>The model that a country really uses for this kind of vehicle, and how much larger it is drawn.</summary>
+        public static float Own(ref string k, string nat)
+        {
+            switch (k)
+            {
+                case "mauler": k = nat == "gr" || nat == "tr" ? "mauler_2a4" : "mauler_" + nat; return 1;
+                case "goliath": if (nat == "il") { k = "goliath_il"; return 1; } k = nat == "ir" ? "mauler_ru" : "mauler_" + nat; return 1.16f;
+                case "apc": if (nat == "tr" || nat == "gr" || nat == "ir") k = "apc_tr"; else if (nat == "ru") k = "apc_ru"; return 1;
+                case "rockettruck": if (nat == "us") k = "rockettruck_us"; else if (nat == "gr" || nat == "il") k = "rockettruck_gr"; else if (nat == "tr" || nat == "ir") k = "rockettruck_tr"; return 1;
+                case "aegis": if (nat == "gr") k = "aegis_ru"; else if (nat != "tr") k = "aegis_" + nat; return 1;
+                case "flaktrack": if (nat == "us") { k = "apc"; return .95f; } if (nat == "ir" || nat == "il" || nat == "gr") k = "flaktrack_" + nat; return 1;
+                case "jet": if (nat == "il") k = "jet_us"; else if (nat != "ir") k = "jet_" + nat; return 1;
+                case "hornet": if (nat == "ru") k = "hornet_ru"; return 1;
+                case "skylift": if (nat == "ru" || nat == "cn" || nat == "il") k = "skylift_ru"; return 1;
+            }
+            return 1;
+        }
+        public static void Pal(int slot, Nat n, Color team) { if (slot < 32) Tank[slot] = n.id; string a = n.pal[0], b = n.pal[1]; pal[slot * 3] = Hex(a).linear; pal[slot * 3].w = Camo(n.id); pal[slot * 3 + 1] = Hex(b).linear; pal[slot * 3 + 2] = team.linear; Shader.SetGlobalVectorArray(PAL, pal); }
         public static void World(float n, bool fog, float snow, float t) { Shader.SetGlobalVector(MAPN, new Vector4(n, fog ? 1 : 0, snow, t)); Shader.SetGlobalFloat("_GameT", t); }
 
         // ---- drawing
@@ -89,7 +106,7 @@ namespace Scorched
         static readonly Quaternion id = Quaternion.identity;
         public static void Draw(string k, float x, float y, float z, float h, Look o)
         {
-            if (k == "mauler" && o.pl >= 0 && Tank[o.pl] != null) k = Tank[o.pl]; if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(Mathf.Min(1, o.hit) + o.lamp * 4, o.burn, o.clip, (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
+            if (o.pl >= 0 && o.pl < 32 && Tank[o.pl] != null) o.s *= Own(ref k, Tank[o.pl]); if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(Mathf.Min(1, o.hit) + o.lamp * 4, o.burn, o.clip, (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
             foreach (var p in R.parts)
             {
                 if (p.n >= p.m.Length || (p.k[0] == 'f' && p.fr != o.frame)) continue; int i = p.n++; if (p.k == "b" || p.k[0] == 'f') p.m[i] = M4; else { float rx = 0, ry = 0, rz = 0; switch (p.k[0]) { case 'l': rx = o.leg; break; case 'r': rx = -o.leg; break; case 't': ry = o.th; break; case 'u': ry = o.th2; break; case 'v': ry = o.th3; break; case 's': ry = View.T * 26; break; case 'p': rz = View.T * 24; break; } p.m[i] = M4 * Matrix4x4.TRS(p.pivot, Quaternion.Euler(-rx * Mathf.Rad2Deg, -ry * Mathf.Rad2Deg, rz * Mathf.Rad2Deg), Vector3.one); }

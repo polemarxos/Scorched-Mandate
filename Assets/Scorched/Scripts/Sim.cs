@@ -63,11 +63,16 @@ namespace Scorched
             foreach (int i in ordr)
             {
                 var s = seats[i]; Data.Build(Data.NatOf(s.nat), out var u, out var b); int sp = s.spot >= 0 ? s.spot : left[(turn + used++ * step) % left.Count]; int tm = s.team; if (tVis[tm] == null) { tVis[tm] = new byte[F * F]; tSeen[tm] = new byte[F * F]; }
-                P[i] = new Player { i = i, team = tm, nat = Data.NatOf(s.nat), U = u, B = b, money = money, ammo = money * Real.Store, ammo0 = money * Real.Store, inc = s.inc, human = s.human, vis = tVis[tm], seen = tSeen[tm], sx = spots[sp].x, sz = spots[sp].z, flip = spots[sp].z < N / 2f };
+                P[i] = new Player { i = i, team = tm, nat = Data.NatOf(s.nat), U = u, B = b, money = money, ammo = money * Real.Store * Data.NatOf(s.nat).stock, ammo0 = money * Real.Store * Data.NatOf(s.nat).stock, inc = s.inc * Data.NatOf(s.nat).eco, human = s.human, vis = tVis[tm], seen = tSeen[tm], sx = spots[sp].x, sz = spots[sp].z, flip = spots[sp].z < N / 2f };
             }
             foreach (var q in m.derricks) foreach (var f in m.Fold(q.x, q.z)) AddB("derrick", -1, f.x, f.z, true); foreach (var q in m.houses) foreach (var f in m.Fold(q.x, q.z)) { var hb = AddB(q.v == 2 ? "tower" : q.v == 1 ? "house1" : "house0", -1, f.x, f.z, true); if (hb != null) hb.h = f.a; }
             foreach (var p in P) { AddB("ihq", p.i, p.sx, p.sz, true); float f = p.flip ? -1 : 1; var d = AddU("dozer", p.i, p.sx + 7 * f, p.sz - 5 * f); if (!Free(d.x, d.z)) Unstick(d); }
-            Vision();
+            Vision(); foreach (var p in P) Depot(p);
+        }
+        /// <summary>Every base starts with an ammunition depot a little behind the headquarters.</summary>
+        void Depot(Player p)
+        {
+            float a0 = At(p.sx - N / 2f, p.sz - N / 2f); for (float r = 11; r < 24; r += 1) for (int i = 0; i < 12; i++) { float a = a0 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .26f, x = p.sx + Sin(a) * r, z = p.sz + Cos(a) * r; if (CanPlace("iammo", p.i, x, z)) { AddB("iammo", p.i, x, z, true); return; } }
         }
 
         // ---- the ground
@@ -111,7 +116,7 @@ namespace Scorched
         public bool Free(float x, float z) => x > 1 && z > 1 && x < N - 1 && z < N - 1 && block[(int)z * N + (int)x] == 0;
         bool Los(float x0, float z0, float x1, float z1, bool fat, bool sea = false) { var block = sea ? wblock : this.block; var pen = sea ? wpen : this.pen; float d = Hyp(x1 - x0, z1 - z0); int n = Math.Max(1, (int)Math.Ceiling(d / .5f)); for (int i = 1; i <= n; i++) { float x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; int k = (int)z * N + (int)x; if (block[k] != 0 || (fat && pen[k] == 2 && i > 3 && i < n - 3)) return false; } return true; }
         [NonSerialized] List<int>[] bk = Buckets(); /// <summary>After loading: the things that are only worked out on the way.</summary>
-        public void Wake() { fields = new Dictionary<int, LinkedListNode<(int, ushort[])>>(); order = new LinkedList<(int, ushort[])>(); hash = new Dictionary<int, List<Ent>>(); spare = new Stack<List<Ent>>(); made = new Dictionary<int, (float at, bool all)>(); bk = Buckets(); }
+        public void Wake() { zap = new List<(float, float, float, float)>(); fields = new Dictionary<int, LinkedListNode<(int, ushort[])>>(); order = new LinkedList<(int, ushort[])>(); hash = new Dictionary<int, List<Ent>>(); spare = new Stack<List<Ent>>(); made = new Dictionary<int, (float at, bool all)>(); bk = Buckets(); }
         static List<int>[] Buckets() { var b = new List<int>[64]; for (int i = 0; i < 64; i++) b[i] = new List<int>(); return b; }
         /// <summary>Distances to one target for the whole map, shared by everybody who goes there.</summary>
         ushort[] Field(float fx, float fz, int from, bool far, bool sea = false)
@@ -137,7 +142,7 @@ namespace Scorched
         public Ent AddU(string k, int pl, float x, float z)
         {
             var d = P[pl].U[k]; var u = new Ent { id = nid++, U = true, k = k, d = d, pl = pl, x = x, z = z, px = x, pz = z, h = At(N / 2f - x, N / 2f - z), hp = d.hp, mhp = d.hp, r = d.r, cd = R() * .5f, scan = R() * .4f, lx = x, lz = z };
-            if (d.hover) u.air = 1; else if (d.fly) u.ammo = d.ammo; P[pl].made++; if (P[pl].rank >= 4 && d.w != null) { u.vet = 1; u.kv = 1; } units.Add(u); ents[u.id] = u; if (d.fly) flyers.Add(u); return u;
+            if (d.hover) u.air = 1; else if (d.fly) u.ammo = d.ammo; P[pl].made++; if ((P[pl].rank >= 4 || P[pl].nat.elite && (d.id == "commando" || d.id == "jet")) && d.w != null) { u.vet = 1; u.kv = 1; } units.Add(u); ents[u.id] = u; if (d.fly) flyers.Add(u); return u;
         }
         public Ent AddB(string k, int pl, float x, float z, bool done)
         {
@@ -225,12 +230,13 @@ namespace Scorched
         {
             tick++; t += DT; foreach (var l in hash.Values) { l.Clear(); spare.Push(l); } hash.Clear(); foreach (var u in units) { if (u.d.fly) continue; int k = ((int)u.z >> 2) * 1024 + ((int)u.x >> 2); if (!hash.TryGetValue(k, out var a)) hash[k] = a = spare.Count > 0 ? spare.Pop() : new List<Ent>(); a.Add(u); }
             if (tick % 6 == 0) Vision(); if (tick % 15 == 0) Slow(); tmp.Clear(); tmp.AddRange(blds); foreach (var b in tmp) if (b.hp > 0) StepB(b); tmp.Clear(); tmp.AddRange(units); for (int i = 0; i < tmp.Count; i++) { var u = tmp[i]; if (u.hp > 0 && u.box == 0) StepU(u); }
-            Separate(); StepShots(); StepZones(); StepStrikes(); foreach (var p in P) foreach (var a in p.nat.pw) if (p.cds.TryGetValue(a.id, out var c) && c > 0) p.cds[a.id] = c - DT; if (tick % 15 == 3 && winner < 0) Judge();
+            for (int i = 0; i < zap.Count; i++) { var q = zap[i]; ev.Add(new Ev { k = "boom", x = q.x, z = q.z, r = q.r, big = true }); Boom(q.x, q.z, q.r, q.d, Dt.Blast, null, true, null, -1); } zap.Clear(); Separate(); StepShots(); StepZones(); StepStrikes(); foreach (var p in P) foreach (var a in p.nat.pw) if (p.cds.TryGetValue(a.id, out var c) && c > 0) p.cds[a.id] = c - DT; if (tick % 15 == 3 && winner < 0) Judge();
         }
         /// <summary>Whoever has no base left is out. The last team standing wins.</summary>
+        [NonSerialized] List<(float x, float z, float r, float d)> zap = new List<(float, float, float, float)>();
         void Judge()
         {
-            foreach (var p in P) { if (p.dead) continue; bool any = false; foreach (var b in blds) if (b.pl == p.i && !b.d.neutral && !b.d.tunnel) { any = true; break; } if (any) continue; p.dead = true; ev.Add(new Ev { k = "out", pl = p.i }); if (P.Length > 2) { tmp.Clear(); foreach (var e in units) if (e.pl == p.i) tmp.Add(e); foreach (var e in blds) if (e.pl == p.i) tmp.Add(e); foreach (var e in tmp.ToArray()) { if (e.hp <= 0) continue; if (!e.U && e.d.neutral) { Empty(e); e.pl = -1; } else Kill(e, null); } } }
+            foreach (var p in P) { if (p.dead) continue; bool any = false; foreach (var b in blds) if (b.pl == p.i && !b.d.neutral && !b.d.tunnel && b.k != "iammo") { any = true; break; } if (any) continue; p.dead = true; ev.Add(new Ev { k = "out", pl = p.i }); if (P.Length > 2) { tmp.Clear(); foreach (var e in units) if (e.pl == p.i) tmp.Add(e); foreach (var e in blds) if (e.pl == p.i) tmp.Add(e); foreach (var e in tmp.ToArray()) { if (e.hp <= 0) continue; if (!e.U && e.d.neutral) { Empty(e); e.pl = -1; } else Kill(e, null); } } }
             int team = -1; bool more = false; foreach (var p in P) if (!p.dead) { if (team < 0) team = p.team; else if (team != p.team) more = true; } if (!more) { winner = Math.Max(0, team); ev.Add(new Ev { k = "over", n = winner }); }
         }
         void Near(float x, float z, float r, Action<Ent> fn) { int a = Math.Max(0, (int)(x - r) >> 2), b = (int)(x + r) >> 2, c = Math.Max(0, (int)(z - r) >> 2), d = (int)(z + r) >> 2; for (int j = c; j <= d; j++) for (int i = a; i <= b; i++) if (hash.TryGetValue(j * 1024 + i, out var L)) for (int q = 0; q < L.Count; q++) fn(L[q]); }
@@ -260,6 +266,7 @@ namespace Scorched
             foreach (var v in tVis) if (v != null) Array.Clear(v, 0, v.Length);
             void Mark(Player p, float x, float z, float r) { float R = r / 2, cx = x / 2, cz = z / 2; int a = Math.Max(0, (int)Math.Ceiling(cz - R)), b = Math.Min(F - 1, (int)Math.Floor(cz + R)); var V = p.vis; var S = p.seen; for (int j = a; j <= b; j++) { float w = (float)Math.Sqrt(Math.Max(0, R * R - (j - cz) * (j - cz))); int x0 = Math.Max(0, (int)Math.Ceiling(cx - w)), x1 = Math.Min(F - 1, (int)Math.Floor(cx + w)); for (int i = x0; i <= x1; i++) { V[j * F + i] = 1; S[j * F + i] = 1; } } }
             foreach (var u in units) Mark(P[u.pl], u.x, u.z, u.k == "radar" ? u.d.sight : u.d.sight * dim); foreach (var b in blds) if (b.pl >= 0) Mark(P[b.pl], b.x, b.z, b.prog < 1 ? 8 : b.d.sight * dim);
+            foreach (var q in P) if (q.nat.known && !q.dead) foreach (var o in P) if (o.team != q.team) Mark(o, q.sx, q.sz, 12);
             foreach (var z in zones) if (z.k == "scan") { Mark(P[z.pl], z.x, z.z, z.r); foreach (var u in units) if (u.d.stealth && Foe(u.pl, z.pl) && Hyp(u.x - z.x, u.z - z.z) < z.r) u.spot = t + 1; }
             foreach (var q in units) if (q.d.detect && q.emp <= t) foreach (var u in units) if (u.d.stealth && Foe(u.pl, q.pl) && Hyp(u.x - q.x, u.z - q.z) < 26) u.spot = t + 1;
         }
@@ -302,7 +309,7 @@ namespace Scorched
                 if (d <= v + .3f)
                 {
                     shots.RemoveAt(i); s.x = s.tx; s.z = s.tz; var src = Get(s.src);
-                    if (s.air) { if (e != null && e.hp > 0) Hurt(e, s.d, s.w.aird > 0 ? Dt.Raw : s.w.ty, src, s.pl); ev.Add(new Ev { k = "hit", s = "air", x = s.x, z = s.z, y = e?.y ?? 8 }); }
+                    if (s.air) { if (e != null && e.hp > 0 && !(e.d.fly && !e.d.drone && e.pl >= 0 && P[e.pl].nat.dodge > 0 && R() < P[e.pl].nat.dodge)) Hurt(e, s.d, s.w.aird > 0 ? Dt.Raw : s.w.ty, src, s.pl); ev.Add(new Ev { k = "hit", s = "air", x = s.x, z = s.z, y = e?.y ?? 8 }); }
                     else { if (e != null && e.hp > 0) { Hurt(e, s.d, s.w.ty, src, s.pl); if (s.w.aoe > 0) Boom(s.x, s.z, s.w.aoe, s.d * .45f, s.w.ty, src, false, e, s.pl); } else Boom(s.x, s.z, s.w.aoe > 0 ? s.w.aoe : .8f, s.d * .8f, s.w.ty, src, false, null, s.pl); ev.Add(new Ev { k = "hit", fx = s.w.fx, x = s.x, z = s.z, big = s.w.aoe > 2, b = e != null && !e.U }); }
                     continue;
                 }
@@ -325,10 +332,11 @@ namespace Scorched
         public void Kill(Ent e, Ent src, bool sold = false, int pl = -1)
         {
             e.hp = 0; ents.Remove(e.id); float v = e.d.cost / e.d.num; int owner = e.pl; if (e.inside != null) { if (e.U && (e.d.fly || e.d.ship)) { foreach (var q in e.inside) { P[q.pl].lost++; v += q.d.cost / q.d.num; } e.inside = null; } else Empty(e, .45f); }
+            if (e.k == "iammo" && !sold && owner >= 0) { var ow = P[owner]; float full = ow.ammo0 > 0 ? Cl(ow.ammo / ow.ammo0, 0, 1) : 0; if (full > .02f) { ow.ammo = 0; ev.Add(new Ev { k = "dry", pl = owner }); zap.Add((e.x, e.z, 4 + 5 * full, 250 + 500 * full)); } }
             if (e.U) { units.Remove(e); if (e.d.fly) flyers.Remove(e); } else { blds.Remove(e); for (int i = 0; i < e.d.bw; i++) for (int j = 0; j < e.d.bh; j++) { int c = (e.z0 + j) * N + e.x0 + i; block[c] = (byte)(water[c] ? 1 : 0); bown[c] = 0; } if (e.k == "idock") seaNew = true; MkPen(); Power(); foreach (var q in e.make) if (q.up) P[owner].ups.Remove(q.u); }
             ev.Add(new Ev { k = "die", id = e.id, s = e.k, b = !e.U, x = e.x, z = e.z, a = e.h, v = e.th, ar = e.U ? e.d.ar : Ar.Bld, r = e.U ? e.d.r : e.d.bw / 2f, pl = owner, big = sold, air = e.Fly, y = e.prog, n = e.skin }); if (sold || owner < 0) return; P[owner].lost++; int kp = src != null ? src.pl : pl; if (!Foe(kp, owner)) return;
             var p = P[kp]; p.killed++; p.xp += v; while (p.rank < 5 && p.xp >= Data.Rank[p.rank + 1]) { p.rank++; p.pts += Data.Pts[p.rank]; ev.Add(new Ev { k = "rank", pl = p.i, n = p.rank }); }
-            if (src != null && src.U && src.hp > 0) { src.kv += v / src.d.cost * src.d.num * p.nat.vet; int nv = src.kv >= 6 ? 3 : src.kv >= 3 ? 2 : src.kv >= 1 ? 1 : 0; if (nv > src.vet) { src.vet = nv; ev.Add(new Ev { k = "vet", id = src.id, pl = src.pl, x = src.x, z = src.z }); } }
+            if (src != null && src.U && src.hp > 0) { src.kv += v / src.d.cost * src.d.num * p.nat.vet * p.nat.learn; int nv = src.kv >= 6 ? 3 : src.kv >= 3 ? 2 : src.kv >= 1 ? 1 : 0; if (nv > src.vet) { src.vet = nv; ev.Add(new Ev { k = "vet", id = src.id, pl = src.pl, x = src.x, z = src.z }); } }
         }
     }
 }

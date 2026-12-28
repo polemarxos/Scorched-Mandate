@@ -68,6 +68,20 @@ namespace Scorched
             }
         };
         public static Fact Of(string nat, string id) { if (All.TryGetValue(nat, out var l)) foreach (var f in l) if (f.id == id) return f; return null; }
+        /// <summary>One strong and one weak side for every country, taken from its economy, its land and its army.</summary>
+        public static void Trait(Nat n)
+        {
+            switch (n.id)
+            {
+                case "us": n.eco = 1.15f; n.stock = 1.4f; n.fast = 1.15f; break;
+                case "cn": n.stock = 1.3f; n.fast = .8f; n.learn = .5f; break;
+                case "ru": n.stock = 1.8f; n.cost *= 1.1f; break;
+                case "tr": n.cost *= .88f; n.pilot = .75f; break;
+                case "gr": n.eco = .88f; n.stock = .6f; n.pilot = 1.3f; n.dodge = .35f; n.elite = true; break;
+                case "ir": n.eco = .92f; n.stock = 1.2f; n.deep = 2.5f; break;
+                case "il": n.eco = 1.1f; n.stock = .5f; n.dome = 24; n.known = true; break;
+            }
+        }
         static float C(float v, float p) => (float)Math.Max(.85, Math.Min(1.15, Math.Pow(v, p)));
         /// <summary>Gives a unit its real name and turns the true figures into battle figures.</summary>
         public static void Apply(string nat, Def d)

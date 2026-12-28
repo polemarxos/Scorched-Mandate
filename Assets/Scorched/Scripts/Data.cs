@@ -34,6 +34,8 @@ namespace Scorched
     public class Nat
     {
         public string id, n, hero, sup, star, sw, sn, sm; public string[] pal, bar, fac, air, blds; public float cost, hp, dmg, bc, tankHp, tankSp, vehSp, bldHp, gunRg; public int vet; public bool horde, nopw;
+        // what makes the country different: income, ammunition store, time to make things, how fast units learn, pilots, dodging missiles, depot, interceptors at the HQ, position known to all
+        public float eco = 1, stock = 1, fast = 1, learn = 1, pilot = 1, dodge = 0, deep = 1, dome = 0; public bool known, elite;
         public Dictionary<string, int> rk; public Wt[] aiBar, aiFac, aiAir; public Pw[] pw;
     }
     public class Up { public string id, n, at; public float cost, t; public Up(string i, string a, string n, float c, float t) { id = i; at = a; this.n = n; cost = c; this.t = t; } }
@@ -57,7 +59,7 @@ namespace Scorched
         public static Nat NatOf(string id) { foreach (var q in Nats) if (q.id == id) return q; return Nats[0]; }
 
         /// <summary>The unit and building tables of one country.</summary>
-        static Data() { foreach (var n in Nats) { var l = new List<string>(n.blds) { "idock" }; n.blds = l.ToArray(); } }
+        static Data() { foreach (var n in Nats) { var l = new List<string>(n.blds) { "idock" }; n.blds = l.ToArray(); Real.Trait(n); } }
         public static void Build(Nat q, out Dictionary<string, Def> u, out Dictionary<string, Def> b)
         {
             u = new Dictionary<string, Def>(); b = new Dictionary<string, Def>(); float Rd(float v) => (float)Math.Round(v / 10) * 10;
@@ -66,13 +68,13 @@ namespace Scorched
                 var d = o.Copy(); u[d.id] = d; if (d.w == null) continue; d.cost = q.id == "us" && d.id == "jet" ? 1150 : Rd(d.cost * q.cost); d.hp = (float)Math.Round(d.hp * q.hp); d.w.d *= q.dmg; if (d.w2 != null) d.w2.d *= q.dmg; if (d.w3 != null) d.w3.d *= q.dmg;
                 if (d.ar == Ar.Tank) { d.hp = (float)Math.Round(d.hp * q.tankHp); d.sp *= q.tankSp; } if (d.ar != Ar.Inf && !d.fly) d.sp *= q.vehSp;
             }
-            foreach (var d in u.Values) Real.Apply(q.id, d);
+            foreach (var d in u.Values) { Real.Apply(q.id, d); d.t *= q.fast; if (d.fly && !d.hover && !d.drone && d.w != null) d.w.d *= q.pilot; }
             foreach (var o in Blds)
             {
                 var d = o.Copy(); b[d.id] = d; if (d.cost > 0) d.cost = Rd(d.cost * q.bc); if (q.nopw) d.pw = 0; var rq = new List<string>(); foreach (var r in d.req) if (Array.IndexOf(q.blds, r) >= 0) rq.Add(r); d.req = rq.ToArray();
                 if (!d.neutral) d.hp = (float)Math.Round(d.hp * q.bldHp); if (d.gun != null && q.gunRg > 0) { d.gun.rg += q.gunRg; d.gun.rga += q.gunRg; }
             }
-            b["ibarracks"].mk = q.bar; var f = new List<string>(q.fac) { "itruck" }; b["ifactory"].mk = f.ToArray(); b["iair"].mk = q.air; var s = b["isilo"]; s.sw = q.sw; s.n = q.sn; s.m = q.sm;
+            b["iammo"].hp *= q.deep; b["ihq"].icept = q.dome; b["ibarracks"].mk = q.bar; var f = new List<string>(q.fac) { "itruck" }; b["ifactory"].mk = f.ToArray(); b["iair"].mk = q.air; var s = b["isilo"]; s.sw = q.sw; s.n = q.sn; s.m = q.sm;
         }
         public static readonly Def[] Units={
             new Def{id="dozer",n="Dozer",cost=900,t=9,hp=320,sp=4.2f,ar=Ar.Light,r=1.3f,sight=14,builder=true},
@@ -128,6 +130,7 @@ namespace Scorched
             new Def{id="rtunnel",n="Tunnel",cost=800,t=10,hp=1150,bw=4,bh=4,pw=0,req=new[]{"ibarracks"},sight=20,gun=new Wpn{ty=Dt.Bullet,d=15,rate=.16f,rg=16,air=true,rga=20,fx=Fx.Mg2},tur=true,tunnel=true,ar=Ar.Bld},
             new Def{id="isilo",n="Missile Silo",cost=5000,t=45,hp=2800,bw=7,bh=8,pw=-6,req=new[]{"ifactory","iair"},sight=12,sw="nuke",ar=Ar.Bld},
             new Def{id="idock",n="Shipyard",cost=1800,t=18,hp=2600,bw=8,bh=8,pw=-2,mk=new[]{"boat","lander","frigate","destroyer"},req=new[]{"ifactory"},sight=16,ar=Ar.Bld},
+            new Def{id="iammo",n="Ammo Depot",cost=1500,t=20,hp=1600,bw=6,bh=5,pw=0,sight=10,ar=Ar.Bld},
             new Def{id="house0",n="House",hp=1500,bw=4,bh=4,sight=14,neutral=true,hold=8,ports=true,ar=Ar.Bld},
             new Def{id="house1",n="Town House",hp=1700,bw=4,bh=4,sight=14,neutral=true,hold=8,ports=true,ar=Ar.Bld},
             new Def{id="tower",n="Old Tower",hp=1300,bw=3,bh=3,sight=20,neutral=true,hold=5,ports=true,ar=Ar.Bld},
@@ -135,31 +138,31 @@ namespace Scorched
         };
         public static readonly Nat[] Nats={
             new Nat{id="us",n="USA",pal=new[]{"#969ca1","#565e66","#2f6fd0"},cost=1.15f,hp=1.225f,dmg=1.248f,horde=false,nopw=false,vet=1,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1,gunRg=0,
-                hero="nightjar",bar=new[]{"conscript","irocket","nightjar"},fac=new[]{"apc","mauler","flaktrack","radar","rockettruck","goliath","siege","aegis"},air=new[]{"jet","hornet","skylift","valkyrie"},sup="valkyrie",star="hornet",sw="sat",sn="Satellite Uplink",sm="iuplink",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
+                hero="nightjar",bar=new[]{"conscript","irocket","nightjar"},fac=new[]{"apc","mauler","flaktrack","radar","rockettruck","goliath","siege","aegis"},air=new[]{"jet","hornet","skylift","valkyrie"},sup="valkyrie",star="hornet",sw="nuke",sn="Minuteman III Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"aegis",3},{"siege",4},{"nightjar",2},{"rockettruck",2},{"hornet",3},{"goliath",4},{"valkyrie",5}},aiBar=new[]{new Wt("conscript",5,5),new Wt("irocket",5,5)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("siege",1.2f,1.2f),new Wt("apc",.8f,.6f),new Wt("mauler",7,6),new Wt("flaktrack",2.5f,2),new Wt("rockettruck",1,1.5f),new Wt("goliath",4,4)},aiAir=new[]{new Wt("jet",2,2),new Wt("hornet",5,5)},
                 pw=new[]{new Pw("recon","scan",1,1),new Pw("airborne","drop",1,3),new Pw("airstrike","strike",3,3),new Pw("fieldfix","fix",3,1),new Pw("gunship","guns",5,1)}},
             new Nat{id="cn",n="CHINA",pal=new[]{"#6f8052","#46523a","#e0b020"},cost=.9f,hp=0.872f,dmg=0.872f,horde=true,nopw=false,vet=1,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1,gunRg=0,
-                hero="lotus",bar=new[]{"conscript","irocket","lotus"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","stormrack","siege","colossus","aegis"},air=new[]{"jet","skylift","hornet"},sup="colossus",star="stormrack",sw="hyper",sn="Hypersonic Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
+                hero="lotus",bar=new[]{"conscript","irocket","lotus"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","stormrack","siege","colossus","aegis"},air=new[]{"jet","skylift","hornet"},sup="colossus",star="stormrack",sw="hyper",sn="DF-41 Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"aegis",3},{"lotus",2},{"goliath",2},{"stormrack",3},{"siege",4},{"colossus",5}},aiBar=new[]{new Wt("conscript",6,6),new Wt("irocket",5,5)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("apc",.8f,.6f),new Wt("mauler",7,5),new Wt("flaktrack",2,2),new Wt("goliath",3,3),new Wt("stormrack",1.5f,2.5f),new Wt("siege",1.5f,1.5f)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("jet",1,1)},
                 pw=new[]{new Pw("artillery","arty",1,3),new Pw("funds","cash",1,2),new Pw("rally","boost",3,2),new Pw("minefield","mines",3,2),new Pw("rocketstorm","storm",5,1)}},
             new Nat{id="ru",n="RUSSIA",pal=new[]{"#47563d","#2f382b","#c4281e"},cost=1,hp=.99f,dmg=.99f,horde=false,nopw=false,vet=1,bc=1,tankHp=1.12f,tankSp=.88f,vehSp=1,bldHp=1,gunRg=0,
-                hero="bear",bar=new[]{"conscript","irocket","bear"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","behemoth","siege","leviathan","rockettruck","aegis"},air=new[]{"jet","skylift","hornet"},sup="leviathan",star="behemoth",sw="nuke",sn="Nuclear Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
+                hero="bear",bar=new[]{"conscript","irocket","bear"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","behemoth","siege","leviathan","rockettruck","aegis"},air=new[]{"jet","skylift","hornet"},sup="leviathan",star="behemoth",sw="nuke",sn="RS-24 Yars Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"aegis",3},{"rockettruck",2},{"bear",2},{"goliath",2},{"behemoth",3},{"siege",4},{"leviathan",5}},aiBar=new[]{new Wt("conscript",5,5),new Wt("irocket",5,5)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("rockettruck",1f,1f),new Wt("apc",.8f,.6f),new Wt("mauler",7,3),new Wt("flaktrack",2,2),new Wt("goliath",3,4),new Wt("behemoth",2,3),new Wt("siege",1.5f,1.5f)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("jet",1,1)},
                 pw=new[]{new Pw("artillery","arty",1,3),new Pw("fieldfix","fix",1,1),new Pw("thermobaric","heavy",3,3),new Pw("rally","boost",3,2),new Pw("carpet","carpet",5,1)}},
             new Nat{id="tr",n="TURKEY",pal=new[]{"#cfd2d0","#6d7579","#d0202a"},cost=.95f,hp=1.045f,dmg=1.02f,horde=false,nopw=false,vet=1,bc=1,tankHp=1,tankSp=1,vehSp=1.15f,bldHp=1,gunRg=0,
-                hero="kara",bar=new[]{"conscript","irocket","kara"},fac=new[]{"apc","guntruck","mauler","flaktrack","radar","rockettruck","siege","goliath","aegis"},air=new[]{"jet","falcon","skylift","hive","hornet"},sup="hive",star="falcon",sw="swarm",sn="Drone Uplink",sm="iuplink",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
+                hero="kara",bar=new[]{"conscript","irocket","kara"},fac=new[]{"apc","guntruck","mauler","flaktrack","radar","rockettruck","siege","goliath","aegis"},air=new[]{"jet","falcon","skylift","hive","hornet"},sup="hive",star="falcon",sw="keravnos",sn="Tayfun Battery",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"aegis",3},{"goliath",4},{"kara",2},{"rockettruck",2},{"falcon",3},{"siege",4},{"hive",5}},aiBar=new[]{new Wt("conscript",4,4),new Wt("irocket",6,6)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("goliath",1.5f,2f),new Wt("apc",.8f,.6f),new Wt("guntruck",4,3),new Wt("mauler",6,7),new Wt("flaktrack",1,1.5f),new Wt("rockettruck",1.5f,1.5f),new Wt("siege",2,2)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("falcon",5,5),new Wt("jet",1,1)},
                 pw=new[]{new Pw("droneraid","raid",1,3),new Pw("recon","scan",1,1),new Pw("airborne","drop",3,3),new Pw("jammer","jam",3,2),new Pw("patrol","guns",5,1)}},
             new Nat{id="gr",n="GREECE",pal=new[]{"#848a5e","#4c5139","#1f6fd0"},cost=1,hp=1.022f,dmg=1.022f,horde=false,nopw=false,vet=1,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1.2f,gunRg=2,
-                hero="hermes",bar=new[]{"conscript","irocket","commando","hermes"},fac=new[]{"apc","mauler","flaktrack","radar","rockettruck","aegis","goliath","kerberos","siege"},air=new[]{"jet","skylift","hornet"},sup="kerberos",star="aegis",sw="keravnos",sn="Keravnos Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
+                hero="hermes",bar=new[]{"conscript","irocket","commando","hermes"},fac=new[]{"apc","mauler","flaktrack","radar","rockettruck","aegis","goliath","kerberos","siege"},air=new[]{"jet","skylift","hornet"},sup="kerberos",star="aegis",sw="keravnos",sn="ATACMS Battery",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"siege",4},{"hermes",2},{"rockettruck",2},{"aegis",3},{"goliath",4},{"kerberos",5}},aiBar=new[]{new Wt("conscript",3,3),new Wt("irocket",5,5),new Wt("commando",3,3)},aiFac=new[]{new Wt("siege",1.2f,1.2f),new Wt("apc",.8f,.6f),new Wt("mauler",7,7),new Wt("flaktrack",2,1.5f),new Wt("aegis",1,1),new Wt("rockettruck",1.2f,1.5f),new Wt("goliath",4,4)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("jet",1,1)},
                 pw=new[]{new Pw("commandos","drop",1,3),new Pw("fieldfix","fix",1,1),new Pw("airstrike","strike",3,3),new Pw("fortify","fort",3,1),new Pw("thunder","line",5,1)}},
             new Nat{id="ir",n="IRAN",pal=new[]{"#c6a873","#7f6b49","#2f9a4a"},cost=1.05f,hp=1.01f,dmg=1.01f,horde=false,nopw=true,vet=1,bc=1.3f,tankHp=1,tankSp=1,vehSp=1,bldHp=1,gunRg=0,
-                hero="shade",bar=new[]{"conscript","irocket","shade"},fac=new[]{"apc","guntruck","mauler","flaktrack","radar","rockettruck","longbow","zagros","goliath","siege","aegis"},air=new string[0],sup="zagros",star="longbow",sw="salvo",sn="Underground Base",sm="isilo",blds=new[]{"isupply","ibarracks","ifactory","rtunnel","isilo","ihq"},
+                hero="shade",bar=new[]{"conscript","irocket","shade"},fac=new[]{"apc","guntruck","mauler","flaktrack","radar","rockettruck","longbow","zagros","goliath","siege","aegis"},air=new string[0],sup="zagros",star="longbow",sw="salvo",sn="Khorramshahr-4 Base",sm="isilo",blds=new[]{"isupply","ibarracks","ifactory","rtunnel","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"aegis",3},{"siege",4},{"goliath",4},{"shade",2},{"rockettruck",2},{"longbow",3},{"zagros",5}},aiBar=new[]{new Wt("conscript",4,4),new Wt("irocket",6,6)},aiFac=new[]{new Wt("aegis",0.6f,0.6f),new Wt("siege",1.2f,1.2f),new Wt("goliath",2f,2.5f),new Wt("apc",.8f,.6f),new Wt("guntruck",4,3),new Wt("mauler",6,6),new Wt("rockettruck",2,2),new Wt("longbow",1.2f,1.8f)},aiAir=new Wt[0],
                 pw=new[]{new Pw("salvo","arty",1,3),new Pw("tunnelnet","hole",1,1),new Pw("ambush","drop",3,3),new Pw("minefield","mines",3,2),new Pw("ballistic","ball",5,1)}},
             new Nat{id="il",n="ISRAEL",pal=new[]{"#a9a58c","#5f6256","#3fa0e8"},cost=1.12f,hp=1.185f,dmg=1.185f,horde=false,nopw=false,vet=2,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1,gunRg=0,
-                hero="raven",bar=new[]{"conscript","irocket","raven"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","rampart","siege","sentinel","rockettruck","aegis"},air=new[]{"jet","skylift","hornet"},sup="sentinel",star="rampart",sw="emp",sn="Blackout Uplink",sm="iuplink",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
+                hero="raven",bar=new[]{"conscript","irocket","raven"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","rampart","siege","sentinel","rockettruck","aegis"},air=new[]{"jet","skylift","hornet"},sup="sentinel",star="rampart",sw="hyper",sn="Jericho III Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"aegis",2},{"rockettruck",2},{"raven",2},{"goliath",2},{"rampart",3},{"siege",4},{"sentinel",5}},aiBar=new[]{new Wt("conscript",5,5),new Wt("irocket",5,5)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("rockettruck",1f,1f),new Wt("apc",.8f,.6f),new Wt("mauler",7,4),new Wt("flaktrack",2,2),new Wt("goliath",2,1),new Wt("rampart",4.5f,4.5f),new Wt("siege",1.5f,1.5f)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("jet",1,1)},
                 pw=new[]{new Pw("precision","prec",1,3),new Pw("recon","scan",1,1),new Pw("airstrike","strike",3,3),new Pw("jammer","jam",3,2),new Pw("dome","dome",5,1)}},
         };

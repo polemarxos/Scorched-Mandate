@@ -39,6 +39,23 @@ static class Program
                 Console.WriteLine($"{id}: {S.t / 60:0.0} min, looked at {seen} vehicles: touching more than .25 m {100f * deep / seen:0.0}%, more than .6 m {100f * deep2 / seen:0.0}%, in walls {100f * wall / seen:0.0}%, stuck over 8 s {100f * stuck / seen:0.0}%, {sw.ElapsedMilliseconds / (float)st:0.00} ms/step, mined {S.P.Sum(p => p.mined):0}"); if (n > 1) foreach (var q in why.OrderByDescending(q => q.Value).Take(14)) Console.WriteLine($"   {q.Value} {q.Key}");
             }
         }
+        else if (mode == "ammo")
+        {
+            foreach (var id in new[] { "basin", "ring", "gulf_xl" }) { var m = MapDef.Of(id); var S = new Sim(m, Enumerable.Range(0, m.Players).Select(i => new Seat { nat = K[i % 7], team = i % 2 }).ToArray(), sd, 8000); Console.WriteLine($"{id}: depots {S.blds.Count(b => b.k == "iammo")} of {m.Players}, {string.Join(" ", S.blds.Where(b => b.k == "iammo").Select(b => $"{MathF.Sqrt((b.x - S.P[b.pl].sx) * (b.x - S.P[b.pl].sx) + (b.z - S.P[b.pl].sz) * (b.z - S.P[b.pl].sz)):0}"))}, stock {S.P[0].ammo}"); }
+            var D = Enumerable.Range(0, 7).ToDictionary(i => i, i => new List<float>()); var share = new List<float>(); for (int g = 0; g < 14; g++) { var S = new Sim(MapDef.Of("basin"), new[] { new Seat { nat = K[g % 7], team = 0 }, new Seat { nat = K[(g + 3) % 7], team = 1 } }, sd + (uint)g); var ai = S.P.Select(p => new AI(S, p.i, 270)).ToArray(); var dry = new float[2]; while (S.winner < 0 && S.t < 1800) { S.Step(); foreach (var x in ai) x.Step(); S.ev.Clear(); for (int i = 0; i < 2; i++) if (dry[i] == 0 && S.P[i].ammo <= 0) dry[i] = S.t / 60; } Console.WriteLine($"{S.P[0].nat.n}-{S.P[1].nat.n}: {S.t / 60:0.0} min, empty after {dry[0]:0.0} / {dry[1]:0.0} min, paid {S.P[0].spent:0} / {S.P[1].spent:0} of mined {S.P[0].mined:0} / {S.P[1].mined:0}"); }
+            { var S = new Sim(MapDef.Of("basin"), new[] { new Seat { nat = "gr", team = 0 }, new Seat { nat = "tr", team = 1 } }, 3); var b = S.blds.First(q => q.k == "iammo" && q.pl == 1); var u = S.AddU("mauler", 0, b.x + 5, b.z); S.Kill(b, null); for (int i = 0; i < 30; i++) S.Step(); Console.WriteLine($"depot lost: stock {S.P[1].ammo}, tank beside it {u.hp}, enemy buildings {string.Join(" ", S.blds.Where(q => q.pl == 1).Select(q => q.k + " " + q.hp))}"); }
+        }
+        else if (mode == "tune")
+        {
+            // turns strength and damage of every country until all win about half of their battles: tune [games per pair] [seed] [rounds]
+            int rounds = A.Length > 3 ? int.Parse(A[3]) : 4; uint c = 0; for (int r = 0; r < rounds; r++)
+            {
+                var jobs = new List<(string, string, uint)>(); for (int i = 0; i < 7; i++) for (int j = i + 1; j < 7; j++) for (int g = 0; g < n; g++) jobs.Add((g % 2 == 0 ? K[i] : K[j], g % 2 == 0 ? K[j] : K[i], sd + c++ * 17)); var W = K.ToDictionary(k => k, k => new float[2]); var L = new object();
+                Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = 2 }, q => { var (w, t, _) = Play(MapDef.Of("basin"), new[] { new Seat { nat = q.Item1, team = 0 }, new Seat { nat = q.Item2, team = 1 } }, q.Item3); lock (L) { W[q.Item1][1]++; W[q.Item2][1]++; if (w == 0) W[q.Item1][0]++; else if (w == 1) W[q.Item2][0]++; else { W[q.Item1][0] += .5f; W[q.Item2][0] += .5f; } } });
+                Console.WriteLine(string.Join("  ", K.Select(k => $"{k} {100 * W[k][0] / W[k][1]:0}% (hp {Data.NatOf(k).hp:0.000} dmg {Data.NatOf(k).dmg:0.000})"))); foreach (var k in K) { var q = Data.NatOf(k); float f = MathF.Exp((r < 2 ? .32f : .2f) * (.5f - W[k][0] / W[k][1])); q.hp *= f; q.dmg *= f; }
+            }
+            Console.WriteLine("next: " + string.Join("  ", K.Select(k => $"{k} hp {Data.NatOf(k).hp:0.000} dmg {Data.NatOf(k).dmg:0.000}")));
+        }
         else if (mode == "save")
         {
             // a battle that was saved and loaded has to go on exactly like the one that was not

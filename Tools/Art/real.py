@@ -169,3 +169,4 @@ for n_,f_ in MBT.items():RM['mauler_'+n_]=(f_,I,SG)
 M.update(RM);[G.pop(k,None)for k in RM if k!='isilo']
 exec(open('real2.py').read())
 exec(open('real3.py').read())
+exec(open('real4.py').read())

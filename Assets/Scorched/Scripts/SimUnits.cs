@@ -10,7 +10,7 @@ namespace Scorched
         {
             if (b.inside != null) Crew(b); if (b.pl < 0 || b.prog < 1 || b.emp > t || Off(b)) return; var p = P[b.pl]; if (b.d.sw != null && b.sw > 0) { b.sw -= DT; if (b.sw <= 0) ev.Add(new Ev { k = "swready", pl = b.pl, s = b.d.sw }); }
             if (b.make.Count > 0) { var q = b.make[0]; q.p += DT / q.t; if (q.p >= 1) { b.make.RemoveAt(0); if (q.up) { p.ups[q.u] = 1; Power(); ev.Add(new Ev { k = "upgrade", pl = b.pl, s = q.u }); } else Made(b, q.u); } }
-            if (b.d.gun != null) Gunner(b, b.d.gun);
+            if (b.d.icept > 0) Guard(b); if (b.d.gun != null) Gunner(b, b.d.gun);
         }
         void Made(Ent b, string k)
         {
@@ -242,7 +242,7 @@ bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home =
         public void Unload(int pl, int id, float x, float z, bool add = false) { var u = Get(id); if (u == null || u.pl != pl || u.d.hold == 0) return; if (!u.d.fly) { Evac(pl, id); return; } var o = new Ord(O.Move) { x = x, z = z, gx = x, gz = z, hasG = true }; if (!add) u.q.Clear(); if (Hyp(u.x - x, u.z - z) > 2) { SetOrd(u, o); u.q.Add(new Ord(O.Idle) { wait = 6 }); } else { SetOrd(u, new Ord(O.Idle) { wait = 6 }); } }
 
         // ---- point defence
-        void Guard(Ent u) { u.ic -= DT; if (u.ic > 0) return; for (int i = 0; i < shots.Count; i++) { var q = shots[i]; if (!Foe(q.pl, u.pl) || !q.go || !q.w.Ice) continue; if (Hyp(q.x - u.x, q.z - u.z) < u.d.icept) { ev.Add(new Ev { k = "icept", x = q.x, z = q.z, ax = u.x, az = u.z, y = 4 }); shots.RemoveAt(i); u.ic = .5f; return; } } }
+        void Guard(Ent u) { u.ic -= DT; if (u.ic > 0) return; for (int i = 0; i < shots.Count; i++) { var q = shots[i]; if (!Foe(q.pl, u.pl) || !q.go || !q.w.Ice) continue; if (Hyp(q.x - u.x, q.z - u.z) < u.d.icept) { if (!Pay(u.pl, 12, false)) return; ev.Add(new Ev { k = "icept", x = q.x, z = q.z, ax = u.x, az = u.z, y = 4 }); shots.RemoveAt(i); u.ic = .5f; return; } } }
         /// <summary>Kerberos' laser: every half second it cuts the nearest enemy shell, rocket or drone.</summary>
         void Lazer(Ent u)
         {
