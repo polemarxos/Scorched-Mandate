@@ -56,6 +56,10 @@ static class Program
             }
             Console.WriteLine("next: " + string.Join("  ", K.Select(k => $"{k} hp {Data.NatOf(k).hp:0.000} dmg {Data.NatOf(k).dmg:0.000}")));
         }
+        else if (mode == "reach")
+        {
+            foreach (var k in K) { Data.Build(Data.NatOf(k), out var U, out _); var q = Data.NatOf(k); Console.WriteLine($"{k}: {q.sn} {q.swKm} km, blast x{q.swR:0.00}, ${q.swCost}, every {q.swCd} s"); foreach (var id in q.fac) { var d = U[id]; if (d.w != null && d.w.fx == Fx.Arc) Console.WriteLine($"   {d.n,-20} {d.fact?.km,4} km: range {d.w.min}-{d.w.rg}, blast {d.w.aoe} x{d.w.burst}, damage {d.w.d:0}, every {d.w.rate:0.0} s, ${Real.Price(d.w):0} a shot"); } }
+        }
         else if (mode == "save")
         {
             // a battle that was saved and loaded has to go on exactly like the one that was not

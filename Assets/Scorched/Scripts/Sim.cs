@@ -26,7 +26,7 @@ namespace Scorched
     public class Shot { public int id, t, src, pl, box; public float x, z, y, x0, z0, tx, tz, D, d, wait, side; public Wpn w; public bool home, air, go; public float vx, vy, vz; public bool seen; }
     public class Zone { public string k; public float x, z, r, t, d, arm; public int pl; }
     public class Pt { public float x, z, t, r, d, s; public bool inc; }
-    public class Strike { public string k; public int pl, n, c; public float x, z, sx, sz, t, gap, r, d, a, st, w, q; public List<Pt> pts; public string[] L; public bool e; }
+    public class Strike { public float big = 1; public string k; public int pl, n, c; public float x, z, sx, sz, t, gap, r, d, a, st, w, q; public List<Pt> pts; public string[] L; public bool e; }
     /// <summary>Something that happened this step, for the picture and the sound.</summary>
     public class Ev { public string k, s, s2; public int id, id2, pl = -1, n; public float x, z, ax, az, y, a, r, v; public bool air, big, b; public Fx fx; public Ar ar; }
 
@@ -147,7 +147,7 @@ namespace Scorched
         public Ent AddB(string k, int pl, float x, float z, bool done)
         {
             var d = pl >= 0 ? P[pl].B[k] : Data.Bld(k); int X0 = (int)Math.Round(x - d.bw / 2f), Z0 = (int)Math.Round(z - d.bh / 2f); if (X0 < 1 || Z0 < 1 || X0 + d.bw > N - 1 || Z0 + d.bh > N - 1) return null; if (pl < 0) for (int i = 0; i < d.bw; i++) for (int j = 0; j < d.bh; j++) if (block[(Z0 + j) * N + X0 + i] != 0) return null;
-            var b = new Ent { id = nid++, k = k, d = d, pl = pl, x = X0 + d.bw / 2f, z = Z0 + d.bh / 2f, x0 = X0, z0 = Z0, hp = done ? d.hp : d.hp * .1f, mhp = d.hp, prog = done ? 1 : 0, r = Math.Min(d.bw, d.bh) / 2f, h = pl >= 0 && P[pl].flip ? PI : 0, scan = R() * .5f, sw = d.sw != null ? Data.SwCd : 0, skin = nid };
+            var b = new Ent { id = nid++, k = k, d = d, pl = pl, x = X0 + d.bw / 2f, z = Z0 + d.bh / 2f, x0 = X0, z0 = Z0, hp = done ? d.hp : d.hp * .1f, mhp = d.hp, prog = done ? 1 : 0, r = Math.Min(d.bw, d.bh) / 2f, h = pl >= 0 && P[pl].flip ? PI : 0, scan = R() * .5f, sw = d.sw != null && pl >= 0 ? P[pl].nat.swCd : 0, skin = nid };
             for (int i = 0; i < d.bw; i++) for (int j = 0; j < d.bh; j++) { int c = (Z0 + j) * N + X0 + i; block[c] = 1; bown[c] = b.id; } blds.Add(b); ents[b.id] = b; if (k == "idock" && Dock(X0, Z0, d.bw, d.bh, out var dh)) b.h = dh; if (k == "idock") seaNew = true; MkPen(); foreach (var u in units) if (!u.d.fly && !Free(u, u.x, u.z)) Unstick(u); if (done) Power(); return b;
         }
         void Unstick(Ent u) { for (int r = 1; r < 14; r++) for (int a = 0; a < 16; a++) { float x = u.x + Cos(a * PI / 8) * r, z = u.z + Sin(a * PI / 8) * r; if (Free(u, x, z)) { u.x = x; u.z = z; return; } } }
@@ -205,9 +205,9 @@ namespace Scorched
         public void Rally(int pl, int bid, float x, float z) { var b = Get(bid); if (b != null && b.pl == pl) { b.rally = true; b.rx = x; b.rz = z; } }
         public void Sell(int pl, int bid) { var b = Get(bid); if (b == null || b.pl != pl || b.U || b.d.neutral) return; P[pl].money += (float)Math.Round(b.d.cost * (b.prog < 1 ? 1 : .5f)); foreach (var q in b.make) if (!q.up) P[pl].money += P[pl].U[q.u].cost; Kill(b, null, true); }
         /// <summary>A missile of the super weapon takes what is left in the store, the rest is paid.</summary>
-        public bool CanLaunch(int pl) => P[pl].ammo + P[pl].money >= Real.Launch;
-        void PayLaunch(int pl) { var p = P[pl]; float a = Math.Min(p.ammo, Real.Launch), c = Real.Launch - a; bool had = p.ammo > 0; p.ammo -= a; p.money -= c; p.spent += c; if (had && p.ammo <= 0) ev.Add(new Ev { k = "dry", pl = pl }); }
-        public bool Super(int pl, int bid, float x, float z) { var b = Get(bid); if (b == null || b.pl != pl || b.d.sw == null || b.prog < 1 || b.sw > 0 || P[pl].low || !CanLaunch(pl)) return false; PayLaunch(pl); b.sw = Data.SwCd; strikes.Add(MkStrike(b.d.sw, pl, x, z, b)); ev.Add(new Ev { k = "launch", s = b.d.sw, pl = pl, x = b.x, z = b.z, ax = x, az = z, id = b.id }); return true; }
+        public bool CanLaunch(int pl) => P[pl].ammo + P[pl].money >= P[pl].nat.swCost;
+        void PayLaunch(int pl) { var p = P[pl]; float a = Math.Min(p.ammo, p.nat.swCost), c = p.nat.swCost - a; bool had = p.ammo > 0; p.ammo -= a; p.money -= c; p.spent += c; if (had && p.ammo <= 0) ev.Add(new Ev { k = "dry", pl = pl }); }
+        public bool Super(int pl, int bid, float x, float z) { var b = Get(bid); if (b == null || b.pl != pl || b.d.sw == null || b.prog < 1 || b.sw > 0 || P[pl].low || !CanLaunch(pl)) return false; PayLaunch(pl); b.sw = P[pl].nat.swCd; strikes.Add(MkStrike(b.d.sw, pl, x, z, b)); ev.Add(new Ev { k = "launch", s = b.d.sw, pl = pl, x = b.x, z = b.z, ax = x, az = z, id = b.id }); return true; }
         public static Pw PwOf(Player p, string id) { foreach (var a in p.nat.pw) if (a.id == id) return a; return null; }
         public bool Learn(int pl, string id) { var p = P[pl]; var a = PwOf(p, id); if (a == null || p.pts < 1 || p.rank < a.rank || p.Ab(id) >= a.lv) return false; p.pts--; p.ab[id] = p.Ab(id) + 1; if (!p.cds.ContainsKey(id)) p.cds[id] = 0; ev.Add(new Ev { k = "learn", pl = pl, s = id }); return true; }
         public bool Ability(int pl, string id, float x, float z)
@@ -332,7 +332,7 @@ namespace Scorched
         public void Kill(Ent e, Ent src, bool sold = false, int pl = -1)
         {
             e.hp = 0; ents.Remove(e.id); float v = e.d.cost / e.d.num; int owner = e.pl; if (e.inside != null) { if (e.U && (e.d.fly || e.d.ship)) { foreach (var q in e.inside) { P[q.pl].lost++; v += q.d.cost / q.d.num; } e.inside = null; } else Empty(e, .45f); }
-            if (e.k == "iammo" && !sold && owner >= 0) { var ow = P[owner]; float full = ow.ammo0 > 0 ? Cl(ow.ammo / ow.ammo0, 0, 1) : 0; if (full > .02f) { ow.ammo = 0; ev.Add(new Ev { k = "dry", pl = owner }); zap.Add((e.x, e.z, 4 + 5 * full, 250 + 500 * full)); } }
+            if (e.k == "iammo" && !sold && owner >= 0) { var ow = P[owner]; float full = ow.ammo0 > 0 ? Cl(ow.ammo / ow.ammo0, 0, 1) : 0; if (full > .02f) { ow.ammo = 0; ev.Add(new Ev { k = "dry", pl = owner }); zap.Add((e.x, e.z, 3.5f + 2.5f * full, 250 + 550 * full)); } }
             if (e.U) { units.Remove(e); if (e.d.fly) flyers.Remove(e); } else { blds.Remove(e); for (int i = 0; i < e.d.bw; i++) for (int j = 0; j < e.d.bh; j++) { int c = (e.z0 + j) * N + e.x0 + i; block[c] = (byte)(water[c] ? 1 : 0); bown[c] = 0; } if (e.k == "idock") seaNew = true; MkPen(); Power(); foreach (var q in e.make) if (q.up) P[owner].ups.Remove(q.u); }
             ev.Add(new Ev { k = "die", id = e.id, s = e.k, b = !e.U, x = e.x, z = e.z, a = e.h, v = e.th, ar = e.U ? e.d.ar : Ar.Bld, r = e.U ? e.d.r : e.d.bw / 2f, pl = owner, big = sold, air = e.Fly, y = e.prog, n = e.skin }); if (sold || owner < 0) return; P[owner].lost++; int kp = src != null ? src.pl : pl; if (!Foe(kp, owner)) return;
             var p = P[kp]; p.killed++; p.xp += v; while (p.rank < 5 && p.xp >= Data.Rank[p.rank + 1]) { p.rank++; p.pts += Data.Pts[p.rank]; ev.Add(new Ev { k = "rank", pl = p.i, n = p.rank }); }

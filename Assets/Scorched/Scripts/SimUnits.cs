@@ -49,7 +49,7 @@ namespace Scorched
             var d = u.d; var o = u.ord; if (d.hover) { StepHover(u); return; } if (d.fly) { StepJet(u); return; } if (u.inside != null) Crew(u); u.px = u.x; u.pz = u.z; if (d.hero) { u.hc -= DT; if (u.jt > 0) { Fly(u); return; } if (u.hold > t) u.cd -= DT; } if (u.emp > t) { u.mv = 0; u.vv = 0; return; } if (d.icept > 0) Guard(u); if (d.laz > 0) Lazer(u); u.cd -= DT; u.scan -= DT; bool go = false, goOrd = false; float X = 0, Z = 0, FX = 0, FZ = 0, stop = .6f; bool face = false; float faceX = 0, faceZ = 0; var w = d.w; bool chase = false;
             void Go(float x, float z) { go = true; X = FX = x; Z = FZ = z; } void GoO() { go = goOrd = true; X = o.x; Z = o.z; FX = o.hasG ? o.gx : o.x; FZ = o.hasG ? o.gz : o.z; } void Face(float x, float z) { face = true; faceX = x; faceZ = z; }
             var e = u.tg != 0 ? Get(u.tg) : null; if (e != null && (e.hp <= 0 || !Foe(e.pl, u.pl))) e = null;
-            if (w != null && u.scan <= 0 && o.k != O.Attack) { u.scan = .35f + R() * .1f; float can = o.k == O.Move ? (d.tur ? w.rg : 0) : o.k == O.Idle ? w.rg + 4 : o.k == O.AMove ? w.rg + 3 : 0; e = can > 0 ? Acquire(u, w, can) : null; u.tg = e?.id ?? 0; if (e == null && o.k == O.Idle && u.hitBy != 0 && t - u.hitT < 1.5f) { var h = Get(u.hitBy); if (h != null && Dist(u, h) < 34 && !h.d.fly && Foe(h.pl, u.pl)) { e = h; u.tg = h.id; } } }
+            if (w != null && u.scan <= 0 && o.k != O.Attack) { u.scan = .35f + R() * .1f; float reach = Math.Min(w.rg, 70), can = o.k == O.Move ? (d.tur ? reach : 0) : o.k == O.Idle ? reach + 4 : o.k == O.AMove ? reach + 3 : 0; /* further away only on orders: every missile is paid */ e = can > 0 ? Acquire(u, w, can) : null; u.tg = e?.id ?? 0; if (e == null && o.k == O.Idle && u.hitBy != 0 && t - u.hitT < 1.5f) { var h = Get(u.hitBy); if (h != null && Dist(u, h) < 34 && !h.d.fly && Foe(h.pl, u.pl)) { e = h; u.tg = h.id; } } }
             switch (o.k)
             {
                 case O.Move: GoO(); break;
@@ -317,12 +317,12 @@ bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home =
         Strike MkStrike(string k, int pl, float x, float z, Ent b)
         {
             var s = new Strike { k = k, pl = pl, x = x, z = z, sx = b.x, sz = b.z }; var l = new List<Pt>(); void Add(float X, float Z, float T, float r, float d, float q) => l.Add(new Pt { x = X, z = Z, t = T, r = r, d = d, s = q });
-            if (k == "hyper") for (int i = 0; i < 3; i++) { float a = i * 2.09f + R(); Add(x + Cos(a) * (i > 0 ? 5 : 0), z + Sin(a) * (i > 0 ? 5 : 0), 5 + i * .8f, 8, 1650, 2.6f); }
+            if (k == "hyper") for (int i = 0; i < 3; i++) { float a = i * 2.09f + R(); Add(x + Cos(a) * (i > 0 ? 6 : 0), z + Sin(a) * (i > 0 ? 6 : 0), 5 + i * .8f, 9.5f, 1650, 3.2f); }
             else if (k == "swarm") for (int i = 0; i < 26; i++) { float a = R() * 6.28f, r = (float)Math.Sqrt(R()) * 14; Add(x + Cos(a) * r, z + Sin(a) * r, 5 + i * .24f, 2.8f, 390, .9f); }
-            else if (k == "keravnos") { float a = At(x - s.sx, z - s.sz); for (int i = 0; i < 10; i++) { float o = (i - 4.5f) * 3.5f; Add(x + Sin(a) * o, z + Cos(a) * o, 5 + i * .4f, 5, 930, 1.7f); } }
-            else if (k == "salvo") for (int i = 0; i < 15; i++) { float a = i * 2.4f, r = (float)Math.Sqrt(i / 15f) * 11; Add(x + Cos(a) * r, z + Sin(a) * r, 5 + i * .4f, 4.7f, 620, 1.5f); }
+            else if (k == "keravnos") { float a = At(x - s.sx, z - s.sz); for (int i = 0; i < 6; i++) { float o = (i - 2.5f) * 5.2f; Add(x + Sin(a) * o, z + Cos(a) * o, 5 + i * .55f, 8, 1050, 2.8f); } }
+            else if (k == "salvo") for (int i = 0; i < 8; i++) { float a = i * 2.4f, r = (float)Math.Sqrt(i / 8f) * 11; Add(x + Cos(a) * r, z + Sin(a) * r, 5 + i * .6f, 7.8f, 760, 2.7f); }
             else if (k == "emp") for (int i = 0; i < 4; i++) Add(x + (i > 0 ? Cos(i * 2.1f) * 4.5f : 0), z + (i > 0 ? Sin(i * 2.1f) * 4.5f : 0), 6 + i * .6f, 5.5f, 900, 1.8f);
-            if (l.Count > 0) s.pts = l; return s;
+            s.big = P[pl].nat.swR; foreach (var p in l) { p.x = x + (p.x - x) * s.big; p.z = z + (p.z - z) * s.big; p.r *= s.big; p.s *= s.big; } if (l.Count > 0) s.pts = l; return s;
         }
         void StepZones()
         {
@@ -340,7 +340,7 @@ bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home =
             for (int i = strikes.Count - 1; i >= 0; i--)
             {
                 var s = strikes[i]; s.t += DT;
-                if (s.k == "nuke") { if (s.t >= 9 && s.n == 0) { s.n = 1; ev.Add(new Ev { k = "nuke", x = s.x, z = s.z }); Boom(s.x, s.z, 6, 3600, Dt.Nuke, null, true, null, s.pl); Boom(s.x, s.z, 14, 1100, Dt.Nuke, null, true, null, s.pl); zones.Add(new Zone { x = s.x, z = s.z, r = 10, t = 22, d = 12, pl = s.pl, k = "rad" }); } if (s.t > 11) strikes.RemoveAt(i); }
+                if (s.k == "nuke") { if (s.t >= 9 && s.n == 0) { s.n = 1; ev.Add(new Ev { k = "nuke", x = s.x, z = s.z }); Boom(s.x, s.z, 6 * s.big, 3600, Dt.Nuke, null, true, null, s.pl); Boom(s.x, s.z, 14 * s.big, 1100, Dt.Nuke, null, true, null, s.pl); zones.Add(new Zone { x = s.x, z = s.z, r = 10 * s.big, t = 22, d = 12, pl = s.pl, k = "rad" }); } if (s.t > 11) strikes.RemoveAt(i); }
                 else if (s.pts != null)
                 {
                     while (s.n < s.pts.Count)
