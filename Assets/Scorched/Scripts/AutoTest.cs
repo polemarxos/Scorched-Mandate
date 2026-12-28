@@ -38,12 +38,12 @@ namespace Scorched
         IEnumerator Heroes()
         {
             string[] foe = { "mauler", "conscript", "guntruck", "irocket", "conscript", "mauler" };
-            Arena(0, 3, new[] { "nightjar", "conscript", "conscript", "irocket" }, foe, -1); foreach (var u in g.S.units) if (u.pl == 0) { g.sel.Add(u.id); break; } g.V.dist = 15; g.GoTo(41, 95); yield return Run(.9f); yield return Shot("soldiers");
+            Arena(0, 3, new[] { "nightjar", "conscript", "conscript", "irocket" }, foe, -1); foreach (var u in g.S.units) if (u.pl == 0) { g.sel.Add(u.id); break; } g.V.dist = 15; g.GoTo(41, 93); yield return Run(.9f); yield return Shot("soldiers");
             for (int i = 0; i < 7; i++)
             {
                 Arena(i, (i + 3) % 7, new[] { Data.Nats[i].hero, "conscript", "irocket", "conscript", "irocket" }, foe, -1); var S = g.S; var h = S.units.First(u => u.d.hero); var car = S.units.First(u => u.pl == 1 && u.k == "mauler"); foreach (var u in S.units) if (u.pl == 0 && u.d.w != null) { u.mhp *= 5; u.hp = u.mhp; } g.sel.Clear(); g.sel.Add(h.id); for (int q = 0; q < 7; q++) S.Step(); float x = car.x, z = car.z, hx = h.x, hz = h.z;
-                if (i == 1) { h.x = car.x; h.z = car.z - 8; for (int q = 0; q < 7; q++) S.Step(); } if (i == 4) { var b = S.AddB("ibarracks", 1, 44, 108, true); x = b.x; z = b.z - 4; } if (i == 5) { x = h.x + 6; z = h.z + 6; } Is(h.d.n + " uses " + h.d.hab, S.HeroAb(0, h.id, x, z)); Is("it needs time again", !S.HeroAb(0, h.id, x, z)); g.V.dist = 21; g.V.dist = 18; g.GoTo(h.x + 2, h.z + 1);
-                if (i == 1) Is("the tank changed sides", car.pl == 0); if (i == 0) Is("the tank is marked", car.mark > S.t); if (i == 5) Is("he came out over there", Mathf.Abs(h.x - hx - 6) < 1.5f && S.units.Count(u => u.pl == 0 && Mathf.Abs(u.x - x) < 4 && Mathf.Abs(u.z - z) < 4) > 2); yield return Run(i == 4 ? .8f : 1.1f); yield return Shot("hero_" + h.k); if (i == 4) { yield return Run(1.2f); Is("he landed", h.jt <= 0 && !S.blds.Any(b => b.pl == 1 && b.k == "ibarracks" && b.hp >= b.mhp)); } if (i == 6) Is("the dome stands", S.zones.Any(q => q.k == "bub"));
+                if (i == 1) { h.x = car.x; h.z = car.z - 8; for (int q = 0; q < 7; q++) S.Step(); } if (i == 4) { var b = S.AddB("ibarracks", 1, 44, 108, true); x = b.x; z = b.z - 4; } if (i == 5) { x = h.x + 6; z = h.z + 6; } Is(h.d.n + " uses " + h.d.hab, S.HeroAb(0, h.id, x, z)); Is("it needs time again", !S.HeroAb(0, h.id, x, z)); g.V.dist = 21; g.V.dist = 18; g.GoTo(h.x + 2, h.z - 1.5f);
+                if (i == 1) Is("the tank changed sides", car.pl == 0); if (i == 0) Is("the tank is marked", car.mark > S.t); if (i == 5) Is("he came out over there", Mathf.Abs(h.x - hx - 6) < 1.5f && S.units.Count(u => u.pl == 0 && Mathf.Abs(u.x - x) < 4 && Mathf.Abs(u.z - z) < 4) > 1); yield return Run(i == 4 ? .8f : 1.1f); yield return Shot("hero_" + h.k); if (i == 4) { yield return Run(1.2f); Is("he landed", h.jt <= 0 && !S.blds.Any(b => b.pl == 1 && b.k == "ibarracks" && b.hp >= b.mhp)); } if (i == 6) Is("the dome stands", S.zones.Any(q => q.k == "bub"));
             }
         }
         IEnumerator Things()

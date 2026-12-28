@@ -8,7 +8,7 @@ Shader "Scorched/Post"
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
     v2f vert(appdata_img v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord; return o; }
     float3 S(float2 uv) { return min(tex2D(_MainTex, uv).rgb, 40); }
-    float4 pre(v2f i) : SV_Target { float2 t = _MainTex_TexelSize.xy; float3 c = (S(i.uv + t * float2(-1, -1)) + S(i.uv + t * float2(1, -1)) + S(i.uv + t * float2(-1, 1)) + S(i.uv + t)) * .25; float b = max(c.r, max(c.g, c.b)); return float4(c * smoothstep(1.1, 2.4, b), 1); }
+    float4 pre(v2f i) : SV_Target { float2 t = _MainTex_TexelSize.xy; float3 c = (S(i.uv + t * float2(-1, -1)) + S(i.uv + t * float2(1, -1)) + S(i.uv + t * float2(-1, 1)) + S(i.uv + t)) * .25; float b = max(c.r, max(c.g, c.b)); return float4(c * smoothstep(1.9, 3.8, b), 1); }
     float4 down(v2f i) : SV_Target { float2 t = _MainTex_TexelSize.xy; float3 c = S(i.uv) * 4 + S(i.uv + t * float2(-1, -1)) + S(i.uv + t * float2(1, -1)) + S(i.uv + t * float2(-1, 1)) + S(i.uv + t); return float4(c / 8, 1); }
     float4 up(v2f i) : SV_Target { float2 t = _MainTex_TexelSize.xy; float3 c = S(i.uv + float2(-2 * t.x, 0)) + S(i.uv + float2(2 * t.x, 0)) + S(i.uv + float2(0, 2 * t.y)) + S(i.uv + float2(0, -2 * t.y)) + 2 * (S(i.uv + t * float2(-1, 1)) + S(i.uv + t) + S(i.uv + t * float2(1, -1)) + S(i.uv + t * float2(-1, -1))); return float4(c / 12 * .85, 1); }
     // soft contact shadows from the depth of the picture
