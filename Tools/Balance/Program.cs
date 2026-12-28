@@ -52,7 +52,7 @@ static class Program
             {
                 var jobs = new List<(string, string, uint)>(); for (int i = 0; i < 7; i++) for (int j = i + 1; j < 7; j++) for (int g = 0; g < n; g++) jobs.Add((g % 2 == 0 ? K[i] : K[j], g % 2 == 0 ? K[j] : K[i], sd + c++ * 17)); var W = K.ToDictionary(k => k, k => new float[2]); var L = new object();
                 Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = 2 }, q => { var (w, t, _) = Play(MapDef.Of("basin"), new[] { new Seat { nat = q.Item1, team = 0 }, new Seat { nat = q.Item2, team = 1 } }, q.Item3); lock (L) { W[q.Item1][1]++; W[q.Item2][1]++; if (w == 0) W[q.Item1][0]++; else if (w == 1) W[q.Item2][0]++; else { W[q.Item1][0] += .5f; W[q.Item2][0] += .5f; } } });
-                Console.WriteLine(string.Join("  ", K.Select(k => $"{k} {100 * W[k][0] / W[k][1]:0}% (hp {Data.NatOf(k).hp:0.000} dmg {Data.NatOf(k).dmg:0.000})"))); foreach (var k in K) { var q = Data.NatOf(k); float f = MathF.Exp((r < 2 ? .32f : .2f) * (.5f - W[k][0] / W[k][1])); q.hp *= f; q.dmg *= f; }
+                Console.WriteLine(string.Join("  ", K.Select(k => $"{k} {100 * W[k][0] / W[k][1]:0}% (hp {Data.NatOf(k).hp:0.000} dmg {Data.NatOf(k).dmg:0.000})"))); foreach (var k in K) { var q = Data.NatOf(k); float f = MathF.Exp(.2f * (.5f - W[k][0] / W[k][1])); q.hp *= f; q.dmg *= f; }
             }
             Console.WriteLine("next: " + string.Join("  ", K.Select(k => $"{k} hp {Data.NatOf(k).hp:0.000} dmg {Data.NatOf(k).dmg:0.000}")));
         }
