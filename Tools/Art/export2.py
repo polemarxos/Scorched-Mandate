@@ -288,7 +288,7 @@ for name,(fn,p,sc)in M.items():
     bvh=BVHTree.FromPolygons(vv,ff);dirs=[]
     for i in range(36):
         z=(i+.5)/36;a=i*2.39996;r=math.sqrt(1-z*z);dirs.append(Vector((r*cos(a),r*sin(a),z)))
-    sz=max(max(abs(c)for c in v)for v in vv);rec={'s':sz*sc/32000,'p':{}};nt=0
+    sz=max(max(max(abs(c)for c in v)for v in vv),max(max(abs(c-d)for c,d in zip(v,TP.get(k,(0,0,0))if k!='b'else(0,0,0)))for k,L in parts.items()for t in L for v in(t[0][0],t[1][0],t[2][0])));rec={'s':sz*sc/32000,'p':{}};nt=0
     for k,L in parts.items():
         piv=Vector(TP.get(k,(0,0,0)))if k!='b'else Vector((0,0,0));idx={};P=[];N=[];C=[];X=[];Y=[];F=[]
         for t in L:

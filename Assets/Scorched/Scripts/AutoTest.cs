@@ -34,6 +34,7 @@ namespace Scorched
                     var fa = S.blds.FirstOrDefault(b => b.pl == 0 && b.k == "ifactory" && b.prog >= 1); if (fa != null) { g.sel = new System.Collections.Generic.List<int> { fa.id }; Hud.Peek = "rockettruck"; yield return Run(.3f); yield return Shot("tip"); Hud.Peek = null; }
                     var af = S.blds.FirstOrDefault(b => b.pl == 0 && b.k == "iair" && b.prog >= 1); if (af != null) { foreach (var u in S.units.Where(u => u.d.fly && u.home == af.id).ToList()) S.units.Remove(u); var J = new System.Collections.Generic.List<Ent>(); for (int i = 0; i < 4; i++) { var u = S.AddU("jet", 0, 0, 0); S.PadT(u, af); J.Add(u); } g.sel = new System.Collections.Generic.List<int> { J[0].id }; g.V.dist = 34; g.GoTo(af.x, af.z); yield return Run(.6f); yield return Shot("jets_park"); var tg = S.blds.First(b => b.pl == 1 && b.k == "ihq"); S.P[0].seen.AsSpan().Fill(1); S.Attack(0, J.Take(3).Select(u => u.id).ToArray(), tg.id); yield return Run(7); yield return Shot("jets_taxi"); int w8 = 0; while (w8++ < 3000 && !J.Any(u => u.gp == 3)) S.Step(); yield return Run(.2f); yield return Shot("jets_land"); var ra = S.AddU("radar", 0, af.x, af.z + 12); g.sel = new System.Collections.Generic.List<int> { ra.id }; g.V.dist = 22; g.GoTo(af.x, af.z + 12); yield return Run(.4f); yield return Shot("radar"); g.sel.Clear(); } } Reveal(); var ds = g.S.blds.Where(b => b.k == "derrick").Take(2).ToList(); ds[0].pl = 0; if (ds.Count > 1) ds[1].pl = 1; var hs = g.S.blds.First(b => b.d.ports); g.V.dist = 26; g.GoTo(ds[0].x, ds[0].z); yield return Run(.9f); yield return Shot("flag_up"); yield return Run(2); yield return Shot("flag_on"); if (ds.Count > 1) { g.GoTo(ds[1].x, ds[1].z); yield return Run(2.5f); yield return Shot("flag_foe"); }
             }
+            if (sc == "show") { yield return Parade(); yield return Burnt(); }
             if (sc == "all" || sc == "new")
             {
                 // night, with and without power
@@ -49,7 +50,7 @@ namespace Scorched
                     g.sel = new System.Collections.Generic.List<int> { dk.id }; g.V.dist = 46; g.GoTo(dk.x + Mathf.Sin(dk.h) * 9, dk.z + Mathf.Cos(dk.h) * 9); yield return Run(.6f); yield return Shot(m + "_dock"); var e1 = S.AddU("frigate", 1, S.N / 2f, S.N / 2f + 20); { float ex = e1.x, ez = e1.z; S.Sail(ref ex, ref ez); e1.x = ex; e1.z = ez; } S.Move(0, fleet.Select(u => u.id).ToArray(), e1.x, e1.z, true); yield return Run(9); g.sel = fleet.Select(u => u.id).ToList(); g.V.dist = 40; g.GoTo(fleet[1].x, fleet[1].z); yield return Run(.4f); Is(m + ": all ships are on the water", S.units.Where(u => u.d.ship).All(u => S.FreeS(u.x, u.z))); yield return Shot(m + "_fleet"); e1.hp = 1; yield return Run(3); S.Kill(e1, null); g.sel.Clear(); g.GoTo(e1.x, e1.z); yield return Run(5); yield return Shot(m + "_sink");
                 }
                 // burnt vehicles, and the graphs at the end
-                Set("basin", (9, 4, 0), (2, 3, 1)); g.StartBattle(5); { var S = g.S; Reveal(); for (int i = 0; i < 12; i++) { var u = S.AddU(i % 3 == 0 ? "apc" : i % 3 == 1 ? "mauler" : "itruck", i % 2, 74 + i % 4 * 5, 104 + i / 4 * 5); u.h = i * 1.3f; } g.V.dist = 34; g.GoTo(82, 109); yield return Run(1.2f); foreach (var u in S.units.Where(u => u.x > 70 && u.x < 95 && u.z > 100 && u.z < 118).ToList()) S.Kill(u, null); yield return Run(2); yield return Shot("burning"); yield return Run(32, 1 / 15f); yield return Shot("burnt"); }
+                yield return Burnt();
                 Set("cross", (9, 4, 0), (2, 3, 1), (3, 2, 0), (1, 6, 1)); g.StartBattle(5); Skip(700, new AI(g.S, 0, 300)); g.won = true; g.mode = Mode.End; yield return Shot("graph"); g.Demo(); g.H.page = 2; g.Scan(); yield return Shot("menu_saves"); g.H.page = 0; foreach (var f in g.saves.ToArray()) g.Forget(f);
             }
             if (sc == "all" || sc == "maps") foreach (var (m, n) in new[] { ("pass", 0), ("river", 1), ("cross", 3), ("ring", 5), ("isles", 6), ("ocean", 0) })
@@ -57,6 +58,19 @@ namespace Scorched
                     var d = MapDef.Of(m); var s = Enumerable.Range(0, d.Players).Select(i => (i == 0 ? 9 : 2, (n + i) % 7, i % 2)).ToArray(); Set(m, s); g.StartBattle(9); var me = new AI(g.S, 0, 300); Skip(40, me); yield return Run(1); yield return Shot("map_" + m + "_0"); Skip(m == "ring" ? 330 : 420, me); FindFight(); yield return Run(1.5f); yield return Shot("map_" + m + "_1"); if (d.bridges != null) { var b = d.Fold(d.bridges[1].x, d.bridges[1].z)[0]; Reveal(); g.GoTo(b.x, b.z); g.V.dist = 60; yield return Run(.6f); yield return Shot("map_" + m + "_2"); } Debug.Log($"[Test] {m} t {g.S.t:0} units {g.S.units.Count} houses held {g.S.blds.Count(b => b.d.neutral && b.inside != null)} errors {errors}");
                 }
             File.WriteAllText(Path.Combine(dir, "autotest.log"), $"done, {errors} errors\n"); Debug.Log($"[Test] done, {errors} errors"); Application.Quit();
+        }
+        IEnumerator Burnt()
+        {
+            Set("basin", (9, 4, 0), (2, 3, 1)); g.StartBattle(5); { var S = g.S; Reveal(); for (int i = 0; i < 12; i++) { var u = S.AddU(i % 3 == 0 ? "apc" : i % 3 == 1 ? "mauler" : "itruck", i % 2, 74 + i % 4 * 5, 104 + i / 4 * 5); u.h = i * 1.3f; } g.V.dist = 34; g.GoTo(82, 109); yield return Run(1.2f); foreach (var u in S.units.Where(u => u.x > 70 && u.x < 95 && u.z > 100 && u.z < 118).ToList()) S.Kill(u, null); yield return Run(2); yield return Shot("burning"); yield return Run(32, 1 / 15f); yield return Shot("burnt"); }
+        }
+        /// <summary>Every vehicle from close by.</summary>
+        IEnumerator Parade()
+        {
+            for (int n = 0; n < 7; n += 2)
+            {
+                Set("basin", (9, n, 0), (2, (n + 1) % 7, 1)); g.StartBattle(5); Reveal(); var S = g.S; var all = Data.Units.Where(u => !u.fly && !u.ship && u.ar != Ar.Inf).OrderBy(u => u.r).Select(u => u.id).ToArray(); if (n > 0) all = all.Where(k => k == "mauler" || k == "goliath" || k == "rampart" || k == "behemoth" || k == "apc" || k == "dozer").ToArray();
+                for (int i = 0; i < all.Length; i++) { var u = S.AddU(all[i], 0, 70 + i % 6 * 6, 100 + i / 6 * 7); u.h = 2.5f; } g.sel.Clear(); g.V.dist = n > 0 ? 26 : 38; g.GoTo(85, n > 0 ? 100 : 109); Hud.Off = true; yield return Run(.6f); yield return Shot("parade_" + n); Hud.Off = false;
+            }
         }
         void Reveal() { var v = g.S.P[0]; for (int i = 0; i < v.seen.Length; i++) v.seen[i] = 1; g.S.zones.Add(new Zone { k = "scan", x = g.S.N / 2f, z = g.S.N / 2f, r = 400, t = 60, pl = 0 }); }
         void FindFight() { float x = 0, z = 0, best = 0; foreach (var u in g.S.units) { if (g.S.t - u.hitT > 3 || !g.S.Vis(0, u.x, u.z)) continue; float n = 0; foreach (var o in g.S.units) if (Mathf.Abs(o.x - u.x) < 14 && Mathf.Abs(o.z - u.z) < 14) n++; if (n > best) { best = n; x = u.x; z = u.z; } } if (best > 0) g.GoTo(x, z - 4); g.V.dist = 46; g.sel.Clear(); foreach (var u in g.S.units) if (u.pl == 0 && u.d.w != null && Mathf.Abs(u.x - x) < 12) g.sel.Add(u.id); }
