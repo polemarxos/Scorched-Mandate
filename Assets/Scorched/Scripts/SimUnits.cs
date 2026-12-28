@@ -127,7 +127,7 @@ namespace Scorched
         {
             ["dozer"] = (1.15f, 1.75f), ["itruck"] = (.7f, 1.85f), ["atruck"] = (.7f, 1.85f), ["apc"] = (.95f, 2), ["radar"] = (.75f, 1.85f), ["mauler"] = (1.05f, 2), ["goliath"] = (1.35f, 2.4f), ["flaktrack"] = (.96f, 1.75f), ["guntruck"] = (.8f, 1.75f), ["rockettruck"] = (.75f, 1.9f),
             ["stormrack"] = (.8f, 2.3f), ["behemoth"] = (1.5f, 2.6f), ["aegis"] = (.8f, 2.3f), ["longbow"] = (.8f, 2.4f), ["rampart"] = (1.25f, 2.35f), ["siege"] = (1.1f, 2.3f), ["burrower"] = (.9f, 1.7f), ["colossus"] = (2.3f, 3.45f), ["leviathan"] = (2.2f, 3.7f),
-            ["kerberos"] = (2.2f, 3.45f), ["zagros"] = (1.1f, 3.6f), ["sentinel"] = (2.25f, 3.3f), ["boat"] = (.7f, 2.35f), ["lander"] = (1.05f, 2.7f), ["frigate"] = (.9f, 4.5f), ["destroyer"] = (1.1f, 5.8f)
+            ["kerberos"] = (2.2f, 3.45f), ["zagros"] = (1.1f, 3.6f), ["sentinel"] = (2.25f, 3.3f), ["boat"] = (.8f, 2.35f), ["lander"] = (1.25f, 2.7f), ["frigate"] = (1.05f, 4.5f), ["destroyer"] = (1.2f, 5.8f)
         };
         /// <summary>Half the width and half the length.</summary>
         public static (float w, float l) Body(Def d) => Bodies.TryGetValue(d.id, out var b) ? b : (d.r, d.r);
