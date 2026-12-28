@@ -19,9 +19,9 @@ Shader "Scorched/Ground"
         #define GL(t) tex2D(t, .5)
         #define NN(t, u, k) UnpackScaleNormal(tex2D(t, u), k)
         #else
-        Texture2D _Nz; Texture2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN; SamplerState sampler_A;
+        Texture2D _Nz; SamplerState sampler_Nz; Texture2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN; SamplerState sampler_A;
         #define G2(t, u) t.Sample(sampler_A, u)
-        #define NZ(u) _Nz.Sample(sampler_CloudT, u)
+        #define NZ(u) _Nz.Sample(sampler_Nz, u)
         #define GL(t) t.SampleLevel(sampler_A, .5, 12)
         #define NN(t, u, k) UnpackScaleNormal(t.Sample(sampler_A, u), k)
         #endif
