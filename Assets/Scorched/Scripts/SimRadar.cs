@@ -67,7 +67,7 @@ namespace Scorched
         void Guard(Ent u)
         {
             u.ic -= DT; if (u.ic > 0 || u.emp > t || u.d.emit && !Emit(u) || u.d.mag > 0 && (u.rel > 0 || u.mag < 1)) return; Shot b = null; float bv = 0; foreach (var q in shots) { if (!Foe(q.pl, u.pl) || !q.go || q.air || !q.w.Ice || q.tried > 1) continue; float d = Hyp(q.x - u.x, q.z - u.z); if (d > u.d.icept * (q.w.arm ? 1.6f : 1)) continue; float v = (q.w.arm ? 5000 : q.w.d) - d; if (b == null || v > bv) { bv = v; b = q; } }
-            if (b == null) return; bool endless = u.d.mag <= 0; if (!endless) { if (!Take(u, b.w.arm ? 2 : 1, 1.7f)) return; } if (!u.d.sup && !Pay(u.pl, b.w.arm ? 40 : 12, false)) return;
+            if (b == null) return; bool endless = u.d.mag <= 0; if (!endless) { if (!Take(u, b.w.arm ? 2 : 1, 1.7f)) return; } if (!u.d.sup && !Pay(u.pl, b.w.arm ? 40 : 12)) return;
             u.ic = endless ? .5f : .3f; b.tried++; float p = (b.w.arm ? b.w.slow ? .9f : .6f : endless ? 1 : .88f) * (u.jam > t ? .5f : 1); bool hit = R() < p; ev.Add(new Ev { k = hit ? "icept" : "imiss", x = b.x, z = b.z, ax = u.x, az = u.z, y = 4 }); if (hit) shots.Remove(b);
         }
         /// <summary>A loitering drone is slow: guns can hit it.</summary>

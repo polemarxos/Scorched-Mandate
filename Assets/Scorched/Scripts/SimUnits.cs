@@ -9,7 +9,7 @@ namespace Scorched
         void StepB(Ent b)
         {
             if (b.inside != null) Crew(b); if (b.pl < 0 || b.prog < 1 || b.emp > t || Off(b)) return; var p = P[b.pl]; if (b.d.sw != null && b.sw > 0) { b.sw -= DT; if (b.sw <= 0) ev.Add(new Ev { k = "swready", pl = b.pl, s = b.d.sw }); }
-            if (b.make.Count > 0) { var q = b.make[0]; q.p += DT / q.t; if (q.p >= 1) { b.make.RemoveAt(0); if (q.up) { p.ups[q.u] = 1; Power(); ev.Add(new Ev { k = "upgrade", pl = b.pl, s = q.u }); } else Made(b, q.u); } }
+            if (b.auto && tick % 15 == 0) Buy(b); if (b.make.Count > 0) { var q = b.make[0]; q.p += DT / q.t; if (q.p >= 1) { b.make.RemoveAt(0); if (q.up) { p.ups[q.u] = 1; Power(); ev.Add(new Ev { k = "upgrade", pl = b.pl, s = q.u }); } else Made(b, q.u); } }
             if (b.d.icept > 0) Guard(b); if (b.d.gun != null) Gunner(b, b.d.gun);
         }
         /// <summary>A truck with bought ammunition comes from the edge of the map behind the base and drives to the depot. It can be shot on the way.</summary>
@@ -23,9 +23,9 @@ namespace Scorched
             var p = P[b.pl]; int n = p.U[k].num;
             for (int i = 0; i < n; i++)
             {
-                var u = AddU(k, b.pl, 0, 0); ExitPos(b, u); if (k == "atruck") { Arrive(u); continue; } if (i > 0) u.x += .9f; u.px = u.x; u.pz = u.z; if (u.d.hover) { u.x = b.x + (R() - .5f) * 5; u.z = b.z; u.gx = u.x; u.gz = u.z + (p.flip ? -1 : 1) * (u.d.drone ? 20 : 9); u.hasG = true; } else u.home = b.id; if (u.d.fly && !u.d.hover) Pad(u, b);
+                var u = AddU(k, b.pl, 0, 0); ExitPos(b, u); if (k == "atruck") { Arrive(u); continue; } if (i > 0) u.x += .9f; u.px = u.x; u.pz = u.z; if (u.d.hover) { u.x = b.x + (R() - .5f) * 5; u.z = b.z; Loc(b, u.x - b.x, u.d.drone ? 20 : 9, out u.gx, out u.gz); u.hasG = true; } else u.home = b.id; if (u.d.fly && !u.d.hover) Pad(u, b);
                 else if (b.rally) { Pile pi = null; foreach (var q in piles) if (Hyp(q.x - b.rx, q.z - b.rz) < 3) pi = q; if (pi != null && u.d.carry > 0) SetOrd(u, new Ord(O.Harvest) { t = pi.id }); else SetOrd(u, new Ord(O.Move) { x = b.rx + (R() - .5f) * 5, z = b.rz + (R() - .5f) * 5, gx = b.rx, gz = b.rz, hasG = true }); }
-                else if (u.d.carry > 0) SetOrd(u, new Ord(O.Harvest)); else if (!u.d.hover) SetOrd(u, new Ord(O.Move) { x = u.x + (R() - .5f) * 5, z = u.z + (p.flip ? -1 : 1) * (2 + R() * 3), gx = u.x, gz = u.z, hasG = true });
+                else if (u.d.carry > 0) SetOrd(u, new Ord(O.Harvest)); else if (!u.d.hover) { float q = (R() - .5f) * 5, f = 2 + R() * 3, c = Cos(b.Hd), v = Sin(b.Hd); SetOrd(u, new Ord(O.Move) { x = u.x + q * c + f * v, z = u.z - q * v + f * c, gx = u.x, gz = u.z, hasG = true }); }
             }
             ev.Add(new Ev { k = "made", pl = b.pl, s = k, x = b.x, z = b.z });
         }
@@ -47,7 +47,7 @@ namespace Scorched
 // where things are on an airfield: the runway in front, a lane for taxiing, four stands before the hangars
         const float RunZ = 3.75f, LaneZ = 1.35f, StandZ = -1.5f, RunX = 7.2f;
         public void PadT(Ent u, Ent b) => Pad(u, b);
-        void Pad(Ent u, Ent b) { int s = 0; while (true) { bool used = false; foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.slot == s) used = true; if (!used) break; s++; } u.home = b.id; u.slot = s; u.hx = b.x - 5.4f + s * 3.6f; u.hz = b.z + StandZ; u.x = u.hx; u.z = u.hz; u.px = u.x; u.pz = u.z; u.h = 0; u.air = 0; u.y = 0; u.gp = 0; }
+        void Pad(Ent u, Ent b) { int s = 0; while (true) { bool used = false; foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.slot == s) used = true; if (!used) break; s++; } u.home = b.id; u.slot = s; Loc(b, -5.4f + s * 3.6f, StandZ, out u.hx, out u.hz); u.x = u.hx; u.z = u.hz; u.px = u.x; u.pz = u.z; u.h = Wrap(b.Hd); u.air = 0; u.y = 0; u.gp = 0; }
 
         // ---- ground units
         void StepU(Ent u)
@@ -90,7 +90,7 @@ namespace Scorched
                     }
                 case O.Deliver:
                     {
-                        var b = DepotOf(u.pl); if (b == null || b.prog < 1) break; if (Dist(u, b) > (u.stall < 0 ? 4.6f : 3) + d.r) { Go(b.x, b.z); break; }
+                        var b = DepotFor(u); if (b == null || b.prog < 1) break; if (Dist(u, b) > (u.stall < 0 ? 4.6f : 3) + d.r) { Go(b.x, b.z); break; }
                         Face(b.x, b.z); o.wait += DT; if (o.wait < 2) break; var p = P[u.pl]; p.ammo += u.load; p.ammo0 = Math.Max(p.ammo0, p.ammo); ev.Add(new Ev { k = "ammo", pl = u.pl, x = b.x, z = b.z, v = u.load }); u.load = 0; Kill(u, null, true); return;
                     }
                 case O.Enter: { var b = Get(o.t); if (!CanEnter(u, b)) { Next(u); return; } if (Dist(u, b) < (b.d.fly ? 2.4f : b.d.ship ? 5.5f : 1.6f) + d.r) { GoIn(u, b); return; }
@@ -99,7 +99,7 @@ namespace Scorched
                         Go(b.x, b.z); break; }
             }
             Ent aim = null;
-            if (e != null && w != null) { float D = Dist(u, e), Rg = e.Fly ? w.Rga : w.rg; if (D <= Rg && !(w.min > 0 && D < w.min)) { aim = e; if (o.k != O.Move) go = goOrd = false; } else if (o.k == O.Attack || o.k == O.AMove || o.k == O.Idle || o.k == O.Guard) { if (o.k != O.Attack && (w.arm || w.dr)) { } else if (w.min > 0 && D < w.min) go = goOrd = false; else { goOrd = false; Go(e.x, e.z); chase = true; stop = 0; } } }
+            if (e != null && w != null) { float D = Dist(u, e), Rg = e.Fly ? w.Rga : w.rg; if (D <= Rg && !(w.min > 0 && D < w.min) && Open(u, e, w)) { aim = e; if (o.k != O.Move) go = goOrd = false; } else if (o.k == O.Attack || o.k == O.AMove || o.k == O.Idle || o.k == O.Guard) { if (o.k != O.Attack && (w.arm || w.dr)) { } else if (w.min > 0 && D < w.min) go = goOrd = false; else { goOrd = false; Go(e.x, e.z); chase = true; stop = 0; } } }
             if (aim != null)
             {
                 float a = At(aim.x - u.x, aim.z - u.z); bool ok; if (d.tur) { float q = Wrap(a - u.h - u.th); u.th = Wrap(u.th + Cl(q, -3.2f * DT, 3.2f * DT)); ok = Math.Abs(q) < .2f; } else { float q = Wrap(a - u.h); if (!go) u.h = Wrap(u.h + Cl(q, -6 * DT, 6 * DT)); ok = Math.Abs(q) < .3f; } if (ok && u.cd <= 0) { u.cd = w.rate * (.94f + R() * .12f); Fire(u, aim, w); if (u.hp <= 0) return; }
@@ -193,10 +193,11 @@ namespace Scorched
         }
 
         // ---- aircraft
+        bool Side(Ent b) { Loc(b, -RunX - 32, RunZ, out var x, out var z); return x > 2 && z > 2 && x < N - 2 && z < N - 2; }
         void StepJet(Ent u)
         {
             var o = u.ord; var d = u.d; u.cd -= DT; var b = Get(u.home); u.px = u.x; u.pz = u.z; bool has = false; float tx = 0, tz = 0;
-            float dir = b == null ? 1 : b.x < 42 ? -1 : 1; // the side planes come from: never from outside the map
+            float dir = b == null ? 1 : Side(b) ? 1 : -1; // the side planes come from: never from outside the map
             if (u.air == 0) { if (b == null) { Kill(u, null); return; } if (u.gp == 0) { u.mv = 0; if (u.ammo < d.ammo && !Off(b)) { u.re += DT; if (u.re > 3.5f) { u.re = 0; u.ammo++; } } if (u.hp < u.mhp) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .04f * DT); if (u.ammo >= d.ammo && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove || o.k == O.Guard && Turn(u))) { if (o.k == O.Guard) o.wait = 0; u.gp = 1; u.wp = 0; u.gw = 0; } else if (o.k == O.Attack && Get(o.t) == null) Next(u); return; } Ground(u, b, dir); return; }
             if (u.air == 2 && u.gp != 5 && u.ammo > 0 && b != null && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove)) u.air = 1; // a new order on the way home
             if (u.air == 1)
@@ -215,12 +216,8 @@ namespace Scorched
                 if (b == null) { Ent n = null; foreach (var q in blds) if (q.pl == u.pl && q.d.pads > 0 && q.prog >= 1) { int c = 0; foreach (var k in flyers) if (k.home == q.id && !k.d.hover) c++; if (c < q.d.pads) n = q; } if (n != null) { float x = u.x, z = u.z, y = u.y, h = u.h; Pad(u, n); u.x = x; u.z = z; u.y = y; u.h = h; u.air = 2; b = n; } else { u.hp -= u.mhp * .05f * DT; if (u.hp <= 0) { Kill(u, null); return; } has = true; tx = P[u.pl].sx; tz = P[u.pl].sz; } }
                 if (!has)
                 {
-                    float gx = b.x - dir * RunX, gz = b.z + RunZ; if (u.gp == 5)
-                    {
-                        // final approach: straight at the threshold, lower and slower all the way
-                        float left = (gx - u.x) * dir, want = PI / 2 * dir; u.h = Wrap(u.h + Cl(Wrap(want - u.h), -2.5f * DT, 2.5f * DT)); u.bank = 0; u.vv += (Math.Max(9, 9 + left * .35f) - u.vv) * Math.Min(1, DT * 2.5f); u.x += dir * u.vv * DT; u.z += Cl(gz - u.z, -5 * DT, 5 * DT); u.y += (Math.Max(0, left / 32 * 8) - u.y) * Math.Min(1, DT * 4); u.mv = u.vv; if (left <= 0) { u.y = 0; u.z = gz; u.h = want; u.air = 0; u.gp = 3; u.wp = 0; u.gw = 0; if (o.k != O.Attack && o.k != O.Guard) SetOrd(u, new Ord(O.Idle)); ev.Add(new Ev { k = "touch", x = u.x, z = u.z, id = u.id }); } return;
-                    }
-                    has = true; tx = gx - dir * 32; tz = gz; float q = Math.Abs(Wrap(PI / 2 * dir - u.h)); if (Hyp(tx - u.x, tz - u.z) < 6 || (q < .5f && Math.Abs(u.z - gz) < 4 && (gx - u.x) * dir > 22 && (gx - u.x) * dir < 38)) { if (RunwayFree(u, b)) { u.gp = 5; return; } u.cir = 0; }
+                    float gx = b.x - dir * RunX, gz = b.z + RunZ; if (u.gp == 5) { In(u, b); Final(u, dir, gx, gz); Out(u, b); if (u.air == 0) ev.Add(new Ev { k = "touch", x = u.x, z = u.z, id = u.id }); return; }
+                    has = true; Loc(b, -dir * (RunX + 32), RunZ, out tx, out tz); UnLoc(b, u.x, u.z, out var lx, out var lz); lx += b.x; lz += b.z; float q = Math.Abs(Wrap(PI / 2 * dir - u.h + b.Hd)); if (Hyp(tx - u.x, tz - u.z) < 6 || (q < .5f && Math.Abs(lz - gz) < 4 && (gx - lx) * dir > 22 && (gx - lx) * dir < 38)) { if (RunwayFree(u, b)) { u.gp = 5; return; } u.cir = 0; }
                 }
             }
             if (!has) { tx = u.x + Sin(u.h) * 9; tz = u.z + Cos(u.h) * 9; }
@@ -229,10 +226,19 @@ namespace Scorched
 /// <summary>Of the planes that guard the same place only half are in the air at a time.</summary>
         bool Turn(Ent u) { int all = 0, up = 0; foreach (var o in flyers) if (o.pl == u.pl && o.ord.k == O.Guard && o.k == u.k && !o.d.hover && o.ord.t == u.ord.t && (o.ord.t != 0 || o.ord.x == u.ord.x && o.ord.z == u.ord.z)) { all++; if (o != u && (o.air == 1 || o.air == 0 && (o.gp == 1 || o.gp == 2))) up++; } return up < (all + 1) / 2; }
         bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && (o.gp == 2 || o.gp == 3 || o.gp == 5)) return false; return true; }
-        /// <summary>A plane on the ground: out of its stand, along the lane, down the runway, and the same way back.</summary>
-        void Ground(Ent u, Ent b, float dir)
+        // on and near the runway a plane is moved as if the airfield were not turned: into that frame, and back
+        static void In(Ent u, Ent b) { if (b.rot == 0) return; UnLoc(b, u.x, u.z, out var x, out var z); u.x = b.x + x; u.z = b.z + z; u.h = Wrap(u.h - b.Hd); }
+        static void Out(Ent u, Ent b) { if (b.rot == 0) return; Loc(b, u.x - b.x, u.z - b.z, out var x, out var z); u.x = x; u.z = z; u.h = Wrap(u.h + b.Hd); }
+        /// <summary>Straight at the threshold, lower and slower all the way.</summary>
+        void Final(Ent u, float dir, float gx, float gz)
         {
-            float rz = b.z + RunZ, lz = b.z + LaneZ, xs = b.x - dir * RunX, xe = b.x + dir * RunX;
+            float left = (gx - u.x) * dir, want = PI / 2 * dir; u.h = Wrap(u.h + Cl(Wrap(want - u.h), -2.5f * DT, 2.5f * DT)); u.bank = 0; u.vv += (Math.Max(9, 9 + left * .35f) - u.vv) * Math.Min(1, DT * 2.5f); u.x += dir * u.vv * DT; u.z += Cl(gz - u.z, -5 * DT, 5 * DT); u.y += (Math.Max(0, left / 32 * 8) - u.y) * Math.Min(1, DT * 4); u.mv = u.vv; if (left <= 0) { u.y = 0; u.z = gz; u.h = want; u.air = 0; u.gp = 3; u.wp = 0; u.gw = 0; if (u.ord.k != O.Attack && u.ord.k != O.Guard) SetOrd(u, new Ord(O.Idle)); }
+        }
+        void Ground(Ent u, Ent b, float dir) { In(u, b); Taxi(u, b, dir); Out(u, b); }
+        /// <summary>A plane on the ground: out of its stand, along the lane, down the runway, and the same way back.</summary>
+        void Taxi(Ent u, Ent b, float dir)
+        {
+            UnLoc(b, u.hx, u.hz, out var hx, out var hz); hx += b.x; hz += b.z; float rz = b.z + RunZ, lz = b.z + LaneZ, xs = b.x - dir * RunX, xe = b.x + dir * RunX;
             if (u.gp == 2)
             {
                 u.h = Wrap(u.h + Cl(Wrap(PI / 2 * dir - u.h), -2 * DT, 2 * DT)); u.vv = Math.Min(u.d.sp, u.vv + 13 * DT); u.x += dir * u.vv * DT; u.z += Cl(rz - u.z, -DT, DT); u.mv = u.vv; float past = (u.x - b.x) * dir; if (past > RunX * .35f) u.y += 3.2f * DT; if (past > RunX + 1) { u.air = 1; u.gp = 0; } return;
@@ -241,15 +247,15 @@ namespace Scorched
             {
                 float left = (xe - u.x) * dir; u.vv = Math.Max(3.2f, u.vv - 6.5f * DT); u.x += dir * u.vv * DT; u.mv = u.vv; if (left < 1.2f) { u.gp = 4; u.wp = 0; u.gw = 0; } return;
             }
-            float X, Z; if (u.gp == 1) { if (u.wp == 0) { X = u.hx; Z = lz; } else if (u.wp == 1) { X = xs; Z = lz; } else { X = xs; Z = rz; } } else { if (u.wp == 0) { X = xe - dir * .4f; Z = lz; } else if (u.wp == 1) { X = u.hx; Z = lz; } else { X = u.hx; Z = u.hz; } }
+            float X, Z; if (u.gp == 1) { if (u.wp == 0) { X = hx; Z = lz; } else if (u.wp == 1) { X = xs; Z = lz; } else { X = xs; Z = rz; } } else { if (u.wp == 0) { X = xe - dir * .4f; Z = lz; } else if (u.wp == 1) { X = hx; Z = lz; } else { X = hx; Z = hz; } }
             float D = Hyp(X - u.x, Z - u.z);
             if (D < .45f)
             {
                 if (u.wp < 2) { if (u.gp == 1 && u.wp == 1 && !RunwayFree(u, b)) { u.vv = 0; u.mv = 0; return; } u.wp++; return; }
-                float want = u.gp == 1 ? PI / 2 * dir : 0, q = Wrap(want - u.h); u.vv = 0; u.mv = 0; u.h = Wrap(u.h + Cl(q, -2.2f * DT, 2.2f * DT)); if (Math.Abs(q) > .04f) return; u.h = want; if (u.gp == 1) { u.gp = 2; } else { u.x = u.hx; u.z = u.hz; u.gp = 0; u.re = 0; u.ammo = 0; } return;
+                float want = u.gp == 1 ? PI / 2 * dir : 0, q = Wrap(want - u.h); u.vv = 0; u.mv = 0; u.h = Wrap(u.h + Cl(q, -2.2f * DT, 2.2f * DT)); if (Math.Abs(q) > .04f) return; u.h = want; if (u.gp == 1) { u.gp = 2; } else { u.x = hx; u.z = hz; u.gp = 0; u.re = 0; u.ammo = 0; } return;
             }
             // wait for the plane in front
-            float a = At(X - u.x, Z - u.z), sx = Sin(a), sz = Cos(a); if (u.gw < 12) foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.air == 0 && o.gp != 0) { float ox = o.x - u.x, oz = o.z - u.z, f = ox * sx + oz * sz; if (f > .3f && f < 5 && Math.Abs(ox * sz - oz * sx) < 2.2f) { u.gw += DT; u.vv = 0; u.mv = 0; return; } }
+            float a = At(X - u.x, Z - u.z), sx = Sin(a), sz = Cos(a); if (u.gw < 12) foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && o.air == 0 && o.gp != 0) { UnLoc(b, o.x, o.z, out var ox, out var oz); ox += b.x - u.x; oz += b.z - u.z; float f = ox * sx + oz * sz; if (f > .3f && f < 5 && Math.Abs(ox * sz - oz * sx) < 2.2f) { u.gw += DT; u.vv = 0; u.mv = 0; return; } }
             float e = Wrap(a - u.h); u.h = Wrap(u.h + Cl(e, -3 * DT, 3 * DT)); float v = Math.Abs(e) > .5f ? 0 : Math.Min(4.6f, 1.2f + D * 2.5f); u.vv += (v - u.vv) * Math.Min(1, DT * 6); u.x += Sin(u.h) * u.vv * DT; u.z += Cos(u.h) * u.vv * DT; u.mv = u.vv;
         }
         void StepHover(Ent u)
@@ -286,7 +292,7 @@ namespace Scorched
         /// <summary>Batteries near the target try to hit a falling missile. Every try is paid and may miss; against a nuclear missile each one has a single, dear and uncertain shot.</summary>
         bool Stop(int pl, float x, float z, float more, float wait, float cost, float skill)
         {
-            bool Try(Ent u) { if (u.d.icept <= 0 || !Foe(u.pl, pl) || u.emp > t || Hyp(u.x - x, u.z - z) > u.d.icept + more) return false; bool one = u.d.mag > 0 && u.mag < 2; if (!Take(u, 2, wait)) return false; if (!u.d.sup && !Pay(u.pl, cost, false)) return false; bool hit = R() < (P[u.pl].nat.dome > 0 ? .9f : .78f) * skill * (one ? .65f : 1) * (u.jam > t ? .5f : 1); ev.Add(new Ev { k = hit ? "icept" : "imiss", x = x, z = z, ax = u.x, az = u.z, y = 9 }); return hit; }
+            bool Try(Ent u) { if (u.d.icept <= 0 || !Foe(u.pl, pl) || u.emp > t || Hyp(u.x - x, u.z - z) > u.d.icept + more) return false; bool one = u.d.mag > 0 && u.mag < 2; if (!Take(u, 2, wait)) return false; if (!u.d.sup && !Pay(u.pl, cost)) return false; bool hit = R() < (P[u.pl].nat.dome > 0 ? .9f : .78f) * skill * (one ? .65f : 1) * (u.jam > t ? .5f : 1); ev.Add(new Ev { k = hit ? "icept" : "imiss", x = x, z = z, ax = u.x, az = u.z, y = 9 }); return hit; }
             foreach (var u in units) if (Try(u)) return true; foreach (var b in blds) if (b.pl >= 0 && b.prog >= 1 && !Off(b) && Try(b)) return true; return false;
         }
 

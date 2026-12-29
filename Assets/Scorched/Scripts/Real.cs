@@ -131,6 +131,5 @@ namespace Scorched
             var far = new Wpn { ty = Dt.Blast, fx = Fx.Arc, d = 430, rg = 132 }; float own = 0; foreach (var w in new[] { d.w, d.w2, d.w3 }) if (w != null && w.rate > 0) own += Price(w) * 180 / w.rate; return (float)Math.Round((d.cost + Math.Max(20 * Price(far), own)) / 100) * 100;
         }
         public const float Store = .5f;
-        public static bool Light(Wpn w) => w.ty == Dt.Bullet || w.ty == Dt.Cmd || w.ty == Dt.Laser;
     }
 }
