@@ -105,22 +105,22 @@ namespace Scorched
             {
                 if (d == 0 || only != "" && !only.Contains(k)) continue; var S = New(n, 80 + d / 2, 94, dist); var u = S.AddU(k, 0, 80, 92); u.h = 1.57f; var t = Foe(S, "goliath", 80 + d, 92); yield return Run(.3f); S.Attack(0, new[] { u.id }, t.id); float t0 = S.t; while (S.t < t0 + 12 && S.shots.Count == 0) yield return Run(1 / 30f, 1 / 30f); yield return Strip(S.P[0].nat.id + "_" + k, gap); Is(k + " fires", S.t < t0 + 12);
             }
-            if (only != "") { Hud.Off = false; yield break; }
+            if (only == "")
             {
                 var S = New(4, 90, 90, 34); var u = S.AddU("hornet", 0, 80, 92); u.y = u.d.alt; u.h = 1.57f; var t = Foe(S, "goliath", 98, 92); S.Attack(0, new[] { u.id }, t.id); while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f, 1 / 30f); yield return Strip("hornet", .1f);
                 S = New(4, 92, 88, 44); var a = S.AddU("aegis", 0, 80, 94); a.h = 1.57f; var d = S.AddU("hornet", 1, 106, 84); d.y = d.d.alt; d.mhp = d.hp = 1e5f; S.Stop(1, new[] { d.id }); while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f, 1 / 30f); yield return Strip("aegis", .13f);
                 S = New(4, 90, 92, 34); a = S.AddU("irocket", 0, 80, 96); d = S.AddU("hornet", 1, 98, 90); d.y = d.d.alt; d.mhp = d.hp = 1e5f; while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f, 1 / 30f); yield return Strip("stinger", .12f);
             }
-            {
+            if (only == "") {
                 // a jet from the runway to its bombs, and back
                 var S = New(4, 90, 90, 40); var P = S.P[0]; for (int i = 0; i < 2; i++) S.AddB("ipower", 0, P.sx + 14, P.sz + 2 - i * 9, true); Ent af = null; for (int r = 0; r < 400 && af == null; r++) { float q = r * .7f, d = 18 + r * .1f; if (S.CanPlace("iair", 0, P.sx + Mathf.Sin(q) * d, P.sz + Mathf.Cos(q) * d)) af = S.AddB("iair", 0, P.sx + Mathf.Sin(q) * d, P.sz + Mathf.Cos(q) * d, true); }
                 var j = S.AddU("jet", 0, 0, 0); S.PadT(j, af); var t = Foe(S, "goliath", 90, 90); S.Attack(0, new[] { j.id }, t.id); float t0 = S.t; while (j.gp != 2 && S.t < t0 + 30) yield return Run(1 / 30f, 1 / 30f); for (int i = 0; i < 6; i++) { yield return Run(.35f); g.GoTo(j.x, j.z); yield return Shot("film_takeoff_" + i); } while (S.shots.Count == 0 && S.t < t0 + 60) yield return Run(1 / 30f, 1 / 30f); g.GoTo(90, 90); yield return Strip("jet", .12f); while (j.gp != 5 && S.t < t0 + 90) yield return Run(1 / 30f, 1 / 30f); for (int i = 0; i < 6; i++) { yield return Run(.6f); g.GoTo(j.x, j.z); yield return Shot("film_landing_" + i); }
             }
-            foreach (var (n, id, wait, gap) in new[] { (2, "artillery", 2.2f, .2f), (4, "mlrs", 2.2f, .2f), (0, "tomahawk", 3.2f, .2f), (2, "kinzhal", 1.75f, .16f), (4, "airstrike", 2.2f, .25f), (0, "mop", 4.1f, .18f), (5, "shahed", 2.2f, .2f), (2, "iskander", 3.6f, .18f), (1, "cnair", 2.0f, .22f) })
+            foreach (var (n, id, wait, gap) in new[] { (2, "artillery", 2.2f, .2f), (4, "mlrs", 2.2f, .2f), (0, "tomahawk", 3.2f, .2f), (2, "kinzhal", 1.75f, .16f), (4, "airstrike", 2.2f, .25f), (0, "mop", 4.1f, .18f), (5, "shahed", 2.2f, .2f), (2, "iskander", 3.6f, .18f), (1, "cnair", 1.7f, .25f), (0, "mop", 1.7f, .25f) })
             {
-                var S = New(n, 82, 88, 46); var P = S.P[0]; P.rank = 5; P.pts = 30; P.ammo = 30000; Foe(S, "goliath", 78, 86); Foe(S, "mauler", 84, 90); Foe(S, "apc", 86, 84); var a = P.nat.pw.First(q => q.id == id); for (int i = 0; i < a.lv; i++) S.Learn(0, id); Is(id + " starts", S.Ability(0, id, 82, 87)); yield return Run(wait); yield return Strip(id, gap);
+                if (only != "" && !only.Contains(id)) continue; var S = New(n, 82, 88, 46); yield return Run(.6f); var P = S.P[0]; P.rank = 5; P.pts = 30; P.ammo = 30000; Foe(S, "goliath", 78, 86); Foe(S, "mauler", 84, 90); Foe(S, "apc", 86, 84); var a = P.nat.pw.First(q => q.id == id); for (int i = 0; i < a.lv; i++) S.Learn(0, id); Is(id + " starts", S.Ability(0, id, 82, 87)); yield return Run(wait); yield return Strip(id + (wait < 2 && id == "mop" ? "plane" : ""), gap);
             }
-            {
+            if (only == "") {
                 // walking, driving and turning; a house of soldiers; the fall of a man and of an aircraft
                 var S = New(4, 84, 92, 20); var l = new System.Collections.Generic.List<int>(); for (int i = 0; i < 4; i++) { var u = S.AddU(i == 3 ? "irocket" : "conscript", 0, 78, 88 + i * 2); u.h = 1.57f; l.Add(u.id); } S.Move(0, l, 100, 92); yield return Run(.8f); yield return Strip("walk", .1f);
                 S = New(4, 84, 92, 30); var m = S.AddU("mauler", 0, 80, 92); m.h = -1.57f; S.Move(0, new[] { m.id }, 98, 92); yield return Strip("turn", .4f); var h = S.AddU("hornet", 0, 88, 92); h.y = h.d.alt; yield return Run(.2f); S.Kill(h, null); S.Kill(m, null); yield return Strip("fall", .25f);
