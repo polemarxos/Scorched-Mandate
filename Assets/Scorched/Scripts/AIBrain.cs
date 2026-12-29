@@ -37,7 +37,9 @@ namespace Scorched
         /// <summary>The building to go for: worth much, badly defended, not too far.</summary>
         Ent Goal(float cx, float cz)
         {
-            Ent q = null; float bs = -1e9f; foreach (var b in S.blds) { if (b.pl < 0 || b.d.neutral || !S.Foe(pl, b.pl) || !S.Seen(pl, b.x, b.z) && b.k != "ihq") continue; float d = Hy(b.x - cx, b.z - cz), w = b.k == "isilo" ? 4500 : b.k == "ifactory" ? 3200 : b.k == "isupply" ? 3000 : b.k == "ihq" ? 2600 : b.k == "ipower" ? 2200 : b.k == "iammo" ? 2000 : b.d.gun != null ? 1500 : 1900; if (b.pl == target) w += 700; float s = w - d * 32 - Danger(b.x, b.z, 20) * .45f; if (b.id == goal) s += 900; if (s > bs) { bs = s; q = b; } } return q;
+            Ent q = null; float bs = -1e9f; foreach (var b in S.blds) { if (b.pl < 0 || b.d.neutral || !S.Foe(pl, b.pl) || !S.Seen(pl, b.x, b.z) && b.k != "ihq") continue; float d = Hy(b.x - cx, b.z - cz), w = b.k == "isilo" ? 4500 : b.k == "ifactory" ? 3200 : b.k == "isupply" ? 3000 : b.k == "ihq" ? 2600 : b.k == "ipower" ? 2200 : b.k == "iammo" ? 2000 : b.d.gun != null ? 1500 : 1900; if (b.pl == target) w += 700; float s = w - d * 32 - Danger(b.x, b.z, 20) * .45f; if (b.id == goal) s += 900; if (s > bs) { bs = s; q = b; } }
+            // everything known is gone: the army goes and looks for the rest
+            if (q == null) { float bd = 1e9f; foreach (var b in S.blds) if (b.pl >= 0 && !b.d.neutral && S.Foe(pl, b.pl)) { float d = Hy(b.x - cx, b.z - cz); if (d < bd) { bd = d; q = b; } } } return q;
         }
         bool Mine(Ent u) => !hurt.ContainsKey(u.id) && !dodge.ContainsKey(u.id) && !duty.ContainsKey(u.id);
 

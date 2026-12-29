@@ -169,6 +169,13 @@ static class Program
             }
             Console.WriteLine(bad + " failed");
         }
+        else if (mode == "stuck")
+        {
+            // battles of the new computer against itself that find no end: what does each side have at minute 40?
+            var J = new List<(int, int, uint)>(); for (int i = 0; i < 7; i++) for (int j = i + 1; j < 7; j++) for (int g = 0; g < n; g++) J.Add((i, j, sd + (uint)J.Count * 13)); int open = 0;
+            Parallel.ForEach(J, new ParallelOptions { MaxDegreeOfParallelism = 2 }, q => { var S = new Sim(MapDef.Of("basin"), new[] { new Seat { nat = K[q.Item1], team = 0 }, new Seat { nat = K[q.Item2], team = 1 } }, q.Item3); var a = new[] { new AI(S, 0), new AI(S, 1) }; while (S.winner < 0 && S.t < 2400) { S.Step(); foreach (var x in a) x.Step(); S.ev.Clear(); } if (S.winner >= 0) return; lock (J) { open++; Console.WriteLine($"seed {q.Item3} " + string.Join(" | ", S.P.Select(p => $"{p.nat.id} {p.money:0}$ am{p.ammo:0} low{p.low} want {a[p.i].want} st {a[p.i].State} b{S.blds.Count(b => b.pl == p.i && !b.d.neutral)} hq{S.blds.Count(b => b.pl == p.i && b.k == "ihq")} dep{S.blds.Count(b => b.pl == p.i && b.k == "iammo")} doz{S.units.Count(u => u.pl == p.i && u.d.builder)} tr{S.units.Count(u => u.pl == p.i && u.k == "itruck")} piles{S.piles.Sum(w => w.amt):0} " + string.Join(" ", S.units.Where(u => u.pl == p.i && u.d.w != null).GroupBy(u => u.k).Select(w => w.Key + w.Count()))))); } });
+            Console.WriteLine($"{open} of {J.Count} open");
+        }
         else if (mode == "watch")
         {
             // one battle new against old, a line each half minute: watch COUNTRY SEED SIDE
