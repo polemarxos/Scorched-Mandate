@@ -6,5 +6,8 @@ Radar jammers: Krasukha-4, Koral, Scorpius-G, Cobra V8, and the jets EA-18G and 
 An anti-drone vehicle for every country, for example Kentavros for Greece and Drone Dome for Israel.
 Drones are no longer invisible: radar sees them from afar, the eye only from very close.
 New Guard order (key G) for every unit that fights: pick a place, a building or a unit, and it defends it and comes back. Planes take turns.
+Four more powers for every country, taken from what its army really has: Tomahawk, B-2 with GBU-57, DF-17, Iskander-M, Kinzhal, Lancet, SOM, Bora, SCALP EG, Apache patrol, Shahed-136, Fattah, Harop and more. The first five are used with Y U I O P, the others with Shift.
+Powers now take ammunition from the store: 250 at rank 1 up to 2200 at rank 5. What is missing is paid with money.
+A superweapon launch takes a large amount of ammunition, 3000 to 7400 depending on its range.
 Numbers of missiles and ranges are approximate, and simplified for the game.
 Battles saved with an older version cannot be loaded.

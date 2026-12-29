@@ -98,6 +98,11 @@ IC={
 'rounds':lambda:[tilt(lambda:round_(.3,2.5),(x,y,-1.3+.0*x),(0,(x)*.10,0),0)for x,y in((-.8,.1),(0,-.15),(.8,.1))],
 'shells':lambda:(tilt(lambda:shell(.42,2.4,GM,BK),(-.35,0,0),(0,.30,0),0),tilt(lambda:shell(.42,2.4,OL,YE),(.6,-.45,-.1),(0,.30,0),0)),
 'vest':lambda:vest(),
+'cruise':lambda:(tilt(lambda:cruise_(),(.05,0,.15),(0,1.05,0),0),fire((-1.35,.3,-.75),.28)),
+'isk':lambda:([tilt(lambda:msl_(.27,2.3,OL,BK,True,.9),(-.75+k*.95,.15*k,-1.0+.25*k),(0,.28,0),0)for k in(0,1)],[ball((-1.1+random.uniform(-.4,1.6),.4,-1.5+random.uniform(-.1,.15)),random.uniform(.18,.34),CO)for _ in range(10)]),
+'hyps':lambda:(tilt(lambda:(glider(),),(.1,-.1,.0),(0,-2.35,0),0),),
+'mop':lambda:(tilt(lambda:(lathe([(0,-1.5),(.12,-1.45),(.30,-1.0),(.36,-.6),(.36,1.05),(.28,1.3),(0,1.35)],GM,n=44),lathe([(.365,-.35),(.372,-.3),(.365,-.25)],YE,n=44),[box((cos(a)*.42,sin(a)*.42,1.1),(.55,.05,.42),OD,.01,(0,0,a))for a in(.78,2.35,3.92,5.5)]),(.25,-.2,.35),(0,.35,0),0),sand(),[box((-.75+i*.5,.3,-1.25-.05*(i%2)),(.44,.6,.3),CO,.03,(.1*i,.2*i,0))for i in range(4)]),
+'cyber':lambda:(box((0,.1,0),(1.75,.22,1.75),BK,.05),box((0,-.05,0),(1.15,.12,1.15),GM,.04),[box((s*1.02,.1,-.7+i*.28),(.34,.08,.10),BR,.01)for s in(-1,1)for i in range(6)],[box((-.7+i*.28,.1,s*1.02),(.10,.08,.34),BR,.01)for s in(-1,1)for i in range(6)],bolt(RL,.42,0,0,-.2)),
 'guard':lambda:(tor(1.5,.07,BL,(0,0,-1.25),(0,0,0)),tor(1.05,.04,BL,(0,0,-1.25),(0,0,0)),shield2(),),
 'radar':lambda:dish(),
 'rauto':lambda:(dish(.86,(.0,.2,.1)),[tilt(lambda:gear2(.62),(.95,-.9,-.85),(0,0,0),0)]),
@@ -112,6 +117,11 @@ def wr(a,m,y=-.1):
     with E((0,y,0),(0,a,0)):wrench(m)
 def screw(a):
     with E((0,.15,0),(0,a,0)):cyl((0,0,-.85),.27,1.1,YE,bev=.08);[box((.25*cos(t),.25*sin(t),-.85),(.06,.06,.9),BK,.01,(0,0,t))for t in(0,1.05,2.1,3.14,4.2,5.2)];cyl((0,0,.45),.09,1.6,ST);box((0,0,1.32),(.24,.07,.25),ST,.01)
+def cruise_():
+    lathe([(0,-1.5),(.16,-1.5),(.21,-1.35),(.21,1.0),(.17,1.3),(.08,1.5),(0,1.53)],WT,n=36);lathe([(.212,.85),(.212,.95)],RE,n=36);[box((s*.72,0,.05),(1.05,.05,.34),GM,.02,(0,s*-.28,0))for s in(-1,1)];[box((.30*cos(a),.30*sin(a),-1.3),(.5,.04,.26),GM,.01,(0,0,a))for a in(.78,2.35,3.92,5.5)];cyl((0,.24,-.8),.10,.6,GM)
+def glider():
+    mesh([(0,0,1.7),(-.95,.12,-1.1),(.95,.12,-1.1),(0,-.42,-1.1),(0,.20,-1.1),(0,-.10,1.1)],[(0,5,1),(0,2,5),(5,3,1),(5,2,3),(1,3,4),(3,2,4),(0,1,4),(0,4,2)],GM,.03);[box((s*.72,-.12,-.85),(.05,.5,.5),BK,.02,(0,0,s*.3))for s in(-1,1)]
+    lathe([(0,2.05),(.25,1.95),(.45,1.65),(.52,1.35),(.44,1.38),(.22,1.66),(0,1.78)],FI,n=30);lathe([(.24,-1.1),(.32,-1.3),(.16,-1.9),(0,-2.3)],FI,(0,0,0),n=20)
 def shield2():
     with E((0,0,.12),(0,0,0),.80):shield(ST,OL)
 def gear2(R):cyl((0,0,0),R*.82,.30,BR,(pi/2,0,0),.03);[box((R*.95*cos(a),0,R*.95*sin(a)),(.26,.28,.24),BR,.03,(0,-a,0))for a in[k*pi/4 for k in range(8)]];cyl((0,-.17,0),R*.36,.06,BK,(pi/2,0,0))
@@ -150,5 +160,5 @@ for k in(WH or IC):
     except Exception as e:
         import traceback;print('FAIL',k,repr(e),traceback.format_exc().splitlines()[-3]);continue
     sun(4.2,(1,.92,.8),(.75,.35,-.6),.05);sun(1.6,(.55,.75,1),(-.7,-.4,.5),.1)
-    c=bpy.data.cameras.new('c');c.type='ORTHO';c.ortho_scale={'drop':3.9,'mines':3.0,'line':3.9,'raid':3.9,'evac':3.9,'arty':3.9}.get(k,3.6);o=bpy.data.objects.new('c',c);S.collection.objects.link(o);d=Vector((.12,-1,.38)).normalized();o.location=d*20+Vector((0,0,{'dome':-.62,'mines':-.85,'hole':-.25}.get(k,0)));o.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();S.camera=o
+    c=bpy.data.cameras.new('c');c.type='ORTHO';c.ortho_scale={'drop':3.9,'mines':3.0,'line':3.9,'raid':3.9,'evac':3.9,'hyps':4.7,'arty':3.9}.get(k,3.6);o=bpy.data.objects.new('c',c);S.collection.objects.link(o);d=Vector((.12,-1,.38)).normalized();o.location=d*20+Vector((0,0,{'dome':-.62,'mines':-.85,'hole':-.25}.get(k,0)));o.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();S.camera=o
     S.render.filepath=OUT+k+'.png';bpy.ops.render.render(write_still=True);print('ok',k,flush=True)

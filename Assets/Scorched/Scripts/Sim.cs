@@ -209,15 +209,16 @@ namespace Scorched
         public void Rally(int pl, int bid, float x, float z) { var b = Get(bid); if (b != null && b.pl == pl) { b.rally = true; b.rx = x; b.rz = z; } }
         public void Sell(int pl, int bid) { var b = Get(bid); if (b == null || b.pl != pl || b.U || b.d.neutral) return; P[pl].money += (float)Math.Round(b.d.cost * (b.prog < 1 ? 1 : .5f)); foreach (var q in b.make) if (!q.up) P[pl].money += P[pl].U[q.u].cost; Kill(b, null, true); }
         /// <summary>A missile of the super weapon takes what is left in the store, the rest is paid.</summary>
-        public bool CanLaunch(int pl) => P[pl].ammo + P[pl].money >= P[pl].nat.swCost;
-        void PayLaunch(int pl) { var p = P[pl]; float a = Math.Min(p.ammo, p.nat.swCost), c = p.nat.swCost - a; bool had = p.ammo > 0; p.ammo -= a; p.money -= c; p.spent += c; if (had && p.ammo <= 0) ev.Add(new Ev { k = "dry", pl = pl }); }
-        public bool Super(int pl, int bid, float x, float z) { var b = Get(bid); if (b == null || b.pl != pl || b.d.sw == null || b.prog < 1 || b.sw > 0 || P[pl].low || !CanLaunch(pl)) return false; PayLaunch(pl); b.sw = P[pl].nat.swCd; strikes.Add(MkStrike(b.d.sw, pl, x, z, b)); ev.Add(new Ev { k = "launch", s = b.d.sw, pl = pl, x = b.x, z = b.z, ax = x, az = z, id = b.id }); return true; }
+        public bool CanLaunch(int pl) => CanSpend(pl, P[pl].nat.swCost);
+        public bool CanSpend(int pl, float c) => P[pl].ammo + P[pl].money >= c;
+        void Spend(int pl, float all) { var p = P[pl]; float a = Math.Min(p.ammo, all), c = all - a; bool had = p.ammo > 0; p.ammo -= a; p.money -= c; p.spent += c; if (had && p.ammo <= 0) ev.Add(new Ev { k = "dry", pl = pl }); }
+        public bool Super(int pl, int bid, float x, float z) { var b = Get(bid); if (b == null || b.pl != pl || b.d.sw == null || b.prog < 1 || b.sw > 0 || P[pl].low || !CanLaunch(pl)) return false; Spend(pl, P[pl].nat.swCost); b.sw = P[pl].nat.swCd; strikes.Add(MkStrike(b.d.sw, pl, x, z, b)); ev.Add(new Ev { k = "launch", s = b.d.sw, pl = pl, x = b.x, z = b.z, ax = x, az = z, id = b.id }); return true; }
         public static Pw PwOf(Player p, string id) { foreach (var a in p.nat.pw) if (a.id == id) return a; return null; }
         public bool Learn(int pl, string id) { var p = P[pl]; var a = PwOf(p, id); if (a == null || p.pts < 1 || p.rank < a.rank || p.Ab(id) >= a.lv) return false; p.pts--; p.ab[id] = p.Ab(id) + 1; if (!p.cds.ContainsKey(id)) p.cds[id] = 0; ev.Add(new Ev { k = "learn", pl = pl, s = id }); return true; }
         public bool Ability(int pl, string id, float x, float z)
         {
-            var p = P[pl]; var a = PwOf(p, id); int lv = p.Ab(id); if (a == null || lv < 1 || p.Cd(id) > 0) return false; var K = Data.Kinds[a.ty]; if (K.self) { x = p.sx; z = p.sz; } else { if (x < 1 || z < 1 || x > N - 1 || z > N - 1) return false; if (K.see && (p.vis[((int)z >> 1) * F + ((int)x >> 1)] == 0 || (a.ty != "dome" && a.ty != "mines" && !Free(x, z)))) return false; if (a.ty == "hole" && !CanPlace("rtunnel", pl, x, z)) return false; }
-            p.cds[id] = K.cd; Cast(pl, a.ty, lv, x, z); ev.Add(new Ev { k = "ability", s = id, s2 = a.ty, pl = pl, x = x, z = z, n = lv }); return true;
+            var p = P[pl]; var a = PwOf(p, id); int lv = p.Ab(id); if (a == null || lv < 1 || p.Cd(id) > 0 || !CanSpend(pl, a.Cost)) return false; var K = Data.Kinds[a.ty]; if (K.self) { x = p.sx; z = p.sz; } else { if (x < 1 || z < 1 || x > N - 1 || z > N - 1) return false; if (K.see && (p.vis[((int)z >> 1) * F + ((int)x >> 1)] == 0 || (a.ty != "dome" && a.ty != "mines" && !Free(x, z)))) return false; if (a.ty == "hole" && !CanPlace("rtunnel", pl, x, z)) return false; }
+            p.cds[id] = K.cd; Spend(pl, a.Cost); Cast(pl, a.ty, lv, x, z); ev.Add(new Ev { k = "ability", s = id, s2 = a.ty, pl = pl, x = x, z = z, n = lv }); return true;
         }
         void SetOrd(Ent u, Ord o) { u.ord = o; u.tg = 0; u.stall = 0; u.look = 0; if (o.k == O.Idle) { u.gx = u.x; u.gz = u.z; u.hasG = true; } }
         void Next(Ent u) { if (u.q.Count > 0) { var o = u.q[0]; u.q.RemoveAt(0); SetOrd(u, o); } else SetOrd(u, new Ord(O.Idle)); }

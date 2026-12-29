@@ -53,7 +53,7 @@ namespace Scorched
                 yield return Burnt();
                 Set("cross", (9, 4, 0), (2, 3, 1), (3, 2, 0), (1, 6, 1)); g.StartBattle(5); Skip(700, new AI(g.S, 0, 300)); g.won = true; g.mode = Mode.End; yield return Shot("graph"); g.Demo(); g.H.page = 2; g.Scan(); yield return Shot("menu_saves"); g.H.page = 0; foreach (var f in g.saves.ToArray()) g.Forget(f); yield return Menus();
             }
-            if (sc == "menus") yield return Menus(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals();
+            if (sc == "menus") yield return Menus(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers();
             if (sc == "all" || sc == "maps") foreach (var (m, n) in new[] { ("pass", 0), ("river", 1), ("cross", 3), ("ring", 5), ("isles", 6), ("ice6", 1), ("great8", 0), ("strait12", 4), ("giants16", 2) })
                 {
                     var d = MapDef.Of(m); var s = Enumerable.Range(0, d.Players).Select(i => (i == 0 ? 9 : 2, (n + i) % 7, i % 2)).ToArray(); Set(m, s); g.StartBattle(9); var me = new AI(g.S, 0, 300); Skip(40, me); yield return Run(1); yield return Shot("map_" + m + "_0"); Skip(m == "ring" ? 330 : 420, me); FindFight(); yield return Run(1.5f); yield return Shot("map_" + m + "_1"); if (d.bridges != null) { var b = d.Fold(d.bridges[1].x, d.bridges[1].z)[0]; Reveal(); g.GoTo(b.x, b.z); g.V.dist = 60; yield return Run(.6f); yield return Shot("map_" + m + "_2"); } Debug.Log($"[Test] {m} t {g.S.t:0} units {g.S.units.Count} houses held {g.S.blds.Count(b => b.d.neutral && b.inside != null)} errors {errors}");
@@ -93,6 +93,17 @@ namespace Scorched
                 Set("basin", (9, 4, 0), (2, 2, 1)); g.StartBattle(5); Reveal(); var S = g.S; var P = S.P[0]; P.money = 50000; P.ammo = 500; var dep = S.DepotOf(0); g.sel = new System.Collections.Generic.List<int> { dep.id }; Is("a truck is ordered", S.Train(0, dep.id, "atruck")); S.AddU("recon", 0, dep.x - 6, dep.z - 10); g.V.dist = 44; g.GoTo(dep.x, dep.z - 4); float t0 = S.t; Ent tr = null; while (S.t < t0 + 60 && tr == null) { yield return Run(.2f, 1 / 15f); tr = S.units.FirstOrDefault(u => u.k == "atruck"); } yield return Run(3, 1 / 15f); yield return Shot("truck"); t0 = S.t; while (S.t < t0 + 60 && P.ammo < 2000) yield return Run(.2f, 1 / 15f); Is("the ammunition arrives", P.ammo >= 2000); yield return Shot("delivered");
                 for (int i = 0; i < 4; i++) S.AddU("aegis", 0, 80 + i % 2 * 7, 78 + i / 2 * 7); S.AddB("ipower", 1, 44, 40, true); S.AddB("ipower", 1, 52, 40, true); Ent silo = null; for (int r = 0; r < 300 && silo == null; r++) { float a = r * .7f, d = 14 + r * .1f; var Q = S.P[1]; if (S.CanPlace("isilo", 1, Q.sx + Mathf.Sin(a) * d, Q.sz + Mathf.Cos(a) * d)) silo = S.AddB("isilo", 1, Q.sx + Mathf.Sin(a) * d, Q.sz + Mathf.Cos(a) * d, true); } S.Step(); silo.sw = 0; g.sel.Clear(); g.V.dist = 60; g.GoTo(84, 82); Is("a nuclear missile is on its way", S.Super(1, silo.id, 84, 82)); yield return Run(8.55f, 1 / 15f); yield return Shot("intercept");
             }
+        }
+        /// <summary>The powers of every country: the panel with all of them, the buttons on the right, and the new ones on an enemy base.</summary>
+        IEnumerator Powers()
+        {
+            for (int n = 0; n < 7; n++)
+            {
+                Set("basin", (9, n, 0), (2, (n + 3) % 7, 1)); g.StartBattle(5); Reveal(); g.ai.Clear(); var S = g.S; var P = S.P[0]; P.rank = 5; P.pts = 40; P.ammo = P.ammo0 = 30000; S.AddB("ifactory", 1, 84, 84, true); S.AddB("ipower", 1, 74, 84, true); S.AddU("radar", 1, 79, 91); for (int i = 0; i < 5; i++) S.AddU("mauler", 1, 74 + i * 4, 77); g.sel.Clear(); g.V.dist = 50; g.GoTo(81, 86); yield return Run(.5f, 1 / 15f);
+                foreach (var a in P.nat.pw) for (int i = 0; i < a.lv; i++) S.Learn(0, a.id); P.pts = 2; g.genOn = true; yield return Shot("powers_" + P.nat.id); g.genOn = false; Is("nine powers", g.MyPowers().Count == 9);
+                foreach (var a in P.nat.pw) if (a.rank == 4 || a.rank == 5 && (a.ty == "hyps" || a.ty == "mop")) { float am = P.ammo; Is(a.id + " starts", S.Ability(0, a.id, 81, a.ty == "drop" ? 96 : 83)); Is(a.id + " takes " + a.Cost + " ammunition", Mathf.Abs(am - P.ammo - a.Cost) < 1); yield return Run(a.ty == "hyps" ? 2.75f : a.ty == "mop" ? 5.15f : a.ty == "cyber" ? .4f : 5, 1 / 15f); yield return Shot("pw_" + P.nat.id + "_" + a.id); yield return Run(4, 1 / 15f); }
+            }
+            { var S = g.S; var P = S.P[0]; P.ammo = 0; P.money = 100; foreach (var a in P.nat.pw) P.cds[a.id] = 0; Is("without ammunition and money nothing starts", !S.Ability(0, P.nat.pw[0].id, 81, 83) && !S.CanLaunch(0)); }
         }
         /// <summary>The war of the radars: guard, missiles against radar, silence, jamming, drones and the vehicle against them.</summary>
         IEnumerator Signals()
