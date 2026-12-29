@@ -25,10 +25,10 @@ namespace Scorched
         public static int Size(Ent u) => u.d.ar == Ar.Inf ? 1 : 4; public int Load { get { int n = 0; if (inside != null) foreach (var u in inside) n += Size(u); return n; } } public int Room => d.hold - Load;
     }
     public class Pile { public int id; public float x, z, amt, max; }
-    public class Shot { public int id, t, src, pl, box; public float x, z, y, x0, z0, tx, tz, D, d, wait, side; public Wpn w; public bool home, air, go; public float vx, vy, vz, life, cx, cz; public int tried; public bool seen, off; }
+    public class Shot { public int id, t, src, pl, box; public float x, z, y, x0, z0, tx, tz, D, d, wait, side; public Wpn w; public bool home, air, go; public float vx, vy, vz, life, cx, cz, mx, my, mz; public int tried; public bool seen, off; }
     public class Zone { public string k; public float x, z, r, t, d, arm; public int pl; }
     public class Pt { public float x, z, t, r, d, s; public bool inc; }
-    public class Strike { public float big = 1; public string k; public int pl, n, c; public float x, z, sx, sz, t, gap, r, d, a, st, w, q; public List<Pt> pts; public string[] L; public bool e; }
+    public class Strike { public float big = 1; /* m: what comes down, for the picture */ public string k, m; public int inc; public int pl, n, c; public float x, z, sx, sz, t, gap, r, d, a, st, w, q; public List<Pt> pts; public string[] L; public bool e; }
     /// <summary>Something that happened this step, for the picture and the sound.</summary>
     public class Ev { public string k, s, s2; public int id, id2, pl = -1, n; public float x, z, ax, az, y, a, r, v; public bool air, big, b; public Fx fx; public Ar ar; }
 

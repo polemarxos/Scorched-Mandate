@@ -53,7 +53,7 @@ namespace Scorched
                 yield return Burnt();
                 Set("cross", (9, 4, 0), (2, 3, 1), (3, 2, 0), (1, 6, 1)); g.StartBattle(5); Skip(700, new AI(g.S, 0, 300)); g.won = true; g.mode = Mode.End; yield return Shot("graph"); g.Demo(); g.H.page = 2; g.Scan(); yield return Shot("menu_saves"); g.H.page = 0; foreach (var f in g.saves.ToArray()) g.Forget(f); yield return Menus();
             }
-            if (sc == "menus") yield return Menus(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers();
+            if (sc == "menus") yield return Menus(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers(); if (sc == "films") yield return Films();
             if (sc == "all" || sc == "maps") foreach (var (m, n) in new[] { ("pass", 0), ("river", 1), ("cross", 3), ("ring", 5), ("isles", 6), ("ice6", 1), ("great8", 0), ("strait12", 4), ("giants16", 2) })
                 {
                     var d = MapDef.Of(m); var s = Enumerable.Range(0, d.Players).Select(i => (i == 0 ? 9 : 2, (n + i) % 7, i % 2)).ToArray(); Set(m, s); g.StartBattle(9); var me = new AI(g.S, 0, 300); Skip(40, me); yield return Run(1); yield return Shot("map_" + m + "_0"); Skip(m == "ring" ? 330 : 420, me); FindFight(); yield return Run(1.5f); yield return Shot("map_" + m + "_1"); if (d.bridges != null) { var b = d.Fold(d.bridges[1].x, d.bridges[1].z)[0]; Reveal(); g.GoTo(b.x, b.z); g.V.dist = 60; yield return Run(.6f); yield return Shot("map_" + m + "_2"); } Debug.Log($"[Test] {m} t {g.S.t:0} units {g.S.units.Count} houses held {g.S.blds.Count(b => b.d.neutral && b.inside != null)} errors {errors}");
@@ -93,6 +93,37 @@ namespace Scorched
                 Set("basin", (9, 4, 0), (2, 2, 1)); g.StartBattle(5); Reveal(); var S = g.S; var P = S.P[0]; P.money = 50000; P.ammo = 500; var dep = S.DepotOf(0); g.sel = new System.Collections.Generic.List<int> { dep.id }; Is("a truck is ordered", S.Train(0, dep.id, "atruck")); S.AddU("recon", 0, dep.x - 6, dep.z - 10); g.V.dist = 44; g.GoTo(dep.x, dep.z - 4); float t0 = S.t; Ent tr = null; while (S.t < t0 + 60 && tr == null) { yield return Run(.2f, 1 / 15f); tr = S.units.FirstOrDefault(u => u.k == "atruck"); } yield return Run(3, 1 / 15f); yield return Shot("truck"); t0 = S.t; while (S.t < t0 + 60 && P.ammo < 2000) yield return Run(.2f, 1 / 15f); Is("the ammunition arrives", P.ammo >= 2000); yield return Shot("delivered");
                 for (int i = 0; i < 4; i++) S.AddU("aegis", 0, 80 + i % 2 * 7, 78 + i / 2 * 7); S.AddB("ipower", 1, 44, 40, true); S.AddB("ipower", 1, 52, 40, true); Ent silo = null; for (int r = 0; r < 300 && silo == null; r++) { float a = r * .7f, d = 14 + r * .1f; var Q = S.P[1]; if (S.CanPlace("isilo", 1, Q.sx + Mathf.Sin(a) * d, Q.sz + Mathf.Cos(a) * d)) silo = S.AddB("isilo", 1, Q.sx + Mathf.Sin(a) * d, Q.sz + Mathf.Cos(a) * d, true); } S.Step(); silo.sw = 0; g.sel.Clear(); g.V.dist = 60; g.GoTo(84, 82); Is("a nuclear missile is on its way", S.Super(1, silo.id, 84, 82)); yield return Run(8.55f, 1 / 15f); yield return Shot("intercept");
             }
+        }
+        /// <summary>Six pictures in a row of everything that moves, to look at it frame by frame.</summary>
+        IEnumerator Films()
+        {
+            IEnumerator Strip(string n, float gap, int c = 6) { for (int i = 0; i < c; i++) { yield return Run(gap, 1 / 30f); yield return Shot("film_" + n + "_" + i); } }
+            Sim New(int a, float x, float z, float dist) { Set("basin", (9, a, 0), (2, 3, 1)); g.StartBattle(5); Reveal(); g.ai.Clear(); var S = g.S; foreach (var b in S.blds.Where(b => b.d.neutral).ToList()) S.Kill(b, null, true); S.ev.Clear(); g.sel.Clear(); Hud.Off = true; g.V.dist = dist; g.GoTo(x, z); return S; }
+            Ent Foe(Sim S, string k, float x, float z) { var u = S.AddU(k, 1, x, z); u.mhp = u.hp = 1e5f; u.emp = 1e9f; if (u.d.hover) u.y = u.d.alt; return u; }
+            foreach (var (n, k, d, gap, dist) in new[] { (4, "rockettruck", 34f, .28f, 40f), (5, "rockettruck", 34f, .28f, 40f), (5, "longbow", 40f, .3f, 46f), (4, "siege", 34f, .24f, 40f), (4, "irocket", 17f, .12f, 22f), (4, "mauler", 14f, .1f, 22f), (1, "stormrack", 36f, .3f, 42f), (4, "destroyer", 0f, 0f, 0f) })
+            {
+                if (d == 0) continue; var S = New(n, 80 + d / 2, 94, dist); var u = S.AddU(k, 0, 80, 92); u.h = 1.57f; var t = Foe(S, "goliath", 80 + d, 92); yield return Run(.3f); S.Attack(0, new[] { u.id }, t.id); float t0 = S.t; while (S.t < t0 + 12 && S.shots.Count == 0) yield return Run(1 / 30f, 1 / 30f); yield return Strip(S.P[0].nat.id + "_" + k, gap); Is(k + " fires", S.t < t0 + 12);
+            }
+            {
+                var S = New(4, 90, 90, 34); var u = S.AddU("hornet", 0, 80, 92); u.y = u.d.alt; u.h = 1.57f; var t = Foe(S, "goliath", 98, 92); S.Attack(0, new[] { u.id }, t.id); while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f, 1 / 30f); yield return Strip("hornet", .1f);
+                S = New(4, 92, 88, 44); var a = S.AddU("aegis", 0, 80, 94); a.h = 1.57f; var d = S.AddU("hornet", 1, 106, 84); d.y = d.d.alt; d.mhp = d.hp = 1e5f; S.Stop(1, new[] { d.id }); while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f, 1 / 30f); yield return Strip("aegis", .13f);
+                S = New(4, 90, 92, 34); a = S.AddU("irocket", 0, 80, 96); d = S.AddU("hornet", 1, 98, 90); d.y = d.d.alt; d.mhp = d.hp = 1e5f; while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f, 1 / 30f); yield return Strip("stinger", .12f);
+            }
+            {
+                // a jet from the runway to its bombs, and back
+                var S = New(4, 90, 90, 40); var P = S.P[0]; for (int i = 0; i < 2; i++) S.AddB("ipower", 0, P.sx + 14, P.sz + 2 - i * 9, true); Ent af = null; for (int r = 0; r < 400 && af == null; r++) { float q = r * .7f, d = 18 + r * .1f; if (S.CanPlace("iair", 0, P.sx + Mathf.Sin(q) * d, P.sz + Mathf.Cos(q) * d)) af = S.AddB("iair", 0, P.sx + Mathf.Sin(q) * d, P.sz + Mathf.Cos(q) * d, true); }
+                var j = S.AddU("jet", 0, 0, 0); S.PadT(j, af); var t = Foe(S, "goliath", 90, 90); S.Attack(0, new[] { j.id }, t.id); float t0 = S.t; while (j.gp != 2 && S.t < t0 + 30) yield return Run(1 / 30f, 1 / 30f); for (int i = 0; i < 6; i++) { yield return Run(.35f); g.GoTo(j.x, j.z); yield return Shot("film_takeoff_" + i); } while (S.shots.Count == 0 && S.t < t0 + 60) yield return Run(1 / 30f, 1 / 30f); g.GoTo(90, 90); yield return Strip("jet", .12f); while (j.gp != 5 && S.t < t0 + 90) yield return Run(1 / 30f, 1 / 30f); for (int i = 0; i < 6; i++) { yield return Run(.6f); g.GoTo(j.x, j.z); yield return Shot("film_landing_" + i); }
+            }
+            foreach (var (n, id, wait, gap) in new[] { (2, "artillery", 2.2f, .2f), (4, "mlrs", 2.2f, .2f), (0, "tomahawk", 3.2f, .2f), (2, "kinzhal", 1.75f, .16f), (4, "airstrike", 2.2f, .25f), (0, "mop", 4.1f, .18f), (5, "shahed", 2.2f, .2f), (2, "iskander", 3.6f, .18f) })
+            {
+                var S = New(n, 82, 88, 46); var P = S.P[0]; P.rank = 5; P.pts = 30; P.ammo = 30000; Foe(S, "goliath", 78, 86); Foe(S, "mauler", 84, 90); Foe(S, "apc", 86, 84); var a = P.nat.pw.First(q => q.id == id); for (int i = 0; i < a.lv; i++) S.Learn(0, id); Is(id + " starts", S.Ability(0, id, 82, 87)); yield return Run(wait); yield return Strip(id, gap);
+            }
+            {
+                // walking, driving and turning; a house of soldiers; the fall of a man and of an aircraft
+                var S = New(4, 84, 92, 20); var l = new System.Collections.Generic.List<int>(); for (int i = 0; i < 4; i++) { var u = S.AddU(i == 3 ? "irocket" : "conscript", 0, 78, 88 + i * 2); u.h = 1.57f; l.Add(u.id); } S.Move(0, l, 100, 92); yield return Run(.8f); yield return Strip("walk", .1f);
+                S = New(4, 84, 92, 30); var m = S.AddU("mauler", 0, 80, 92); m.h = -1.57f; S.Move(0, new[] { m.id }, 98, 92); yield return Strip("turn", .4f); var h = S.AddU("hornet", 0, 88, 92); h.y = h.d.alt; yield return Run(.2f); S.Kill(h, null); S.Kill(m, null); yield return Strip("fall", .25f);
+            }
+            Hud.Off = false;
         }
         /// <summary>The powers of every country: the panel with all of them, the buttons on the right, and the new ones on an enemy base.</summary>
         IEnumerator Powers()

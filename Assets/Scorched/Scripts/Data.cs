@@ -9,7 +9,7 @@ namespace Scorched
 
     public class Wpn
     {
-        public Dt ty; public Fx fx; public float d, rate, rg, rga, min, v = 30, aoe, aird, gap = .12f, spread, infx = 1; public int burst = 1; public bool air, twin; /* arm: flies at radars that transmit; slow: a loitering drone; dr: only against drones */ public bool arm, slow, dr;
+        public Dt ty; public Fx fx; public float d, rate, rg, rga, min, v = 30, aoe, aird, gap = .12f, spread, infx = 1; public int burst = 1; public bool air, twin; /* arm: flies at radars that transmit; slow: a loitering drone; dr: only against drones */ /* gun: a howitzer, shells and no rockets */ public bool arm, slow, dr, gun;
         public Wpn Copy() => (Wpn)MemberwiseClone();
         /// <summary>Range against something in the air.</summary>
         public float Rga => rga > 0 ? rga : rg;
@@ -45,8 +45,8 @@ namespace Scorched
         public const float DT = 1f / 15f;
         // damage type (row) against armour (column): infantry, light, tank, air, building
         static readonly float[,] Dmg = {
-            { 1, 1, 1, 1, .8f }, { 1.25f, .75f, .3f, 0, .7f }, { 0, 0, 0, 1.6f, 0 }, { 1, .55f, .16f, .9f, .12f }, { .35f, 1, 1, 0, .75f },
-            { .22f, 1.05f, 1.05f, 1.3f, .8f }, { 1.7f, .3f, .15f, 0, .3f }, { 1.1f, 1, .65f, 0, 1.35f }, { 1, 1, 1, 0, 1 }, { 1, 1, 1, 1, 1 } };
+            { 1, 1, 1, 1, .8f }, { 1.25f, .7f, .22f, 0, .7f }, { 0, 0, 0, 1.6f, 0 }, { 1, .5f, .03f, .9f, .08f }, { 1, 1, 1, 0, .75f },
+            { .15f, 1.15f, 1.3f, 1.3f, .7f }, { 1.7f, .3f, .15f, 0, .3f }, { 1.1f, 1, .65f, 0, 1.35f }, { 1, 1, 1, 0, 1 }, { 1, 1, 1, 1, 1 } };
         public static float Mul(Dt t, Ar a) => Dmg[(int)t, (int)a];
         /// <summary>Points for each rank (value of what you destroy) and the points to spend that it gives.</summary>
         public static readonly float[] Rank = { 0, 0, 7000, 18000, 34000, 55000 }; public static readonly int[] Pts = { 0, 1, 2, 2, 2, 4 };
@@ -88,24 +88,24 @@ namespace Scorched
             new Def{id="atruck",n="Ammo Truck",cost=1400,t=12,hp=340,sp=5,ar=Ar.Light,r=1.1f,sight=12},
             new Def{id="recon",n="Recon Drone",drone=true,stealth=true,cost=500,t=9,hp=90,sp=9,ar=Ar.Air,r=1,sight=36,fly=true,hover=true,orbit=7,alt=13},
             new Def{id="conscript",n="Riflemen",cost=300,t=6,hp=130,sp=2.9f,ar=Ar.Inf,r=.42f,sight=16,w=new Wpn{ty=Dt.Bullet,d=9,rate=.45f,rg=11,fx=Fx.Mg},num=2,cap=true},
-            new Def{id="irocket",n="Rocket Trooper",cost=300,t=5,hp=115,sp=2.6f,ar=Ar.Inf,r=.42f,sight=17,w=new Wpn{ty=Dt.Rocket,d=38,rate=2.1f,rg=15,air=true,fx=Fx.Rocket,v=26,rga=19},cap=true},
+            new Def{id="irocket",n="Rocket Trooper",cost=300,t=5,hp=115,sp=2.6f,ar=Ar.Inf,r=.42f,sight=17,w=new Wpn{ty=Dt.Rocket,d=112,rate=5,rg=15,air=true,fx=Fx.Rocket,v=26,rga=19},cap=true},
             new Def{id="apc",n="Troop Carrier",cost=800,t=8,hp=520,sp=5.8f,ar=Ar.Light,r=1.45f,sight=16,w=new Wpn{ty=Dt.Bullet,d=12,rate=.2f,rg=12,air=true,rga=16,fx=Fx.Mg2},tur=true,hold=8,ports=true},
             new Def{id="skylift",n="Skylift",cost=1200,t=13,hp=560,sp=9,ar=Ar.Air,r=2.1f,sight=18,fly=true,hover=true,alt=8,hold=10},
             new Def{id="commando",n="Commando",cost=650,t=9,hp=220,sp=3.5f,ar=Ar.Inf,r=.42f,sight=20,w=new Wpn{ty=Dt.Cmd,d=26,rate=.5f,rg=14,fx=Fx.Mg},cap=true,stealth=true},
-            new Def{id="mauler",n="Battle Tank",cost=900,t=10,hp=500,sp=4.4f,ar=Ar.Tank,r=1.5f,sight=16,w=new Wpn{ty=Dt.Shell,d=62,rate=2,rg=14,fx=Fx.Shell,v=60,aoe=.8f},tur=true,crush=true},
-            new Def{id="goliath",n="Goliath",cost=1800,t=18,hp=1150,sp=2.9f,ar=Ar.Tank,r=2,sight=16,w=new Wpn{ty=Dt.Shell,d=84,rate=2.2f,rg=15.5f,fx=Fx.Shell,v=60,aoe=1.4f,twin=true,burst=2},tur=true,crush=true},
+            new Def{id="mauler",n="Battle Tank",cost=900,t=10,hp=500,sp=4.4f,ar=Ar.Tank,r=1.5f,sight=16,w=new Wpn{ty=Dt.Shell,d=62,rate=2,rg=14,fx=Fx.Shell,v=60,aoe=1.3f},w2=new Wpn{ty=Dt.Bullet,d=8,rate=.2f,rg=11,fx=Fx.Mg},tur=true,crush=true},
+            new Def{id="goliath",n="Goliath",cost=1800,t=18,hp=1150,sp=2.9f,ar=Ar.Tank,r=2,sight=16,w=new Wpn{ty=Dt.Shell,d=84,rate=2.2f,rg=15.5f,fx=Fx.Shell,v=60,aoe=1.6f,twin=true,burst=2},w2=new Wpn{ty=Dt.Bullet,d=9,rate=.2f,rg=11,fx=Fx.Mg},tur=true,crush=true},
             new Def{id="radar",n="Radar Truck",cost=900,t=9,hp=360,sp=5.2f,ar=Ar.Light,r=1.25f,sight=46,tur=true,detect=true,emit=true},
             new Def{id="flaktrack",n="Flak Truck",cost=800,t=8,hp=330,sp=5.4f,ar=Ar.Light,r=1.2f,sight=18,w=new Wpn{ty=Dt.Bullet,d=23,rate=.26f,rg=13,air=true,rga=21,fx=Fx.Flak},tur=true},
             new Def{id="guntruck",n="Strike Car",cost=700,t=7,hp=300,sp=7,ar=Ar.Light,r=1.2f,sight=18,w=new Wpn{ty=Dt.Bullet,d=14,rate=.17f,rg=13,air=true,rga=20,fx=Fx.Mg2},tur=true},
             new Def{id="rockettruck",n="Rocket Truck",cost=1200,t=13,hp=210,sp=5.2f,ar=Ar.Light,r=1.25f,sight=16,w=new Wpn{ty=Dt.Blast,d=48,rate=8,rg=58,min=18,fx=Fx.Arc,v=28,aoe=2.6f,burst=8,gap=.16f,spread=2.6f}},
             new Def{id="jet",n="Kestrel Jet",cost=1300,t=16,hp=230,sp=24,ar=Ar.Air,r=1.4f,sight=14,w=new Wpn{ty=Dt.Blast,d=165,rate=.35f,rg=15,fx=Fx.Rocket,v=38,aoe=2.2f},fly=true,ammo=2},
-            new Def{id="hornet",n="Hornet",cost=1500,t=16,hp=420,sp=9,ar=Ar.Air,r=1.6f,sight=20,w=new Wpn{ty=Dt.Rocket,d=46,rate=1.15f,rg=15,fx=Fx.Rocket,v=34,burst=2,twin=true},fly=true,hover=true,alt=7},
+            new Def{id="hornet",n="Hornet",cost=1500,t=16,hp=420,sp=9,ar=Ar.Air,r=1.6f,sight=20,w=new Wpn{ty=Dt.Rocket,d=84,rate=2.6f,rg=15,fx=Fx.Rocket,v=34,burst=2,twin=true},w2=new Wpn{ty=Dt.Bullet,d=16,rate=.2f,rg=12,fx=Fx.Mg2},fly=true,hover=true,alt=7},
             new Def{id="falcon",n="Falcon Drone",drone=true,stealth=true,cost=1100,t=10,hp=170,sp=10,ar=Ar.Air,r=1.2f,sight=24,w=new Wpn{ty=Dt.Blast,d=90,rate=3.4f,rg=17,fx=Fx.Rocket,v=32,aoe=1.6f},fly=true,hover=true,orbit=9,alt=10},
             new Def{id="stormrack",n="Stormrack",cost=1500,t=16,hp=260,sp=4.4f,ar=Ar.Light,r=1.6f,sight=16,w=new Wpn{ty=Dt.Blast,d=36,rate=10,rg=60,min=18,fx=Fx.Arc,v=29,aoe=2.6f,burst=15,gap=.12f,spread=3.4f},tur=true},
             new Def{id="behemoth",n="Behemoth",cost=3000,t=28,hp=2100,sp=2.4f,ar=Ar.Tank,r=2.5f,sight=17,w=new Wpn{ty=Dt.Shell,d=80,rate=2.5f,rg=16,fx=Fx.Shell,v=60,aoe=1.6f,burst=3},w2=new Wpn{ty=Dt.Rocket,d=34,rate=1.6f,rg=15,air=true,rga=20,fx=Fx.Rocket,v=28,burst=2},tur=true,crush=true},
             new Def{id="aegis",detect=true,emit=true,n="Aegis Battery",cost=1400,t=14,hp=360,sp=4.6f,ar=Ar.Light,r=1.6f,sight=26,w=new Wpn{ty=Dt.Sam,d=120,rate=1.7f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=15},
             new Def{id="longbow",n="Longbow Launcher",cost=1700,t=17,hp=260,sp=4.2f,ar=Ar.Light,r=1.7f,sight=15,w=new Wpn{ty=Dt.Blast,d=430,rate=15,rg=88,min=26,fx=Fx.Arc,v=36,aoe=4.6f,spread=1.1f}},
-            new Def{id="siege",n="Siege Gun",cost=1900,t=19,hp=420,sp=3.2f,ar=Ar.Light,r=1.9f,sight=16,w=new Wpn{ty=Dt.Blast,d=300,rate=6.5f,rg=33,min=9,fx=Fx.Arc,v=30,aoe=4,spread=.7f}},
+            new Def{id="siege",n="Siege Gun",cost=1900,t=19,hp=420,sp=3.2f,ar=Ar.Light,r=1.9f,sight=16,w=new Wpn{gun=true,ty=Dt.Blast,d=300,rate=6.5f,rg=33,min=9,fx=Fx.Arc,v=30,aoe=4,spread=.7f}},
             new Def{id="burrower",n="Burrower",cost=1600,t=16,hp=900,sp=4.6f,ar=Ar.Tank,r=1.7f,sight=13,w=new Wpn{ty=Dt.Cmd,d=150,rate=.9f,rg=4,fx=Fx.Mg},crush=true,stealth=true},
             new Def{id="valkyrie",n="Valkyrie",cost=5000,t=38,hp=4200,sp=5,ar=Ar.Air,r=3.4f,sight=26,w=new Wpn{ty=Dt.Rocket,d=80,rate=1.5f,rg=19,air=true,fx=Fx.Rocket,v=34,burst=4},w2=new Wpn{ty=Dt.Bullet,d=22,rate=.14f,rg=15,air=true,fx=Fx.Mg2},fly=true,hover=true,alt=9,sup=true},
             new Def{id="colossus",n="Colossus",cost=5000,t=38,hp=6500,sp=2.1f,ar=Ar.Tank,r=3.6f,sight=20,w=new Wpn{ty=Dt.Shell,d=150,rate=2.4f,rg=18,fx=Fx.Shell,v=60,aoe=2,twin=true,burst=2},w2=new Wpn{ty=Dt.Blast,d=42,rate=9,rg=64,min=18,fx=Fx.Arc,v=30,aoe=2.6f,burst=24,gap=.09f,spread=4},tur=true,crush=true,sup=true},
@@ -114,7 +114,7 @@ namespace Scorched
             new Def{id="kerberos",n="Kerberos",cost=5000,t=38,hp=6200,sp=2.5f,ar=Ar.Tank,r=3.4f,sight=22,w=new Wpn{ty=Dt.Shell,d=210,rate=2.2f,rg=18,fx=Fx.Shell,v=62,aoe=2.2f},w2=new Wpn{ty=Dt.Shell,d=115,rate=1.7f,rg=16.5f,fx=Fx.Shell,v=62,aoe=1.4f},w3=new Wpn{ty=Dt.Shell,d=115,rate=1.7f,rg=16.5f,fx=Fx.Shell,v=62,aoe=1.4f},tur=true,crush=true,laz=15,sup=true},
             new Def{id="zagros",n="Zagros",cost=5000,t=38,hp=3600,sp=2.6f,ar=Ar.Light,r=3.4f,sight=18,w=new Wpn{ty=Dt.Blast,d=380,rate=17,rg=96,min=26,fx=Fx.Arc,v=38,aoe=5,burst=6,gap=.5f,spread=5},w2=new Wpn{ty=Dt.Bullet,d=20,rate=.16f,rg=15,air=true,rga=21,fx=Fx.Mg2},sup=true},
             new Def{id="sentinel",n="Sentinel",cost=5000,t=38,hp=5400,sp=3.2f,ar=Ar.Tank,r=3.2f,sight=22,w=new Wpn{ty=Dt.Laser,d=46,rate=.2f,rg=19,air=true,rga=22,fx=Fx.Laser},tur=true,crush=true,icept=16,aps=1,sup=true},
-            new Def{id="rampart",n="Rampart",cost=1700,t=17,hp=980,sp=3.8f,ar=Ar.Tank,r=1.85f,sight=17,w=new Wpn{ty=Dt.Shell,d=104,rate=2,rg=15.5f,fx=Fx.Shell,v=66,aoe=1.1f},tur=true,crush=true,aps=3.5f},
+            new Def{id="rampart",n="Rampart",cost=1700,t=17,hp=980,sp=3.8f,ar=Ar.Tank,r=1.85f,sight=17,w=new Wpn{ty=Dt.Shell,d=104,rate=2,rg=15.5f,fx=Fx.Shell,v=66,aoe=1.4f},w2=new Wpn{ty=Dt.Bullet,d=9,rate=.2f,rg=11,fx=Fx.Mg},tur=true,crush=true,aps=3.5f},
             new Def{id="nightjar",n="Nightjar",cost=1500,t=16,hp=360,sp=3.4f,ar=Ar.Inf,r=.5f,sight=26,w=new Wpn{ty=Dt.Cmd,d=80,rate=1.7f,rg=23,fx=Fx.Mg,infx=2.4f},hab="mark",hcd=30,hrg=26,hero=true,cap=true},
             new Def{id="lotus",n="Red Lotus",cost=1500,t=16,hp=420,sp=3.7f,ar=Ar.Inf,r=.5f,sight=20,w=new Wpn{ty=Dt.Bullet,d=17,rate=.22f,rg=13,fx=Fx.Mg},hab="hack",hcd=80,hrg=15,hero=true,cap=true},
             new Def{id="bear",n="Bear",cost=1500,t=16,hp=1300,sp=2.4f,ar=Ar.Inf,r=.5f,sight=18,w=new Wpn{ty=Dt.Bullet,d=22,rate=.12f,rg=15,air=true,rga=17,fx=Fx.Mg2},hab="hold",hcd=45,hself=true,hero=true,cap=true},
@@ -138,7 +138,7 @@ namespace Scorched
             new Def{id="ibarracks",n="Barracks",cost=600,t=9,hp=1000,bw=6,bh=5,pw=-1,req=new[]{"ipower"},sight=12,ar=Ar.Bld},
             new Def{id="ifactory",n="War Factory",cost=2000,t=17,hp=2000,bw=8,bh=7,pw=-3,req=new[]{"isupply"},sight=12,ar=Ar.Bld},
             new Def{id="iair",n="Airfield",cost=1200,t=16,hp=1400,bw=16,bh=11,pw=-2,req=new[]{"ifactory"},sight=16,pads=4,ar=Ar.Bld},
-            new Def{id="iflak",n="Flak Tower",cost=900,t=11,hp=1200,bw=3,bh=3,pw=-1,req=new[]{"ibarracks"},sight=22,gun=new Wpn{ty=Dt.Shell,d=30,rate=.55f,rg=18,air=true,rga=24,aird=36,fx=Fx.Shell,v=80,aoe=.7f,infx=2.2f},tur=true,ar=Ar.Bld},
+            new Def{id="iflak",n="Flak Tower",cost=900,t=11,hp=1200,bw=3,bh=3,pw=-1,req=new[]{"ibarracks"},sight=22,gun=new Wpn{ty=Dt.Shell,d=30,rate=.55f,rg=18,air=true,rga=24,aird=36,fx=Fx.Shell,v=80,aoe=.9f},tur=true,ar=Ar.Bld},
             new Def{id="rtunnel",n="Tunnel",cost=800,t=10,hp=1150,bw=4,bh=4,pw=0,req=new[]{"ibarracks"},sight=20,gun=new Wpn{ty=Dt.Bullet,d=15,rate=.16f,rg=16,air=true,rga=20,fx=Fx.Mg2},tur=true,tunnel=true,ar=Ar.Bld},
             new Def{id="isilo",n="Missile Silo",cost=5000,t=45,hp=2800,bw=7,bh=8,pw=-6,req=new[]{"ifactory","iair"},sight=12,sw="nuke",ar=Ar.Bld},
             new Def{id="idock",n="Shipyard",cost=1800,t=18,hp=2600,bw=8,bh=8,pw=-2,mk=new[]{"boat","lander","frigate","destroyer"},req=new[]{"ifactory"},sight=16,ar=Ar.Bld},

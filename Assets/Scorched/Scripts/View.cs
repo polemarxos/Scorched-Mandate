@@ -9,8 +9,8 @@ namespace Scorched
     public class View : MonoBehaviour
     {
         public static float T; public static View I; public Sim S; public int me = -1; public Camera cam; Light sun; public float tx, tz, dist = 48, yaw; public float speed = 1; float shake; public float white; public int quality = 2; readonly Light[] fl = new Light[4]; readonly float[] fk = new float[4], fi = new float[4], fd = new float[4];
-        public class Rec { public float h, th, t2, t3, w, tr, y, bk, x, z, kick, hp = 1, prog = 1; public bool vis, seen, init; public Ent e; public int flag = -1; public float flagT = 99, run, ang;  public float spin;}
-        public readonly Dictionary<int, Rec> rec = new Dictionary<int, Rec>(); struct Wreck { public string k; public int pl, d; public float x, z, y, vy, v, h, th, rz, t, l; public byte kind; public bool seen; } readonly List<Wreck> wreck = new List<Wreck>(); class Fly { public string m; public float x, z, t, l, a, s; public bool up; public int pl; } readonly List<Fly> fly = new List<Fly>(); class Jet { public float x, z, a, t; public int n, pl; public bool big; } readonly List<Jet> jets = new List<Jet>(); struct Wave { public float x, z, t, l, s; public Color c; } readonly List<Wave> waves = new List<Wave>(); struct Beam { public float x, z, t; } readonly List<Beam> beams = new List<Beam>();
+        public class Rec { public float h, th, t2, t3, w, tr, y, bk, x, z, kick, hp = 1, prog = 1; public bool vis, seen, init; public Ent e; public int flag = -1; public float flagT = 99, run, ang;  public float spin, yo, np;}
+        public readonly Dictionary<int, Rec> rec = new Dictionary<int, Rec>(); struct Wreck { public string k; public int pl, d; public float x, z, y, vy, v, h, th, rz, t, l; public byte kind; public bool seen; } readonly List<Wreck> wreck = new List<Wreck>(); class Fly { public string m, how; public float x, z, t, l, a, s, pit, v; public bool up; public int pl; } readonly List<Fly> fly = new List<Fly>(); class Jet { public float x, z, a, t; public int n, pl; public bool big; } readonly List<Jet> jets = new List<Jet>(); struct Wave { public float x, z, t, l, s; public Color c; } readonly List<Wave> waves = new List<Wave>(); struct Beam { public float x, z, t; } readonly List<Beam> beams = new List<Beam>();
         struct Chute { public float x, z, t; public int pl; public string k; } struct Dec { public string k; public float x, z, s, h; public int c; } readonly List<Dec> decor = new List<Dec>(); readonly List<Vector4> rubble = new List<Vector4>(), pebbles = new List<Vector4>(); byte[] fogB; float[] fogF, fogA, fogC; bool fogInit; GameObject groundGo; Material gm; Texture2D mapTex; Mesh pm, dm; string tree = "palm"; float snow; Post post;
         static float Rnd(float a, float b) => UnityEngine.Random.Range(a, b);
 
@@ -175,7 +175,7 @@ namespace Scorched
             if (S == null) return; T += dt; lts.Clear(); Weather(dt); Place(); Fog(dt); Art.World(S.N, me >= 0, snow, T); Art.Begin(); Trample(dt); for (int i = 0; i < S.props.Count; i++) { var p = S.props[i]; if (On(p.x, p.z, 9)) Scenery(p, i); }
             foreach (var p in decor) if (On(p.x, p.z, 1) && S.block[p.c] == 0) { var o = L(-1); o.s = p.s; Art.Draw(p.k, p.x, 0, p.z, p.h, o); }
             foreach (var p in pebbles) if (On(p.x, p.y, 1) && !S.water[Mathf.Min(S.N - 1, (int)p.y) * S.N + Mathf.Min(S.N - 1, (int)p.x)]) { var o = L(-1); o.s = p.z; Art.Draw("peb", p.x, -p.z * .2f, p.y, p.w, o); } foreach (var p in S.piles) if (p.amt > 0 && On(p.x, p.z, 4)) { var o = L(-1); o.sy = .45f + .55f * Mathf.Min(1, p.amt / p.max); Art.Draw("pile", p.x, 0, p.z, .2f, o); } foreach (var r in rubble) if (On(r.x, r.y, 6) && Ex(r.x, r.y)) { var o = L(-1); o.s = r.z * .52f; o.sy = .8f; Art.Draw("rubble", r.x, -.05f, r.y, r.w, o); }
-            Zones(dt); Buildings(dt); Units(dt, al); Shots(dt); Sky(dt); Wrecks(dt); foreach (var w in waves) { float f = w.t / w.l; Ring(w.x, w.z, 2 + w.s * (1 - (1 - f) * (1 - f)), w.c, (1 - f) * .95f, .4f); } for (int i = waves.Count - 1; i >= 0; i--) { var w = waves[i]; w.t += dt; if (w.t >= w.l) waves.RemoveAt(i); else waves[i] = w; }
+            Zones(dt); Buildings(dt); Units(dt, al); Shots(dt, al); Sky(dt); Wrecks(dt); foreach (var w in waves) { float f = w.t / w.l; Ring(w.x, w.z, 2 + w.s * (1 - (1 - f) * (1 - f)), w.c, (1 - f) * .95f, .4f); } for (int i = waves.Count - 1; i >= 0; i--) { var w = waves[i]; w.t += dt; if (w.t >= w.l) waves.RemoveAt(i); else waves[i] = w; }
             for (int i = chunks.Count - 1; i >= 0; i--) { var c = chunks[i]; c.t += dt; if (c.t > c.l) { chunks.RemoveAt(i); continue; } c.vy -= 18 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (c.y < .05f) { c.y = .05f; c.vy *= -.3f; c.vx *= .5f; c.vz *= .5f; } chunks[i] = c; if (On(c.x, c.z, 1) && Ok(c.x, c.z)) { var o = L(-1); o.s = c.s * Mathf.Min(1, (c.l - c.t) * 2); o.rx = c.r + c.t * 6; Art.Draw("peb", c.x, c.y, c.z, c.r, o); } }
             if (ghost != null && Art.Models.TryGetValue(ghost, out var gmod)) { var g = Art.Glow; gmb.SetColor("_Color", ghostOk ? new Color(.3f, 1, .25f, .5f) : new Color(1, .16f, .1f, .5f)); foreach (var p in gmod.parts) if (!Art.Mute) Graphics.DrawMesh(p.mesh, Matrix4x4.TRS(Art.W(gx, .05f, gz), Quaternion.Euler(0, -gh * Mathf.Rad2Deg, 0), Vector3.one) * Matrix4x4.Translate(p.pivot), g, 0, cam, 0, gmb, false, false); }
             shake *= Mathf.Exp(-dt * 4.5f); for (int i = 0; i < 4; i++) { fk[i] = Mathf.Max(0, fk[i] - dt / fd[i].NotZero()); fl[i].intensity = fi[i] * fk[i] * fk[i]; fl[i].enabled = fk[i] > .02f && quality > 0; } if (white > 0) white -= dt * .55f; StepParts(dt); StepMarks(dt); Lights(); QualitySettings.shadowDistance = dist * 1.75f + 16; Art.Flush(true);
@@ -261,7 +261,7 @@ namespace Scorched
         {
             float W(float a) => Sim.Wrap(a); foreach (var u in S.units)
             {
-                float x = u.px + (u.x - u.px) * al, z = u.pz + (u.z - u.pz) * al; if (!rec.TryGetValue(u.id, out var r)) rec[u.id] = r = new Rec { e = u, h = u.h, w = Rnd(0, 6), y = u.y }; r.x = x; r.z = z; float a = Mathf.Min(1, dt * (u.d.ar == Ar.Inf ? 12 : 9)); r.h = W(r.h + W(u.h - r.h) * a); r.th = W(r.th + W(u.th - r.th) * Mathf.Min(1, dt * 12)); r.vis = me < 0 || u.pl == me || (Ok(u.x, u.z) && S.Sees(me, u)); r.y += (u.y - r.y) * Mathf.Min(1, dt * 6); if (!r.vis || !On(x, z, u.d.sup ? 9 : 5)) continue;
+                float x = u.px + (u.x - u.px) * al, z = u.pz + (u.z - u.pz) * al; if (!rec.TryGetValue(u.id, out var r)) rec[u.id] = r = new Rec { e = u, h = u.h, w = Rnd(0, 6), y = u.y, yo = u.y }; r.x = x; r.z = z; float a = Mathf.Min(1, dt * (u.d.ar == Ar.Inf ? 12 : 9)); r.h = W(r.h + W(u.h - r.h) * a); r.th = W(r.th + W(u.th - r.th) * Mathf.Min(1, dt * 12)); r.vis = me < 0 || u.pl == me || (Ok(u.x, u.z) && S.Sees(me, u)); r.y += (u.y - r.y) * Mathf.Min(1, dt * 6); if (!r.vis || !On(x, z, u.d.sup ? 9 : 5)) continue;
                 if (u.bst > S.t) { Ring(x, z, u.d.r * 2.8f + .6f, C(1, .7f, .15f), .7f); if (Rnd(0, 1) < dt * 2) Mv(2, x + Rnd(-.8f, .8f), .6f, z + Rnd(-.8f, .8f), 0, 2, 0, 0, .7f, .5f, .15f, C(3, 1.9f, .4f), C(3, 1.9f, .4f), .9f); } if (u.d.w3 != null) { r.t2 = W(r.t2 + W(u.a2 - r.t2) * Mathf.Min(1, dt * 12)); r.t3 = W(r.t3 + W(u.a3 - r.t3) * Mathf.Min(1, dt * 12)); } if (u.mark > S.t) { Ring(x, z, u.d.r * 3.2f, C(1, .15f, .08f), .75f + .25f * Mathf.Sin(T * 9)); } float hit = Mathf.Max(0, 1 - (S.t - u.hitT) * 7), hp = u.hp / u.mhp; var o = L(u.pl);
                 if (u.d.ar == Ar.Inf) { r.w += u.mv * dt * 2.6f; bool mv = u.mv > .4f; o.frame = u.jt > 0 ? 3 : mv ? 7 - ((int)(r.w / (2 * Mathf.PI) * 8) & 7) : u.tg != 0 || u.hold > S.t ? 8 : 9; o.hit = hit * .3f; float y = u.jt > 0 ? 24 * (u.jt / 1.5f) * (1 - u.jt / 1.5f) : 0; Art.Draw(u.k, x, y, z, r.h, o); if (u.d.hero) Hero(u, x, y, z, dt); }
                 else if (u.d.hover)
@@ -278,7 +278,7 @@ namespace Scorched
                 }
                 else if (u.d.fly)
                 {
-                    float b = u.air == 0 ? 0 : Mathf.Clamp(-u.bank * 1.2f, -.8f, .8f); r.bk += (b - r.bk) * Mathf.Min(1, dt * 4); o.rz = r.bk; o.hit = hit * .6f; Art.Draw(u.k, x, .55f + r.y, z, r.h, o); if (u.air == 0 && u.gp == 0 && u.ammo < u.d.ammo) { var fo = L(u.pl); fo.s = .62f; Art.Draw("itruck", x + 1.75f, 0, z + .5f, Mathf.PI, fo); } if (u.air != 0 || u.gp == 2) { float sx = Mathf.Sin(r.h), cz = Mathf.Cos(r.h); foreach (int s in new[] { -1, 1 }) Add(Mk(2, x - sx * 1.9f + cz * s * .17f, .6f + r.y, z - cz * 1.9f - sx * s * .17f, .12f, .8f, .2f, C(1.2f, 1.6f, 3), .8f)); if (Rnd(0, 1) < dt * 30) Add(Mk(0, x - sx * 2.2f, .6f + r.y, z - cz * 2.2f, 1.1f, .3f, 1.1f, C(.8f, .8f, .82f), .16f)); }
+                    float b = u.air == 0 ? 0 : Mathf.Clamp(-u.bank * 1.2f, -.8f, .8f); r.bk += (b - r.bk) * Mathf.Min(1, dt * 4); float cl = dt > 0 ? (r.y - r.yo) / dt / Mathf.Max(6, u.mv) : 0; r.yo = r.y; r.np += (Mathf.Clamp(cl, -.35f, .35f) - r.np) * Mathf.Min(1, dt * 4); o.rx = u.air == 0 && r.y < .05f ? 0 : -r.np; o.rz = r.bk; o.hit = hit * .6f; Art.Draw(u.k, x, .55f + r.y, z, r.h, o); if (u.air == 0 && u.gp == 0 && u.ammo < u.d.ammo) { var fo = L(u.pl); fo.s = .62f; Art.Draw("itruck", x + 1.75f, 0, z + .5f, Mathf.PI, fo); } if (u.air != 0 || u.gp == 2) { float sx = Mathf.Sin(r.h), cz = Mathf.Cos(r.h); foreach (int s in new[] { -1, 1 }) Add(Mk(2, x - sx * 1.9f + cz * s * .17f, .6f + r.y, z - cz * 1.9f - sx * s * .17f, .12f, .8f, .2f, C(1.2f, 1.6f, 3), .8f)); if (Rnd(0, 1) < dt * 30) Add(Mk(0, x - sx * 2.2f, .6f + r.y, z - cz * 2.2f, 1.1f, .3f, 1.1f, C(.8f, .8f, .82f), .16f)); }
                 }
                 else
                 {
@@ -289,14 +289,51 @@ namespace Scorched
                 } if (u.wk) { u.wk = false; if (Rnd(0, 1) < dt * 14) Spark(x + Mathf.Sin(u.h) * 1.3f, .9f, z + Mathf.Cos(u.h) * 1.3f, 3, 3, C(2, 2.4f, 3)); }
             }
         }
-        void Shots(float dt)
+        /// <summary>Where a missile leaves: the tube of a launcher, the shoulder of a soldier, under a wing.</summary>
+        void Tube(Shot s, float h)
+        {
+            var u = S.Get(s.box != 0 ? s.box : s.src); float f = 1.2f, y = 1.35f, w = s.side * .25f, x = s.x0, z = s.z0; if (u != null)
+            {
+                if (rec.TryGetValue(u.id, out var r) && r.vis) { x = r.x; z = r.z; } int n = s.id & 7; if (s.box != 0) { f = 2.1f; y = 2.7f; } else if (!u.U) { f = 1.6f; y = 2.4f; } else if (u.d.ar == Ar.Inf) { f = .7f; y = 1.5f; w = .15f; } else if (u.d.fly) { f = .4f; y = r != null ? r.y + (u.d.hover ? -.15f : .3f) : s.y; w = (s.side != 0 ? s.side : (s.id & 1) * 2 - 1) * u.d.r * .55f; }
+                else if (s.w.gun) { f = 4; y = 2.7f; w = 0; } else if (s.w.fx == Fx.Arc) { float q = u.d.sup || u.d.ship ? 1.6f : 1; f = s.w.d > 250 ? .4f : .7f; y = (s.w.d > 250 ? 1.7f : 2.0f) * q + (n >> 2) * .25f; w = s.w.d > 250 ? 0 : ((n & 3) - 1.5f) * .24f * q; } else if (u.k == "aegis") { f = .1f; y = 2.1f; w = ((n & 1) - .5f) * .6f; } else if (s.w.arm) { f = 1; y = 2.1f; w = ((n % 3) - 1) * .4f; } else if (u.d.ship) { f = .5f; y = 2.4f; } else if (s.w.fx == Fx.Shell) { f = u.d.r + (u.d.sup ? 2 : 1.6f); y = u.d.sup ? 2.6f : 1.4f; w = s.side * .2f; } else { f = .8f; y = 1.9f; }
+            }
+            s.mx = x + Mathf.Sin(h) * f + Mathf.Cos(h) * w; s.mz = z + Mathf.Cos(h) * f - Mathf.Sin(h) * w; s.my = y;
+        }
+        /// <summary>Everything that flies follows one smooth path from its tube to its target, and its nose always points along that path.</summary>
+        void Shots(float dt, float al)
         {
             foreach (var s in S.shots)
             {
-                if (s.wait > 0 || !s.go) continue; float dx = s.tx - s.x, dz = s.tz - s.z, f = Mathf.Clamp01(1 - Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(1, s.D)), h = Mathf.Atan2(dx, dz), y; if (s.w.fx == Fx.Arc) y = 1.6f + Mathf.Sin(Mathf.PI * f) * s.D * .3f; else { float ty = 8; if (s.air) { var e = S.Get(s.t); if (e != null) ty = Mathf.Max(1, e.y); } y = s.air ? s.y + (ty - s.y) * f : s.w.slow ? s.off ? 7 : Mathf.Min(7, 1.5f + Mathf.Sqrt(dx * dx + dz * dz) * .5f) : s.w.arm ? Mathf.Max(1.2f, s.y * (1 - f) + 9 * Mathf.Sin(Mathf.PI * Mathf.Min(1, f * 1.02f)) * .7f) : s.y > 1.5f ? s.y - (s.y - 1) * f : 1.25f; } if (!s.seen) { s.seen = true; s.vx = s.x; s.vy = y; s.vz = s.z; } float k = Mathf.Min(1, dt * 15), px = s.vx, py = s.vy, pz = s.vz; s.vx += (s.x + Mathf.Sin(h) * s.w.v * .03f - px) * k; s.vz += (s.z + Mathf.Cos(h) * s.w.v * .03f - pz) * k; s.vy += (y - py) * k; if (!Ok(s.x, s.z)) continue; float X = s.vx, Y = s.vy, Z = s.vz, sx = Mathf.Sin(h), cz = Mathf.Cos(h);
-                if (s.w.fx == Fx.Shell) { var p = Mk(2, X, Y, Z, .07f, .35f, .25f, C(4, 2.3f, .8f), 1); p.ax = sx; p.az = cz; p.len = 1.9f; Add(p); }
-                else { float pit = Mathf.Atan2(y - py, Mathf.Max(.01f, Mathf.Sqrt((X - px) * (X - px) + (Z - pz) * (Z - pz)))); bool big = s.w.fx == Fx.Arc && s.w.d > 250; if (s.w.slow) { var od = L(s.pl); od.s = 1.5f; od.rx = -pit * .5f; Art.Draw("sdrone", X, Y, Z, h, od); if (Rnd(0, 1) < dt * 12) Mv(0, X - sx * .6f, Y, Z - cz * .6f, 0, .1f, 0, 0, .8f, .1f, .5f, C(.7f, .7f, .7f), C(.7f, .7f, .7f), .2f); continue; } var o = L(big || s.w.fx == Fx.Drone ? s.pl : -1); if (big) { o.rx = Mathf.PI / 2 - pit; o.s = .72f; Art.Draw("msl", X, Y, Z, h, o); } else { o.rx = -pit; o.s = s.w.arm ? 1.7f : s.w.fx == Fx.Arc ? 1.25f : s.w.fx == Fx.Drone ? .8f : 1; Art.Draw(s.w.fx == Fx.Drone ? "sdrone" : "missile", X, Y, Z, h, o); } if (Rnd(0, 1) < dt * 60) { Mv(0, X - sx * .4f, Y, Z - cz * .4f, 0, .3f, 0, 0, Rnd(.6f, 1.2f), .25f, .95f, C(.62f, .6f, .57f), C(.62f, .6f, .57f), .4f); } Add(Mk(2, X - sx * .45f, Y, Z - cz * .45f, .06f, .9f, .4f, C(4, 1.9f, .6f), .9f)); }
+                if (s.wait > 0 || !s.go) continue; float dx = s.tx - s.x, dz = s.tz - s.z, left = Mathf.Max(0, Mathf.Sqrt(dx * dx + dz * dz) - s.w.v * Sim.DT * al), h = Mathf.Atan2(dx, dz); if (!s.seen) { s.seen = true; Tube(s, h); s.vx = s.mx; s.vy = s.my; s.vz = s.mz; }
+                Vector3 P, F; var fx = s.w.fx; bool gun = s.w.gun;
+                if (s.w.slow)
+                {
+                    float hy = s.off ? 7 : Mathf.Min(7, 1 + left * .45f), k = 1 - Mathf.Exp(-dt * 9); P = new Vector3(s.vx + (s.x - s.vx) * k, s.vy + (hy - s.vy) * (1 - Mathf.Exp(-dt * 2.5f)), s.vz + (s.z - s.vz) * k); F = P - new Vector3(s.vx, s.vy, s.vz); if (F.sqrMagnitude < 1e-6f) F = new Vector3(Mathf.Sin(h), 0, Mathf.Cos(h));
+                }
+                else
+                {
+                    var A = new Vector3(s.mx, s.my, s.mz); var B = new Vector3(s.tx, .5f, s.tz); var e = S.Get(s.t); if (s.air) B.y = e != null ? Mathf.Max(1, rec.TryGetValue(e.id, out var er) ? er.y : e.y) : 8; else if (s.home && e != null) B.y = e.U ? e.d.ar == Ar.Inf ? .8f : 1.1f : 1.6f;
+                    float D = Mathf.Max(1, new Vector2(B.x - A.x, B.z - A.z).magnitude), g = Mathf.Clamp01(1 - left / Mathf.Max(D, left)), H = gun ? D * .26f : fx == Fx.Arc ? D * (s.w.d > 250 ? .32f : .24f) : s.w.arm ? Mathf.Min(8, D * .13f) : fx == Fx.Drone ? 2.5f : fx == Fx.Shell || s.air ? 0 : A.y > 4 ? 0 : .5f;
+                    // an air defence missile leaves upwards and then bends towards the aircraft
+                    var u = S.Get(s.src); bool sam = s.air && fx == Fx.Rocket && u != null && (!u.U || !u.d.fly); var C = sam ? A + new Vector3((B.x - A.x) / D, 0, (B.z - A.z) / D) * (u.k == "aegis" || u.d.ship ? .5f : 3) + Vector3.up * (u.k == "aegis" || u.d.ship ? 7 : 2.5f) : A;
+                    Vector3 At(float q) { if (sam) return A * ((1 - q) * (1 - q)) + C * (2 * q * (1 - q)) + B * (q * q); var v = A + (B - A) * q; v.y += 4 * H * q * (1 - q); return v; } P = At(g); F = At(Mathf.Min(1, g + .015f)) - At(Mathf.Max(0, g - .015f));
+                }
+                s.vx = P.x; s.vy = P.y; s.vz = P.z; if (!Ok(P.x, P.z)) continue; F.Normalize(); float hh = Mathf.Atan2(F.x, F.z), pit = Mathf.Asin(Mathf.Clamp(F.y, -1, 1)); Missile(s.w.slow ? "slow" : gun ? "shell" : fx == Fx.Shell ? "tracer" : fx == Fx.Drone ? "drone" : fx == Fx.Arc && s.w.d > 250 ? "big" : "missile", P, F, hh, pit, s.pl, fx == Fx.Arc ? 1.25f : s.w.arm ? 1.7f : 1, dt);
             }
+        }
+        /// <summary>One flying thing with its flame and its trail. F is where it flies.</summary>
+        void Missile(string how, Vector3 P, Vector3 F, float h, float pit, int pl, float size, float dt)
+        {
+            float X = P.x, Y = P.y, Z = P.z; if (how == "tracer" || how == "shell") { var p = Mk(2, X, Y, Z, .05f, how == "shell" ? .28f : .35f, .25f, how == "shell" ? C(1.6f, .9f, .4f) : C(4, 2.3f, .8f), 1); p.ax = F.x; p.ay = F.y; p.az = F.z; p.len = how == "shell" ? 1.1f : 1.9f; Add(p); return; }
+            bool drone = how == "slow" || how == "drone", big = how == "big" || how == "nuke" || how == "bomb"; var o = L(drone || big ? pl : -1); float tail = .45f * size; if (big) { o.rx = Mathf.PI / 2 - pit; o.s = how == "bomb" ? .45f * size : how == "nuke" ? 1 : .72f * size; tail = how == "nuke" ? 2.6f : 1.6f * size; Art.Draw(how == "nuke" ? "nuke" : "msl", X, Y, Z, h, o); } else { o.rx = -pit; o.s = how == "slow" ? 1.5f : drone ? .8f * size : size; Art.Draw(drone ? "sdrone" : "missile", X, Y, Z, h, o); }
+            if (how == "bomb") return; float bx = X - F.x * tail, by = Y - F.y * tail, bz = Z - F.z * tail; if (Rnd(0, 1) < dt * (drone ? 10 : 60)) { var c = drone ? C(.7f, .7f, .7f) : C(.66f, .64f, .6f); float q = big ? 1.7f : 1; Mv(0, bx, by, bz, -F.x * 1.5f, .3f - F.y * 1.5f, -F.z * 1.5f, 1, Rnd(.7f, 1.4f) * q, .25f * q, .95f * q, c, c, drone ? .16f : .42f); }
+            if (!drone) { var f = Mk(2, bx, by, bz, .05f, (big ? 1.5f : .7f), .4f, C(4, 1.9f, .6f), .9f); f.ax = F.x; f.ay = F.y; f.az = F.z; f.len = big ? 2.6f : 1.2f; Add(f); }
+        }
+        /// <summary>Something comes down here in a second: from the side it was fired from, each kind at its own angle and speed.</summary>
+        public void Falls(Ev e)
+        {
+            string how = e.s2 == "nuke" || e.s == "hyper" || e.s2 == null && e.r > 2 ? "nuke" : e.s == "swarm" ? "drone" : e.s2 == "shell" ? "shell" : e.s2 == "rocket" ? "missile" : e.s2 == "bombs" || e.s2 == "bomb" ? "bomb" : "big"; float pit = -1.2f, v = 46, l = 1, s = 1; switch (e.s2) { case "nuke": pit = -1.3f; l = 1.4f; break; case "cruise": pit = -.3f; v = 34; s = .8f; break; case "hyps": pit = -.75f; v = 95; s = 1.3f; break; case "bomb": pit = -1.3f; v = 34; s = 2; break; case "bombs": pit = -.85f; v = 17; l = .8f; break; case "shell": pit = -.95f; v = 55; break; case "rocket": pit = -.85f; v = 42; s = 1.3f; break; }
+            if (how == "drone") { pit = -.6f; v = 20; s = 1.1f; } fly.Add(new Fly { how = how, x = e.x, z = e.z, t = e.s2 == "nuke" ? -7.6f : 0, l = l, a = e.a + (how == "drone" ? Rnd(-.9f, .9f) : 0), pit = pit, v = v, s = s, pl = e.pl, m = how });
         }
         void Sky(float dt)
         {
@@ -307,7 +344,9 @@ namespace Scorched
             }
             for (int i = fly.Count - 1; i >= 0; i--)
             {
-                var f = fly[i]; f.t += dt; if (f.t < 0) continue; if (f.t > f.l) { fly.RemoveAt(i); continue; } bool dr = f.m == "sdrone"; float y = f.up ? 1 + f.t * f.t * 9 : (f.l - f.t) * (dr ? 20 : 46); var o = L(f.pl); if (dr) o.rx = 1.1f; else if (!f.up) o.rx = Mathf.PI; Art.Draw(f.m, f.x, y, f.z, dr ? f.a : 0, o); float s = f.m == "nuke" ? 1.6f : dr ? .35f : .8f, by = f.up ? y : y + 3;
+                var f = fly[i]; f.t += dt; if (f.t < 0) continue; if (f.t > f.l) { fly.RemoveAt(i); continue; }
+                if (f.how != null) { var F = new Vector3(Mathf.Sin(f.a) * Mathf.Cos(f.pit), Mathf.Sin(f.pit), Mathf.Cos(f.a) * Mathf.Cos(f.pit)); var P = new Vector3(f.x, .3f, f.z) - F * (f.v * (f.l - f.t)); if (Ok(f.x, f.z)) Missile(f.how, P, F, f.a, f.pit, f.pl, f.s, dt); continue; }
+                bool dr = f.m == "sdrone"; float y = f.up ? 1 + f.t * f.t * 9 : (f.l - f.t) * (dr ? 20 : 46); var o = L(f.pl); if (dr) o.rx = 1.1f; else if (!f.up) o.rx = Mathf.PI; Art.Draw(f.m, f.x, y, f.z, dr ? f.a : 0, o); float s = f.m == "nuke" ? 1.6f : dr ? .35f : .8f, by = f.up ? y : y + 3;
                 if (Rnd(0, 1) < dt * 60) for (int j = 0; j < 2; j++) Mv(0, f.x + Rnd(-.3f, .3f), by - j * .8f, f.z + Rnd(-.3f, .3f), Rnd(-1, 1), f.up ? -3 : 1, Rnd(-1, 1), 1, Rnd(1.5f, 3.2f), s * .8f, s * 3, C(.75f, .7f, .64f), C(.5f, .48f, .45f), .6f); Add(Mk(1, f.x, by - .6f, f.z, .1f, s * 2.2f, s, C(4, 2.3f, .8f), 1)); if (f.up && f.t < 1.3f) Dust(f.x, f.z, 1, s * 2.4f, C(.7f, .62f, .52f));
             }
             for (int i = beams.Count - 1; i >= 0; i--)
