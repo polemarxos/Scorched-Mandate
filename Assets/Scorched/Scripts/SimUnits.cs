@@ -52,10 +52,10 @@ namespace Scorched
         // ---- ground units
         void StepU(Ent u)
         {
-            var d = u.d; var o = u.ord; if (d.hover) { StepHover(u); return; } if (d.fly) { StepJet(u); return; } if (u.inside != null) Crew(u); u.px = u.x; u.pz = u.z; if (d.hero) { u.hc -= DT; if (u.jt > 0) { Fly(u); return; } if (u.hold > t) u.cd -= DT; } if (u.emp > t) { u.mv = 0; u.vv = 0; return; } if (d.icept > 0) Guard(u); if (d.laz > 0) Lazer(u); u.cd -= DT; u.scan -= DT; bool go = false, goOrd = false; float X = 0, Z = 0, FX = 0, FZ = 0, stop = .6f; bool face = false; float faceX = 0, faceZ = 0; var w = d.w; bool chase = false;
+            var d = u.d; var o = u.ord; if (d.hover) { StepHover(u); return; } if (d.fly) { StepJet(u); return; } if (u.inside != null) Crew(u); u.px = u.x; u.pz = u.z; if (d.hero) { u.hc -= DT; if (u.jt > 0) { Fly(u); return; } if (u.hold > t) u.cd -= DT; } if (u.emp > t) { u.mv = 0; u.vv = 0; return; } if (d.emit || d.mag > 0) Set(u); if (d.icept > 0) Guard(u); else if (d.id == "flaktrack" || d.id == "guntruck" || d.id == "cdrone") Swat(u); if (d.laz > 0) Lazer(u); u.cd -= DT; u.scan -= DT; bool go = false, goOrd = false; float X = 0, Z = 0, FX = 0, FZ = 0, stop = .6f; bool face = false; float faceX = 0, faceZ = 0; var w = d.w; bool chase = false;
             void Go(float x, float z) { go = true; X = FX = x; Z = FZ = z; } void GoO() { go = goOrd = true; X = o.x; Z = o.z; FX = o.hasG ? o.gx : o.x; FZ = o.hasG ? o.gz : o.z; } void Face(float x, float z) { face = true; faceX = x; faceZ = z; }
             var e = u.tg != 0 ? Get(u.tg) : null; if (e != null && (e.hp <= 0 || !Foe(e.pl, u.pl))) e = null;
-            if (w != null && u.scan <= 0 && o.k != O.Attack) { u.scan = .35f + R() * .1f; float reach = Math.Min(w.rg, 70), can = o.k == O.Move ? (d.tur ? reach : 0) : o.k == O.Idle || o.k == O.AMove ? reach + (w.min > 0 ? 0 : 3) : 0; /* further away only on orders: every missile is paid */ e = can > 0 ? Acquire(u, w, can) : null; u.tg = e?.id ?? 0; if (e == null && o.k == O.Idle && u.hitBy != 0 && t - u.hitT < 1.5f) { var h = Get(u.hitBy); if (h != null && Dist(u, h) < 34 && !h.d.fly && Foe(h.pl, u.pl)) { e = h; u.tg = h.id; } } }
+            if (w != null && u.scan <= 0 && o.k != O.Attack) { u.scan = .35f + R() * .1f; float reach = Math.Min(w.rg, 70), can = o.k == O.Move ? (d.tur ? reach : 0) : o.k == O.Guard ? reach + (w.min > 0 || w.arm ? 0 : 8) : o.k == O.Idle || o.k == O.AMove ? reach + (w.min > 0 || w.arm ? 0 : 3) : 0; /* further away only on orders: every missile is paid */ e = can > 0 ? Acquire(u, w, can) : null; u.tg = e?.id ?? 0; if (e == null && (o.k == O.Idle || o.k == O.Guard) && u.hitBy != 0 && t - u.hitT < 1.5f) { var h = Get(u.hitBy); if (h != null && Dist(u, h) < 34 && !h.d.fly && Foe(h.pl, u.pl)) { e = h; u.tg = h.id; } } }
             switch (o.k)
             {
                 case O.Move: GoO(); break;
@@ -63,7 +63,8 @@ namespace Scorched
                     // artillery stays behind: it stops as soon as the place it was sent against is in range
                     if (e == null && w != null && w.fx == Fx.Arc && w.min > 0 && !d.sup && !d.ship && u.q.Count == 0 && Hyp(o.x - u.x, o.z - u.z) < Math.Min(w.rg, 70) * .8f) { Next(u); return; }
                     if (e == null) GoO(); break;
-                case O.Attack: { var q = Get(o.t); if (q == null || q.hp <= 0 || Ally(q.pl, u.pl) || q.pl < 0) { Next(u); return; } if (q.Fly && !w.air) { Next(u); return; } e = q; u.tg = q.id; break; }
+                case O.Attack: { var q = Get(o.t); if (q == null || q.hp <= 0 || Ally(q.pl, u.pl) || q.pl < 0) { Next(u); return; } if (q.Fly && !w.air || w.arm && !Emit(q)) { Next(u); return; } e = q; u.tg = q.id; break; }
+                case O.Guard: { if (!Post(o, out var ax, out var az)) { Next(u); return; } if (e != null && w != null && Dist(u, e) > (e.Fly ? w.Rga : w.rg) && Hyp(e.x - ax, e.z - az) > Watch(d)) { e = null; u.tg = 0; } if (e == null && Hyp(u.x - ax - o.gx, u.z - az - o.gz) > 2.5f) { Go(ax + o.gx, az + o.gz); stop = 1.6f; } break; }
                 case O.Idle: if (u.load > 0 && u.k == "atruck") { SetOrd(u, new Ord(O.Deliver)); return; } if (e == null && u.hasG && Hyp(u.x - u.gx, u.z - u.gz) > 5 && w != null) { Go(u.gx, u.gz); stop = 2.5f; } break;
                 case O.Repair:
                     {
@@ -97,7 +98,7 @@ namespace Scorched
                         Go(b.x, b.z); break; }
             }
             Ent aim = null;
-            if (e != null && w != null) { float D = Dist(u, e), Rg = e.Fly ? w.Rga : w.rg; if (D <= Rg && !(w.min > 0 && D < w.min)) { aim = e; if (o.k != O.Move) go = goOrd = false; } else if (o.k == O.Attack || o.k == O.AMove || o.k == O.Idle) { if (w.min > 0 && D < w.min) go = goOrd = false; else { goOrd = false; Go(e.x, e.z); chase = true; stop = 0; } } }
+            if (e != null && w != null) { float D = Dist(u, e), Rg = e.Fly ? w.Rga : w.rg; if (D <= Rg && !(w.min > 0 && D < w.min)) { aim = e; if (o.k != O.Move) go = goOrd = false; } else if (o.k == O.Attack || o.k == O.AMove || o.k == O.Idle || o.k == O.Guard) { if (o.k != O.Attack && (w.arm || w.dr)) { } else if (w.min > 0 && D < w.min) go = goOrd = false; else { goOrd = false; Go(e.x, e.z); chase = true; stop = 0; } } }
             if (aim != null)
             {
                 float a = At(aim.x - u.x, aim.z - u.z); bool ok; if (d.tur) { float q = Wrap(a - u.h - u.th); u.th = Wrap(u.th + Cl(q, -3.2f * DT, 3.2f * DT)); ok = Math.Abs(q) < .2f; } else { float q = Wrap(a - u.h); if (!go) u.h = Wrap(u.h + Cl(q, -6 * DT, 6 * DT)); ok = Math.Abs(q) < .3f; } if (ok && u.cd <= 0) { u.cd = w.rate * (.94f + R() * .12f); Fire(u, aim, w); if (u.hp <= 0) return; }
@@ -107,7 +108,7 @@ namespace Scorched
             if (d.w3 != null) { int M = e != null && w != null ? e.id : 0; Side(u, d.w2, ref u.cd2, ref u.t2, ref u.a2, M, 0); Side(u, d.w3, ref u.cd3, ref u.t3, ref u.a3, M, u.t2); }
             if (face && !go) { float a = At(faceX - u.x, faceZ - u.z), h2 = Wrap(u.h + Cl(Wrap(a - u.h), -4 * DT, 4 * DT)); if (d.ar == Ar.Inf || Fits(u, h2)) u.h = h2; } u.mv = 0; if (!go || u.hold > t) { u.stall = 0; return; }
             if (d.ship) { if (!(Hyp(u.jx - X, u.jz - Z) < (chase ? 3 : .01f)) || (u.hx == 0 && u.hz == 0)) { u.jx = X; u.jz = Z; u.hx = X; u.hz = Z; Sail(ref u.hx, ref u.hz); } FX = X = u.hx; FZ = Z = u.hz; if (chase && Hyp(X - u.x, Z - u.z) < 1.5f) return; }
-            var blk = d.ship ? wblock : block; float dist = Hyp(X - u.x, Z - u.z); if (((o.k == O.Move || o.k == O.AMove) && goOrd) || (o.k == O.Idle && !chase)) if (dist < stop) { if (o.k == O.Idle) return; Next(u); return; }
+            var blk = d.ship ? wblock : block; float dist = Hyp(X - u.x, Z - u.z); if (((o.k == O.Move || o.k == O.AMove) && goOrd) || ((o.k == O.Idle || o.k == O.Guard) && !chase)) if (dist < stop) { if (o.k == O.Idle || o.k == O.Guard) return; Next(u); return; }
             if (u.look-- <= 0)
             {
                 u.look = 3; if (dist < 40 && Los(u.x, u.z, X, Z, d.ar != Ar.Inf && dist > 6, d.ship)) { u.lx = X; u.lz = Z; }
@@ -133,7 +134,7 @@ namespace Scorched
         {
             ["dozer"] = (1.15f, 1.75f), ["itruck"] = (.7f, 1.85f), ["atruck"] = (.7f, 1.85f), ["apc"] = (.95f, 2), ["radar"] = (.75f, 1.85f), ["mauler"] = (1.05f, 2), ["goliath"] = (1.35f, 2.4f), ["flaktrack"] = (.96f, 1.75f), ["guntruck"] = (.8f, 1.75f), ["rockettruck"] = (.75f, 1.9f),
             ["stormrack"] = (.8f, 2.3f), ["behemoth"] = (1.5f, 2.6f), ["aegis"] = (.8f, 2.3f), ["longbow"] = (.8f, 2.4f), ["rampart"] = (1.25f, 2.35f), ["siege"] = (1.1f, 2.3f), ["burrower"] = (.9f, 1.7f), ["colossus"] = (2.3f, 3.45f), ["leviathan"] = (2.2f, 3.7f),
-            ["kerberos"] = (2.2f, 3.45f), ["zagros"] = (1.1f, 3.6f), ["sentinel"] = (2.25f, 3.3f), ["boat"] = (.8f, 2.35f), ["lander"] = (1.25f, 2.7f), ["frigate"] = (1.05f, 4.5f), ["destroyer"] = (1.2f, 5.8f)
+            ["kerberos"] = (2.2f, 3.45f), ["zagros"] = (1.1f, 3.6f), ["sentinel"] = (2.25f, 3.3f), ["wildt"] = (.8f, 2.4f), ["ewar"] = (.8f, 2.3f), ["cdrone"] = (.8f, 1.9f), ["boat"] = (.8f, 2.35f), ["lander"] = (1.25f, 2.7f), ["frigate"] = (1.05f, 4.5f), ["destroyer"] = (1.2f, 5.8f)
         };
         /// <summary>Half the width and half the length.</summary>
         public static (float w, float l) Body(Def d) => Bodies.TryGetValue(d.id, out var b) ? b : (d.r, d.r);
@@ -195,11 +196,18 @@ namespace Scorched
         {
             var o = u.ord; var d = u.d; u.cd -= DT; var b = Get(u.home); u.px = u.x; u.pz = u.z; bool has = false; float tx = 0, tz = 0;
             float dir = b == null ? 1 : b.x < 42 ? -1 : 1; // the side planes come from: never from outside the map
-            if (u.air == 0) { if (b == null) { Kill(u, null); return; } if (u.gp == 0) { u.mv = 0; if (u.ammo < d.ammo && !Off(b)) { u.re += DT; if (u.re > 3.5f) { u.re = 0; u.ammo++; } } if (u.hp < u.mhp) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .04f * DT); if (u.ammo >= d.ammo && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove)) { u.gp = 1; u.wp = 0; u.gw = 0; } else if (o.k == O.Attack && Get(o.t) == null) Next(u); return; } Ground(u, b, dir); return; }
+            if (u.air == 0) { if (b == null) { Kill(u, null); return; } if (u.gp == 0) { u.mv = 0; if (u.ammo < d.ammo && !Off(b)) { u.re += DT; if (u.re > 3.5f) { u.re = 0; u.ammo++; } } if (u.hp < u.mhp) u.hp = Math.Min(u.mhp, u.hp + u.mhp * .04f * DT); if (u.ammo >= d.ammo && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove || o.k == O.Guard && Turn(u))) { if (o.k == O.Guard) o.wait = 0; u.gp = 1; u.wp = 0; u.gw = 0; } else if (o.k == O.Attack && Get(o.t) == null) Next(u); return; } Ground(u, b, dir); return; }
+            if (u.air == 2 && u.gp != 5 && u.ammo > 0 && b != null && (o.k == O.Attack || o.k == O.Move || o.k == O.AMove)) u.air = 1; // a new order on the way home
             if (u.air == 1)
             {
-                if (u.ammo <= 0) u.air = 2; else if (o.k == O.Attack) { var q = Get(o.t); if (q == null || q.hp <= 0 || !Foe(q.pl, u.pl) || q.Fly) { Next(u); if (u.ord.k == O.Idle) u.air = 2; } else { has = true; tx = q.x; tz = q.z; float D1 = Hyp(tx - u.x, tz - u.z), a1 = Math.Abs(Wrap(At(tx - u.x, tz - u.z) - u.h)); if (D1 < d.w.rg + (q.U ? 0 : 3) && a1 < .35f && u.cd <= 0) { u.cd = d.w.rate; u.ammo--; Fire(u, q, d.w); } } }
-                else if (o.k == O.Move || o.k == O.AMove) { has = true; tx = o.x; tz = o.z; if (o.k == O.AMove) { var q = Acquire(u, d.w, 16); if (q != null) { u.q.Insert(0, o); SetOrd(u, new Ord(O.Attack) { t = q.id }); } } if (Hyp(tx - u.x, tz - u.z) < 4) { u.cir += DT; if (u.cir > 4) { u.cir = 0; Next(u); if (u.ord.k == O.Idle) u.air = 2; } } } else u.air = 2;
+                if (u.ammo <= 0) u.air = 2; else if (o.k == O.Attack) { var q = Get(o.t); if (q == null || q.hp <= 0 || !Foe(q.pl, u.pl) || q.Fly || d.w.arm && !Emit(q)) { Next(u); if (u.ord.k == O.Idle) u.air = 2; } else { has = true; tx = q.x; tz = q.z; float D1 = Hyp(tx - u.x, tz - u.z), a1 = Math.Abs(Wrap(At(tx - u.x, tz - u.z) - u.h)); if (D1 < d.w.rg + (q.U ? 0 : 3) && a1 < .35f && u.cd <= 0) { u.cd = d.w.rate; u.ammo--; Fire(u, q, d.w); } } }
+                else if (o.k == O.Move || o.k == O.AMove) { has = true; tx = o.x; tz = o.z; if (o.k == O.AMove) { var q = Acquire(u, d.w, d.w.arm ? d.w.rg : 16); if (q != null) { u.q.Insert(0, o); SetOrd(u, new Ord(O.Attack) { t = q.id }); } } if (Hyp(tx - u.x, tz - u.z) < 4) { u.cir += DT; if (u.cir > 4) { u.cir = 0; Next(u); if (u.ord.k == O.Idle) u.air = 2; } } }
+                else if (o.k == O.Guard)
+                {
+                    // circles above the place, strikes what comes near, and goes home for fuel while the next one takes over
+                    if (!Post(o, out var ax, out var az)) { Next(u); if (u.ord.k == O.Idle) u.air = 2; } else { has = true; o.wait += DT; if (o.wait > 45 || u.hp < u.mhp * .35f) u.air = 2; float g = At(u.x - ax, u.z - az) + .7f; tx = ax + Sin(g) * 13; tz = az + Cos(g) * 13; Ent q = d.w.arm ? Listen(u.pl, ax, az, Watch(d)) : null; if (!d.w.arm) { q = Get(u.tg); if (q != null && (q.hp <= 0 || !Foe(q.pl, u.pl) || q.Fly || Hyp(q.x - ax, q.z - az) > Watch(d) + 6)) q = null; if (q == null && (u.scan -= DT) <= 0) { u.scan = .4f; q = Acquire(u, d.w, 30); if (q != null && Hyp(q.x - ax, q.z - az) > Watch(d)) q = null; } u.tg = q?.id ?? 0; } if (q != null) { tx = q.x; tz = q.z; if (Hyp(tx - u.x, tz - u.z) < d.w.rg + (q.U ? 0 : 3) && Math.Abs(Wrap(At(tx - u.x, tz - u.z) - u.h)) < .35f && u.cd <= 0) { u.cd = d.w.rate; u.ammo--; Fire(u, q, d.w); } } }
+                }
+                else u.air = 2;
             }
             if (u.air == 2)
             {
@@ -209,7 +217,7 @@ namespace Scorched
                     float gx = b.x - dir * RunX, gz = b.z + RunZ; if (u.gp == 5)
                     {
                         // final approach: straight at the threshold, lower and slower all the way
-                        float left = (gx - u.x) * dir, want = PI / 2 * dir; u.h = Wrap(u.h + Cl(Wrap(want - u.h), -2.5f * DT, 2.5f * DT)); u.bank = 0; u.vv += (Math.Max(9, 9 + left * .35f) - u.vv) * Math.Min(1, DT * 2.5f); u.x += dir * u.vv * DT; u.z += Cl(gz - u.z, -5 * DT, 5 * DT); u.y += (Math.Max(0, left / 32 * 8) - u.y) * Math.Min(1, DT * 4); u.mv = u.vv; if (left <= 0) { u.y = 0; u.z = gz; u.h = want; u.air = 0; u.gp = 3; u.wp = 0; u.gw = 0; if (o.k != O.Attack) SetOrd(u, new Ord(O.Idle)); ev.Add(new Ev { k = "touch", x = u.x, z = u.z, id = u.id }); } return;
+                        float left = (gx - u.x) * dir, want = PI / 2 * dir; u.h = Wrap(u.h + Cl(Wrap(want - u.h), -2.5f * DT, 2.5f * DT)); u.bank = 0; u.vv += (Math.Max(9, 9 + left * .35f) - u.vv) * Math.Min(1, DT * 2.5f); u.x += dir * u.vv * DT; u.z += Cl(gz - u.z, -5 * DT, 5 * DT); u.y += (Math.Max(0, left / 32 * 8) - u.y) * Math.Min(1, DT * 4); u.mv = u.vv; if (left <= 0) { u.y = 0; u.z = gz; u.h = want; u.air = 0; u.gp = 3; u.wp = 0; u.gw = 0; if (o.k != O.Attack && o.k != O.Guard) SetOrd(u, new Ord(O.Idle)); ev.Add(new Ev { k = "touch", x = u.x, z = u.z, id = u.id }); } return;
                     }
                     has = true; tx = gx - dir * 32; tz = gz; float q = Math.Abs(Wrap(PI / 2 * dir - u.h)); if (Hyp(tx - u.x, tz - u.z) < 6 || (q < .5f && Math.Abs(u.z - gz) < 4 && (gx - u.x) * dir > 22 && (gx - u.x) * dir < 38)) { if (RunwayFree(u, b)) { u.gp = 5; return; } u.cir = 0; }
                 }
@@ -217,7 +225,9 @@ namespace Scorched
             if (!has) { tx = u.x + Sin(u.h) * 9; tz = u.z + Cos(u.h) * 9; }
             float a = At(tx - u.x, tz - u.z), qq = Wrap(a - u.h), D = Hyp(tx - u.x, tz - u.z); bool land = false, hot = D < 9 && Math.Abs(qq) > 1; float tr = (hot ? 0 : 2.1f) * DT; u.h = Wrap(u.h + Cl(qq, -tr, tr)); u.bank = qq; float v = land ? Math.Max(5, d.sp * D / 26) * (Math.Abs(qq) > 1 ? .5f : 1) : d.sp; u.vv += (v - u.vv) * Math.Min(1, DT * 1.8f); u.x = Cl(u.x + Sin(u.h) * u.vv * DT, 1, N - 1); u.z = Cl(u.z + Cos(u.h) * u.vv * DT, 1, N - 1); float ty = land ? Math.Max(.2f, D / 26 * 9) : 9; u.y += (ty - u.y) * Math.Min(1, DT * (land ? 3 : 1.4f)); u.mv = u.vv;
         }
-bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && (o.gp == 2 || o.gp == 3 || o.gp == 5)) return false; return true; }
+/// <summary>Of the planes that guard the same place only half are in the air at a time.</summary>
+        bool Turn(Ent u) { int all = 0, up = 0; foreach (var o in flyers) if (o.pl == u.pl && o.ord.k == O.Guard && o.k == u.k && !o.d.hover && o.ord.t == u.ord.t && (o.ord.t != 0 || o.ord.x == u.ord.x && o.ord.z == u.ord.z)) { all++; if (o != u && (o.air == 1 || o.air == 0 && (o.gp == 1 || o.gp == 2))) up++; } return up < (all + 1) / 2; }
+        bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home == b.id && !o.d.hover && (o.gp == 2 || o.gp == 3 || o.gp == 5)) return false; return true; }
         /// <summary>A plane on the ground: out of its stand, along the lane, down the runway, and the same way back.</summary>
         void Ground(Ent u, Ent b, float dir)
         {
@@ -245,9 +255,10 @@ bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home =
         {
             var d = u.d; var w = d.w; var o = u.ord; if (u.inside != null) Crew(u); u.cd -= DT; u.scan -= DT; u.px = u.x; u.pz = u.z; if (!u.hasG) { u.gx = u.x; u.gz = u.z; u.hasG = true; } var e = u.tg != 0 ? Get(u.tg) : null; if (e != null && (e.hp <= 0 || !Foe(e.pl, u.pl) || (o.k != O.Attack && !Sees(u.pl, e)))) e = null; float alt = d.alt;
             if (w == null) e = null; else if (o.k == O.Attack) { e = Get(o.t); if (e == null || e.hp <= 0 || !Foe(e.pl, u.pl) || (e.Fly && !w.air)) { Next(u); return; } u.tg = e.id; } else if (u.scan <= 0) { u.scan = .4f; e = Acquire(u, w, o.k == O.Move ? w.rg : w.rg + 6); u.tg = e?.id ?? 0; }
+            if (o.k == O.Guard) { if (!Post(o, out var ax, out var az)) { Next(u); return; } u.gx = ax + o.gx; u.gz = az + o.gz; } bool lost = u.lost > t && d.drone && !d.sup; if (lost) { e = null; u.tg = 0; } // without its operator it turns back
             // a transport comes down when soldiers walk up to it or while it unloads
             if (d.hold > 0) { bool call = false; foreach (var q in units) if (q.ord.k == O.Enter && q.ord.t == u.id && Hyp(q.x - u.x, q.z - u.z) < 12) call = true; if (call && o.k == O.Idle) alt = 1.6f; if (o.k == O.Idle && o.wait > 0) { alt = 1.2f; o.wait -= DT; if (u.y < 2.4f && Free(u.x, u.z)) { Evac(u.pl, u.id); o.wait = 0; } } }
-            float gx = u.gx, gz = u.gz; bool go = o.k == O.Move || o.k == O.AMove; if (go) { gx = o.x; gz = o.z; } float D = e != null ? Dist(u, e) : 1e9f; bool hold = false; if (e != null && o.k != O.Move) { if (o.k == O.Idle && Hyp(e.x - u.gx, e.z - u.gz) > w.rg + 14) e = null; else if (d.orbit > 0 || D > w.rg * .82f) { gx = e.x; gz = e.z; } else hold = true; }
+            float gx = u.gx, gz = u.gz; bool go = o.k == O.Move || o.k == O.AMove; if (go) { gx = o.x; gz = o.z; } if (lost) { go = false; gx = P[u.pl].sx; gz = P[u.pl].sz; } float D = e != null ? Dist(u, e) : 1e9f; bool hold = false; if (e != null && o.k != O.Move) { if ((o.k == O.Idle || o.k == O.Guard) && Hyp(e.x - u.gx, e.z - u.gz) > (o.k == O.Guard ? Watch(d) + 4 : w.rg + 14)) e = null; else if (d.orbit > 0 || D > w.rg * .82f) { gx = e.x; gz = e.z; } else hold = true; }
             float dx = gx - u.x, dz = gz - u.z, L = Hyp(dx, dz); if (L < .01f) L = .01f; if (go && !(e != null && o.k == O.AMove) && L < (d.orbit > 0 ? d.orbit + 2 : 1.6f)) { float x = o.x, z = o.z; Next(u); if (u.ord.k == O.Idle) { u.gx = x; u.gz = z; } }
             float vx, vz; if (d.orbit > 0) { float f = Cl((L - d.orbit) / 5, -1, 1), a = At(dx, dz) + (1 - f) * PI / 2 * (u.id % 2 != 0 ? 1 : -1), q = Wrap(a - u.h); u.h = Wrap(u.h + Cl(q, -1.7f * DT, 1.7f * DT)); u.bank = q; vx = Sin(u.h) * d.sp; vz = Cos(u.h) * d.sp; }
             else { float v = hold ? 0 : Math.Min(d.sp, L * 1.6f); vx = dx / L * v; vz = dz / L * v; float a = e != null ? At(e.x - u.x, e.z - u.z) : v > 1 ? At(vx, vz) : u.h, q = Wrap(a - u.h); u.h = Wrap(u.h + Cl(q, -2.8f * DT, 2.8f * DT)); u.bank = 0; }
@@ -259,7 +270,6 @@ bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home =
         public void Unload(int pl, int id, float x, float z, bool add = false) { var u = Get(id); if (u == null || u.pl != pl || u.d.hold == 0) return; if (!u.d.fly) { Evac(pl, id); return; } var o = new Ord(O.Move) { x = x, z = z, gx = x, gz = z, hasG = true }; if (!add) u.q.Clear(); if (Hyp(u.x - x, u.z - z) > 2) { SetOrd(u, o); u.q.Add(new Ord(O.Idle) { wait = 6 }); } else { SetOrd(u, new Ord(O.Idle) { wait = 6 }); } }
 
         // ---- point defence
-        void Guard(Ent u) { u.ic -= DT; if (u.ic > 0) return; float cost = u.d.sup ? 0 : 12; for (int i = 0; i < shots.Count; i++) { var q = shots[i]; if (!Foe(q.pl, u.pl) || !q.go || !q.w.Ice) continue; if (Hyp(q.x - u.x, q.z - u.z) < u.d.icept) { if (cost > 0 && !Pay(u.pl, cost, false)) return; ev.Add(new Ev { k = "icept", x = q.x, z = q.z, ax = u.x, az = u.z, y = 4 }); shots.RemoveAt(i); u.ic = .5f; return; } } }
         /// <summary>Kerberos' laser: every half second it cuts the nearest enemy shell, rocket or drone.</summary>
         void Lazer(Ent u)
         {
@@ -275,7 +285,7 @@ bool RunwayFree(Ent u, Ent b) { foreach (var o in flyers) if (o != u && o.home =
         /// <summary>Batteries near the target try to hit a falling missile. Every try is paid and may miss; against a nuclear missile each one has a single, dear and uncertain shot.</summary>
         bool Stop(int pl, float x, float z, float more, float wait, float cost, float skill)
         {
-            bool Try(Ent u) { if (u.d.icept <= 0 || !Foe(u.pl, pl) || u.emp > t || u.ic2 > t || Hyp(u.x - x, u.z - z) > u.d.icept + more) return false; if (!u.d.sup && !Pay(u.pl, cost, false)) return false; u.ic2 = t + wait; bool hit = R() < (P[u.pl].nat.dome > 0 ? .9f : .75f) * skill; ev.Add(new Ev { k = hit ? "icept" : "imiss", x = x, z = z, ax = u.x, az = u.z, y = 9 }); return hit; }
+            bool Try(Ent u) { if (u.d.icept <= 0 || !Foe(u.pl, pl) || u.emp > t || Hyp(u.x - x, u.z - z) > u.d.icept + more) return false; bool one = u.d.mag > 0 && u.mag < 2; if (!Take(u, 2, wait)) return false; if (!u.d.sup && !Pay(u.pl, cost, false)) return false; bool hit = R() < (P[u.pl].nat.dome > 0 ? .9f : .78f) * skill * (one ? .65f : 1) * (u.jam > t ? .5f : 1); ev.Add(new Ev { k = hit ? "icept" : "imiss", x = x, z = z, ax = u.x, az = u.z, y = 9 }); return hit; }
             foreach (var u in units) if (Try(u)) return true; foreach (var b in blds) if (b.pl >= 0 && b.prog >= 1 && !Off(b) && Try(b)) return true; return false;
         }
 

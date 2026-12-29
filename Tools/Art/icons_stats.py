@@ -18,6 +18,10 @@ S={'s_hp':f'<path d="M32 5L55 13V30C55 45 45 55 32 60C19 55 9 45 9 30V13Z" {l}/>
 's_crush':f'<rect x="3" y="24" width="58" height="26" rx="13" {l}/><circle cx="17" cy="37" r="5" {w}/><circle cx="32" cy="37" r="5" {w}/><circle cx="47" cy="37" r="5" {w}/>',
 's_ammo':f'<path d="M12 60V26C12 14 18 6 18 6S24 14 24 26V60ZM28 60V26C28 14 34 6 34 6S40 14 40 26V60ZM44 60V26C44 14 50 6 50 6S56 14 56 26V60Z" {w}/>',
 's_cash':f'<circle cx="32" cy="32" r="27" {l}/><path d="M41 21C38 17 24 16 24 24C24 34 41 29 41 39C41 48 26 47 22 42M32 12V52" {l.replace("6","5",1)}/>',
+'s_emit':f'<circle cx="32" cy="36" r="6" {w}/><path d="M20 48A17 17 0 0 1 20 24M44 24A17 17 0 0 1 44 48M10 57A30 30 0 0 1 10 15M54 15A30 30 0 0 1 54 57" {l}/>',
+'s_jams':f'<circle cx="32" cy="32" r="6" {w}/><path d="M20 44A17 17 0 0 1 20 20M44 20A17 17 0 0 1 44 44M10 53A30 30 0 0 1 10 11M54 11A30 30 0 0 1 54 53M8 60L56 4" {l}/>',
+'s_arm':f'<path d="M4 60L30 34" {l}/><path d="M60 4L50 28L36 14Z" {w}/><path d="M43 21L22 42" {l}/><path d="M34 50A14 14 0 0 0 50 36M38 60A24 24 0 0 0 60 40" {l}/>',
+'s_dr':f'<circle cx="14" cy="14" r="9" {l}/><circle cx="50" cy="14" r="9" {l}/><circle cx="14" cy="50" r="9" {l}/><circle cx="50" cy="50" r="9" {l}/><path d="M20 20L44 44M44 20L20 44" {l}/><circle cx="32" cy="32" r="8" {w}/>',
 's_rank':f'<path d="M32 3L40 23L61 24L45 38L50 59L32 47L14 59L19 38L3 24L24 23Z" {w}/>'}
 for k,v in S.items():cairosvg.svg2png(bytestring=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{v}</svg>'.encode(),write_to=O+k+'.png',output_width=96,output_height=96)
 from PIL import Image

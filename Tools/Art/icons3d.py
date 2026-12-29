@@ -98,6 +98,9 @@ IC={
 'rounds':lambda:[tilt(lambda:round_(.3,2.5),(x,y,-1.3+.0*x),(0,(x)*.10,0),0)for x,y in((-.8,.1),(0,-.15),(.8,.1))],
 'shells':lambda:(tilt(lambda:shell(.42,2.4,GM,BK),(-.35,0,0),(0,.30,0),0),tilt(lambda:shell(.42,2.4,OL,YE),(.6,-.45,-.1),(0,.30,0),0)),
 'vest':lambda:vest(),
+'guard':lambda:(tor(1.5,.07,BL,(0,0,-1.25),(0,0,0)),tor(1.05,.04,BL,(0,0,-1.25),(0,0,0)),shield2(),),
+'radar':lambda:dish(),
+'rauto':lambda:(dish(.86,(.0,.2,.1)),[tilt(lambda:gear2(.62),(.95,-.9,-.85),(0,0,0),0)]),
 'warheads':lambda:[tilt(lambda:msl_(.27,2.5,WT if k!=1 else ST,RE),(-.85+k*.85,.15 if k!=1 else -.3,-1.25+(.15 if k==1 else 0)),(0,0,0),.4)for k in range(3)],
 }
 def tilt(f,l,rot,rx):
@@ -109,6 +112,15 @@ def wr(a,m,y=-.1):
     with E((0,y,0),(0,a,0)):wrench(m)
 def screw(a):
     with E((0,.15,0),(0,a,0)):cyl((0,0,-.85),.27,1.1,YE,bev=.08);[box((.25*cos(t),.25*sin(t),-.85),(.06,.06,.9),BK,.01,(0,0,t))for t in(0,1.05,2.1,3.14,4.2,5.2)];cyl((0,0,.45),.09,1.6,ST);box((0,0,1.32),(.24,.07,.25),ST,.01)
+def shield2():
+    with E((0,0,.12),(0,0,0),.80):shield(ST,OL)
+def gear2(R):cyl((0,0,0),R*.82,.30,BR,(pi/2,0,0),.03);[box((R*.95*cos(a),0,R*.95*sin(a)),(.26,.28,.24),BR,.03,(0,-a,0))for a in[k*pi/4 for k in range(8)]];cyl((0,-.17,0),R*.36,.06,BK,(pi/2,0,0))
+def dish(s=1,l=(0,0,0)):
+    with E(l,(0,0,0),s):
+        lathe([(.75,-1.5),(.62,-1.35),(.22,-1.2),(.16,-.45)],GM,n=30)
+        with E((0,.1,-.05),(-.55,0,.55)):
+            lathe([(0,.0),(.4,.05),(.85,.22),(1.2,.50),(1.17,.54),(.82,.28),(.38,.12),(0,.08)],WT,(0,0,0),(pi/2,0,0),40);[rod((1.05*cos(a),-.45,1.05*sin(a)),(0,-1.0,0),.03,GM,6)for a in(.5,2.6,4.7)];cyl((0,-1.0,0),.14,.2,RE,(pi/2,0,0),.03)
+            [tor(r,.035,GN,(0,-1.0-.28*k,0),(pi/2,0,0))for k,r in((1,.28),(2,.48),(3,.70))]
 def gear(R,m):cyl((0,.25,0),R*.82,.35,m,(pi/2,0,0),.03);[box((R*.92*cos(a),.25,R*.92*sin(a)),(.45,.35,.36),m,.04,(0,-a,0))for a in[k*pi/5 for k in range(10)]];cyl((0,.05,0),R*.34,.1,BK,(pi/2,0,0))
 def mine(x,y,s):
     with E((x,y,-1.4),(0,0,x),s):cyl((0,0,0),.72,.26,OD,bev=.07);cyl((0,0,.16),.5,.14,OL,bev=.05);cyl((0,0,.27),.17,.12,RE,bev=.03);[cyl((.6*cos(a),.6*sin(a),.14),.05,.05,ST)for a in[k*pi/4 for k in range(8)]]

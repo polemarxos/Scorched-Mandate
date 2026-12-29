@@ -9,7 +9,7 @@ namespace Scorched
 
     public class Wpn
     {
-        public Dt ty; public Fx fx; public float d, rate, rg, rga, min, v = 30, aoe, aird, gap = .12f, spread, infx = 1; public int burst = 1; public bool air, twin;
+        public Dt ty; public Fx fx; public float d, rate, rg, rga, min, v = 30, aoe, aird, gap = .12f, spread, infx = 1; public int burst = 1; public bool air, twin; /* arm: flies at radars that transmit; slow: a loitering drone; dr: only against drones */ public bool arm, slow, dr;
         public Wpn Copy() => (Wpn)MemberwiseClone();
         /// <summary>Range against something in the air.</summary>
         public float Rga => rga > 0 ? rga : rg;
@@ -18,7 +18,7 @@ namespace Scorched
     /// <summary>A unit or a building as the rules see it.</summary>
     public class Def
     {
-        public string id, n, hab; public Ar ar; public float cost, t, hp, sp, r, sight, carry, alt, orbit, icept, laz, aps, hcd, hrg; public int num = 1, ammo, hold;
+        public string id, n, hab, kind; /* emit: has a radar that others can hear; jams: blinds enemy radars; mag, tgt, rel: missiles, targets at the same time, seconds to reload */ public bool emit, jams; public float mag, rel; public int tgt; public Ar ar; public float cost, t, hp, sp, r, sight, carry, alt, orbit, icept, laz, aps, hcd, hrg; public int num = 1, ammo, hold;
         public bool ship; public bool builder, fly, hover, stealth, crush, tur, cap, sup, hero, still, hself, detect, drone, neutral, drop, tunnel, ports; public Wpn w, w2, w3, gun;
         [NonSerialized] public Fact fact; public int bw, bh, pads; public float pw; public string[] mk = None, req = None; public string sw, m;
         public static readonly string[] None = new string[0];
@@ -59,11 +59,11 @@ namespace Scorched
         public static Nat NatOf(string id) { foreach (var q in Nats) if (q.id == id) return q; return Nats[0]; }
 
         /// <summary>The unit and building tables of one country.</summary>
-        static Data() { foreach (var n in Nats) { var l = new List<string>(n.blds) { "idock" }; l.Add("iammo"); n.blds = l.ToArray(); if (n.air.Length > 0) n.air = new List<string>(n.air) { "recon" }.ToArray(); else n.fac = new List<string>(n.fac) { "recon" }.ToArray(); Real.Trait(n); } }
+        static Data() { foreach (var n in Nats) { var l = new List<string>(n.blds) { "idock" }; l.Add("iammo"); n.blds = l.ToArray(); var fl = new List<string>(n.fac) { "cdrone" }; if (n.id == "ru" || n.id == "tr" || n.id == "il" || n.id == "ir") { fl.Add("ewar"); n.rk["ewar"] = 3; } if (n.id == "il" || n.id == "ir") { fl.Add("wildt"); n.rk["wildt"] = 3; } else { n.air = new List<string>(n.air) { "wildj" }.ToArray(); n.rk["wildj"] = 3; } n.fac = fl.ToArray(); if (n.air.Length > 0) n.air = new List<string>(n.air) { "recon" }.ToArray(); else n.fac = new List<string>(n.fac) { "recon" }.ToArray(); Real.Trait(n); } }
         /// <summary>Direct fire reaches almost as far as the eye: whoever sees an enemy shoots at once and does not have to drive up to him. Artillery has its own rule (Real.Reach).</summary>
         static void Far(Def d)
         {
-            float k = d.ship ? 1.25f : d.sup || d.hero ? 1.4f : d.fly ? 1.45f : 1.6f, best = 0; foreach (var w in new[] { d.w, d.w2, d.w3, d.gun }) { if (w == null || w.fx == Fx.Arc) continue; if (w.rg > 6) { w.rg = (float)Math.Round(w.rg * k); best = Math.Max(best, w.rg); } if (w.rga > 0) w.rga = (float)Math.Round(w.rga * (1 + (k - 1) * .6f)); if (w.v > 0) w.v *= (float)Math.Sqrt(k); }
+            float k = d.ship ? 1.25f : d.sup || d.hero ? 1.4f : d.fly ? 1.45f : 1.6f, best = 0; foreach (var w in new[] { d.w, d.w2, d.w3, d.gun }) { if (w == null || w.fx == Fx.Arc || w.arm) continue; if (w.rg > 6) { w.rg = (float)Math.Round(w.rg * k); best = Math.Max(best, w.rg); } if (w.rga > 0) w.rga = (float)Math.Round(w.rga * (1 + (k - 1) * .6f)); if (w.v > 0) w.v *= (float)Math.Sqrt(k); }
             if (best > 0) d.sight = Math.Max(d.sight, best + 2);
         }
         public static void Build(Nat q, out Dictionary<string, Def> u, out Dictionary<string, Def> b)
@@ -94,7 +94,7 @@ namespace Scorched
             new Def{id="commando",n="Commando",cost=650,t=9,hp=220,sp=3.5f,ar=Ar.Inf,r=.42f,sight=20,w=new Wpn{ty=Dt.Cmd,d=26,rate=.5f,rg=14,fx=Fx.Mg},cap=true,stealth=true},
             new Def{id="mauler",n="Battle Tank",cost=900,t=10,hp=500,sp=4.4f,ar=Ar.Tank,r=1.5f,sight=16,w=new Wpn{ty=Dt.Shell,d=62,rate=2,rg=14,fx=Fx.Shell,v=60,aoe=.8f},tur=true,crush=true},
             new Def{id="goliath",n="Goliath",cost=1800,t=18,hp=1150,sp=2.9f,ar=Ar.Tank,r=2,sight=16,w=new Wpn{ty=Dt.Shell,d=84,rate=2.2f,rg=15.5f,fx=Fx.Shell,v=60,aoe=1.4f,twin=true,burst=2},tur=true,crush=true},
-            new Def{id="radar",n="Radar Truck",cost=900,t=9,hp=360,sp=5.2f,ar=Ar.Light,r=1.25f,sight=46,tur=true,detect=true},
+            new Def{id="radar",n="Radar Truck",cost=900,t=9,hp=360,sp=5.2f,ar=Ar.Light,r=1.25f,sight=46,tur=true,detect=true,emit=true},
             new Def{id="flaktrack",n="Flak Truck",cost=800,t=8,hp=330,sp=5.4f,ar=Ar.Light,r=1.2f,sight=18,w=new Wpn{ty=Dt.Bullet,d=23,rate=.26f,rg=13,air=true,rga=21,fx=Fx.Flak},tur=true},
             new Def{id="guntruck",n="Strike Car",cost=700,t=7,hp=300,sp=7,ar=Ar.Light,r=1.2f,sight=18,w=new Wpn{ty=Dt.Bullet,d=14,rate=.17f,rg=13,air=true,rga=20,fx=Fx.Mg2},tur=true},
             new Def{id="rockettruck",n="Rocket Truck",cost=1200,t=13,hp=210,sp=5.2f,ar=Ar.Light,r=1.25f,sight=16,w=new Wpn{ty=Dt.Blast,d=48,rate=8,rg=58,min=18,fx=Fx.Arc,v=28,aoe=2.6f,burst=8,gap=.16f,spread=2.6f}},
@@ -103,7 +103,7 @@ namespace Scorched
             new Def{id="falcon",n="Falcon Drone",drone=true,stealth=true,cost=1100,t=10,hp=170,sp=10,ar=Ar.Air,r=1.2f,sight=24,w=new Wpn{ty=Dt.Blast,d=90,rate=3.4f,rg=17,fx=Fx.Rocket,v=32,aoe=1.6f},fly=true,hover=true,orbit=9,alt=10},
             new Def{id="stormrack",n="Stormrack",cost=1500,t=16,hp=260,sp=4.4f,ar=Ar.Light,r=1.6f,sight=16,w=new Wpn{ty=Dt.Blast,d=36,rate=10,rg=60,min=18,fx=Fx.Arc,v=29,aoe=2.6f,burst=15,gap=.12f,spread=3.4f},tur=true},
             new Def{id="behemoth",n="Behemoth",cost=3000,t=28,hp=2100,sp=2.4f,ar=Ar.Tank,r=2.5f,sight=17,w=new Wpn{ty=Dt.Shell,d=80,rate=2.5f,rg=16,fx=Fx.Shell,v=60,aoe=1.6f,burst=3},w2=new Wpn{ty=Dt.Rocket,d=34,rate=1.6f,rg=15,air=true,rga=20,fx=Fx.Rocket,v=28,burst=2},tur=true,crush=true},
-            new Def{id="aegis",detect=true,n="Aegis Battery",cost=1400,t=14,hp=360,sp=4.6f,ar=Ar.Light,r=1.6f,sight=26,w=new Wpn{ty=Dt.Sam,d=120,rate=1.7f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=15},
+            new Def{id="aegis",detect=true,emit=true,n="Aegis Battery",cost=1400,t=14,hp=360,sp=4.6f,ar=Ar.Light,r=1.6f,sight=26,w=new Wpn{ty=Dt.Sam,d=120,rate=1.7f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=15},
             new Def{id="longbow",n="Longbow Launcher",cost=1700,t=17,hp=260,sp=4.2f,ar=Ar.Light,r=1.7f,sight=15,w=new Wpn{ty=Dt.Blast,d=430,rate=15,rg=88,min=26,fx=Fx.Arc,v=36,aoe=4.6f,spread=1.1f}},
             new Def{id="siege",n="Siege Gun",cost=1900,t=19,hp=420,sp=3.2f,ar=Ar.Light,r=1.9f,sight=16,w=new Wpn{ty=Dt.Blast,d=300,rate=6.5f,rg=33,min=9,fx=Fx.Arc,v=30,aoe=4,spread=.7f}},
             new Def{id="burrower",n="Burrower",cost=1600,t=16,hp=900,sp=4.6f,ar=Ar.Tank,r=1.7f,sight=13,w=new Wpn{ty=Dt.Cmd,d=150,rate=.9f,rg=4,fx=Fx.Mg},crush=true,stealth=true},
@@ -123,8 +123,12 @@ namespace Scorched
             new Def{id="shade",n="Shade",cost=1500,t=16,hp=400,sp=3.6f,ar=Ar.Inf,r=.5f,sight=20,w=new Wpn{ty=Dt.Rocket,d=120,rate=2.6f,rg=18,air=true,rga=20,fx=Fx.Rocket,v=30,aoe=1.2f},hab="hole",hcd=60,hrg=999,stealth=true,still=true,hero=true,cap=true},
             new Def{id="boat",n="Patrol Boat",cost=900,t=9,hp=420,sp=8,ar=Ar.Light,r=1.7f,sight=22,w=new Wpn{ty=Dt.Bullet,d=22,rate=.22f,rg=17,air=true,rga=20,fx=Fx.Mg2},w2=new Wpn{ty=Dt.Rocket,d=60,rate=4,rg=20,fx=Fx.Rocket,v=30,burst=2},tur=true,ship=true},
             new Def{id="lander",n="Landing Ship",cost=1000,t=10,hp=900,sp=6.5f,ar=Ar.Light,r=2.2f,sight=18,w=new Wpn{ty=Dt.Bullet,d=12,rate=.22f,rg=14,air=true,rga=17,fx=Fx.Mg2},tur=true,hold=12,ship=true},
-            new Def{id="frigate",n="Frigate",cost=2200,t=20,hp=1700,sp=5,ar=Ar.Tank,r=3,sight=28,w=new Wpn{ty=Dt.Shell,d=95,rate=1.9f,rg=26,fx=Fx.Shell,v=62,aoe=1.6f},w2=new Wpn{ty=Dt.Sam,d=90,rate=1.6f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=12,detect=true,ship=true},
-            new Def{id="destroyer",n="Destroyer",cost=3600,t=30,hp=2600,sp=4,ar=Ar.Tank,r=3.7f,sight=26,w=new Wpn{ty=Dt.Shell,d=130,rate=2.2f,rg=28,fx=Fx.Shell,v=62,aoe=2},w2=new Wpn{ty=Dt.Blast,d=120,rate=9,rg=68,min=16,fx=Fx.Arc,v=34,aoe=3,burst=6,gap=.3f,spread=3.4f},tur=true,ship=true},
+            new Def{id="frigate",n="Frigate",cost=2200,t=20,hp=1700,sp=5,ar=Ar.Tank,r=3,sight=28,w=new Wpn{ty=Dt.Shell,d=95,rate=1.9f,rg=26,fx=Fx.Shell,v=62,aoe=1.6f},w2=new Wpn{ty=Dt.Sam,d=90,rate=1.6f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=12,detect=true,emit=true,mag=16,tgt=4,rel=26,ship=true},
+            new Def{id="destroyer",n="Destroyer",cost=3600,t=30,hp=2600,sp=4,ar=Ar.Tank,r=3.7f,sight=26,w=new Wpn{ty=Dt.Shell,d=130,rate=2.2f,rg=28,fx=Fx.Shell,v=62,aoe=2},w2=new Wpn{ty=Dt.Blast,d=120,rate=9,rg=68,min=16,fx=Fx.Arc,v=34,aoe=3,burst=6,gap=.3f,spread=3.4f},tur=true,detect=true,emit=true,ship=true},
+            new Def{id="wildj",n="Radar Hunter",cost=1500,t=17,hp=230,sp=24,ar=Ar.Air,r=1.4f,sight=16,w=new Wpn{ty=Dt.Rocket,d=330,rate=.8f,rg=44,fx=Fx.Rocket,v=32,aoe=2.2f,arm=true},fly=true,ammo=2},
+            new Def{id="wildt",n="Radar Hunter Launcher",cost=1600,t=17,hp=260,sp=4.4f,ar=Ar.Light,r=1.6f,sight=16,w=new Wpn{ty=Dt.Rocket,d=330,rate=14,rg=90,fx=Fx.Rocket,v=40,aoe=2.4f,arm=true}},
+            new Def{id="ewar",n="Radar Jammer",cost=1300,t=14,hp=340,sp=4.8f,ar=Ar.Light,r=1.5f,sight=16,tur=true,emit=true,jams=true},
+            new Def{id="cdrone",n="Anti-Drone Vehicle",cost=1000,t=11,hp=330,sp=5.2f,ar=Ar.Light,r=1.4f,sight=20,w=new Wpn{ty=Dt.Sam,d=110,rate=1.7f,rg=1,rga=24,air=true,fx=Fx.Rocket,v=42,dr=true},tur=true,detect=true,kind="msl"},
             new Def{id="raven",n="Raven",cost=1500,t=16,hp=620,sp=3.4f,ar=Ar.Inf,r=.5f,sight=22,w=new Wpn{ty=Dt.Laser,d=26,rate=.2f,rg=17,air=true,rga=19,fx=Fx.Laser},hab="bubble",hcd=45,hself=true,hero=true,cap=true},
         };
         public static readonly Def[] Blds={
@@ -145,7 +149,7 @@ namespace Scorched
             new Def{id="derrick",n="Oil Derrick",cost=0,t=0,hp=1500,bw=4,bh=4,pw=0,sight=10,neutral=true,ar=Ar.Bld},
         };
         public static readonly Nat[] Nats={
-            new Nat{id="us",n="USA",pal=new[]{"#969ca1","#565e66","#2f6fd0"},cost=1.15f,hp=1.226f,dmg=1.247f,horde=false,nopw=false,vet=1,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1,gunRg=0,
+            new Nat{id="us",n="USA",pal=new[]{"#969ca1","#565e66","#2f6fd0"},cost=1.15f,hp=1.216f,dmg=1.237f,horde=false,nopw=false,vet=1,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1,gunRg=0,
                 hero="nightjar",bar=new[]{"conscript","irocket","nightjar"},fac=new[]{"apc","mauler","flaktrack","radar","rockettruck","goliath","siege","aegis"},air=new[]{"jet","hornet","skylift","valkyrie"},sup="valkyrie",star="hornet",sw="nuke",sn="Minuteman III Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"aegis",3},{"siege",4},{"nightjar",2},{"rockettruck",2},{"hornet",3},{"goliath",4},{"valkyrie",5}},aiBar=new[]{new Wt("conscript",5,5),new Wt("irocket",5,5)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("siege",1.2f,1.2f),new Wt("apc",.8f,.6f),new Wt("mauler",7,6),new Wt("flaktrack",2.5f,2),new Wt("rockettruck",1,1.5f),new Wt("goliath",4,4)},aiAir=new[]{new Wt("jet",2,2),new Wt("hornet",5,5)},
                 pw=new[]{new Pw("recon","scan",1,1),new Pw("airborne","drop",1,3),new Pw("airstrike","strike",3,3),new Pw("fieldfix","fix",3,1),new Pw("gunship","guns",5,1)}},
@@ -153,7 +157,7 @@ namespace Scorched
                 hero="lotus",bar=new[]{"conscript","irocket","lotus"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","stormrack","siege","colossus","aegis"},air=new[]{"jet","skylift","hornet"},sup="colossus",star="stormrack",sw="hyper",sn="DF-41 Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"aegis",3},{"lotus",2},{"goliath",2},{"stormrack",3},{"siege",4},{"colossus",5}},aiBar=new[]{new Wt("conscript",6,6),new Wt("irocket",5,5)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("apc",.8f,.6f),new Wt("mauler",7,5),new Wt("flaktrack",2,2),new Wt("goliath",3,3),new Wt("stormrack",1.5f,2.5f),new Wt("siege",1.5f,1.5f)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("jet",1,1)},
                 pw=new[]{new Pw("artillery","arty",1,3),new Pw("funds","cash",1,2),new Pw("rally","boost",3,2),new Pw("minefield","mines",3,2),new Pw("rocketstorm","storm",5,1)}},
-            new Nat{id="ru",n="RUSSIA",pal=new[]{"#47563d","#2f382b","#c4281e"},cost=1,hp=1.21f,dmg=1.21f,horde=false,nopw=false,vet=1,bc=1,tankHp=1.12f,tankSp=.88f,vehSp=1,bldHp=1,gunRg=0,
+            new Nat{id="ru",n="RUSSIA",pal=new[]{"#47563d","#2f382b","#c4281e"},cost=1,hp=1.225f,dmg=1.225f,horde=false,nopw=false,vet=1,bc=1,tankHp=1.12f,tankSp=.88f,vehSp=1,bldHp=1,gunRg=0,
                 hero="bear",bar=new[]{"conscript","irocket","bear"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","behemoth","siege","leviathan","rockettruck","aegis"},air=new[]{"jet","skylift","hornet"},sup="leviathan",star="behemoth",sw="nuke",sn="RS-24 Yars Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"aegis",3},{"rockettruck",2},{"bear",2},{"goliath",2},{"behemoth",3},{"siege",4},{"leviathan",5}},aiBar=new[]{new Wt("conscript",5,5),new Wt("irocket",5,5)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("rockettruck",1f,1f),new Wt("apc",.8f,.6f),new Wt("mauler",7,3),new Wt("flaktrack",2,2),new Wt("goliath",3,4),new Wt("behemoth",2,3),new Wt("siege",1.5f,1.5f)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("jet",1,1)},
                 pw=new[]{new Pw("artillery","arty",1,3),new Pw("fieldfix","fix",1,1),new Pw("thermobaric","heavy",3,3),new Pw("rally","boost",3,2),new Pw("carpet","carpet",5,1)}},
@@ -161,7 +165,7 @@ namespace Scorched
                 hero="kara",bar=new[]{"conscript","irocket","kara"},fac=new[]{"apc","guntruck","mauler","flaktrack","radar","rockettruck","siege","goliath","aegis"},air=new[]{"jet","falcon","skylift","hive","hornet"},sup="hive",star="falcon",sw="keravnos",sn="Tayfun Battery",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"aegis",3},{"goliath",4},{"kara",2},{"rockettruck",2},{"falcon",3},{"siege",4},{"hive",5}},aiBar=new[]{new Wt("conscript",4,4),new Wt("irocket",6,6)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("goliath",1.5f,2f),new Wt("apc",.8f,.6f),new Wt("guntruck",4,3),new Wt("mauler",6,7),new Wt("flaktrack",1,1.5f),new Wt("rockettruck",1.5f,1.5f),new Wt("siege",2,2)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("falcon",5,5),new Wt("jet",1,1)},
                 pw=new[]{new Pw("droneraid","raid",1,3),new Pw("recon","scan",1,1),new Pw("airborne","drop",3,3),new Pw("jammer","jam",3,2),new Pw("patrol","guns",5,1)}},
-            new Nat{id="gr",n="GREECE",pal=new[]{"#848a5e","#4c5139","#1f6fd0"},cost=1,hp=.888f,dmg=.888f,horde=false,nopw=false,vet=1,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1.2f,gunRg=2,
+            new Nat{id="gr",n="GREECE",pal=new[]{"#848a5e","#4c5139","#1f6fd0"},cost=1,hp=.872f,dmg=.872f,horde=false,nopw=false,vet=1,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1.2f,gunRg=2,
                 hero="hermes",bar=new[]{"conscript","irocket","commando","hermes"},fac=new[]{"apc","mauler","flaktrack","radar","rockettruck","aegis","goliath","kerberos","siege"},air=new[]{"jet","skylift","hornet"},sup="kerberos",star="aegis",sw="keravnos",sn="ATACMS Battery",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"siege",4},{"hermes",2},{"rockettruck",2},{"aegis",3},{"goliath",4},{"kerberos",5}},aiBar=new[]{new Wt("conscript",3,3),new Wt("irocket",5,5),new Wt("commando",3,3)},aiFac=new[]{new Wt("siege",1.2f,1.2f),new Wt("apc",.8f,.6f),new Wt("mauler",7,7),new Wt("flaktrack",2,1.5f),new Wt("aegis",1,1),new Wt("rockettruck",1.2f,1.5f),new Wt("goliath",4,4)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("jet",1,1)},
                 pw=new[]{new Pw("commandos","drop",1,3),new Pw("fieldfix","fix",1,1),new Pw("airstrike","strike",3,3),new Pw("fortify","fort",3,1),new Pw("thunder","line",5,1)}},
@@ -169,7 +173,7 @@ namespace Scorched
                 hero="shade",bar=new[]{"conscript","irocket","shade"},fac=new[]{"apc","guntruck","mauler","flaktrack","radar","rockettruck","longbow","zagros","goliath","siege","aegis"},air=new string[0],sup="zagros",star="longbow",sw="salvo",sn="Khorramshahr-4 Base",sm="isilo",blds=new[]{"isupply","ibarracks","ifactory","rtunnel","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"aegis",3},{"siege",4},{"goliath",4},{"shade",2},{"rockettruck",2},{"longbow",3},{"zagros",5}},aiBar=new[]{new Wt("conscript",4,4),new Wt("irocket",6,6)},aiFac=new[]{new Wt("aegis",0.6f,0.6f),new Wt("siege",1.2f,1.2f),new Wt("goliath",2f,2.5f),new Wt("apc",.8f,.6f),new Wt("guntruck",4,3),new Wt("mauler",6,6),new Wt("rockettruck",2,2),new Wt("longbow",1.2f,1.8f)},aiAir=new Wt[0],
                 pw=new[]{new Pw("salvo","arty",1,3),new Pw("tunnelnet","hole",1,1),new Pw("ambush","drop",3,3),new Pw("minefield","mines",3,2),new Pw("ballistic","ball",5,1)}},
-            new Nat{id="il",n="ISRAEL",pal=new[]{"#a9a58c","#5f6256","#3fa0e8"},cost=1.12f,hp=1.34f,dmg=1.34f,horde=false,nopw=false,vet=2,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1,gunRg=0,
+            new Nat{id="il",n="ISRAEL",pal=new[]{"#a9a58c","#5f6256","#3fa0e8"},cost=1.12f,hp=1.38f,dmg=1.38f,horde=false,nopw=false,vet=2,bc=1,tankHp=1,tankSp=1,vehSp=1,bldHp=1,gunRg=0,
                 hero="raven",bar=new[]{"conscript","irocket","raven"},fac=new[]{"apc","mauler","flaktrack","radar","goliath","rampart","siege","sentinel","rockettruck","aegis"},air=new[]{"jet","skylift","hornet"},sup="sentinel",star="rampart",sw="hyper",sn="Jericho III Silo",sm="isilo",blds=new[]{"ipower","isupply","ibarracks","ifactory","iflak","iair","isilo","ihq"},
                 rk=new Dictionary<string,int>{{"hornet",3},{"aegis",2},{"rockettruck",2},{"raven",2},{"goliath",2},{"rampart",3},{"siege",4},{"sentinel",5}},aiBar=new[]{new Wt("conscript",5,5),new Wt("irocket",5,5)},aiFac=new[]{new Wt("aegis",0.5f,0.5f),new Wt("rockettruck",1f,1f),new Wt("apc",.8f,.6f),new Wt("mauler",7,4),new Wt("flaktrack",2,2),new Wt("goliath",2,1),new Wt("rampart",4.5f,4.5f),new Wt("siege",1.5f,1.5f)},aiAir=new[]{new Wt("hornet",1f,1.5f),new Wt("jet",1,1)},
                 pw=new[]{new Pw("precision","prec",1,3),new Pw("recon","scan",1,1),new Pw("airstrike","strike",3,3),new Pw("jammer","jam",3,2),new Pw("dome","dome",5,1)}},

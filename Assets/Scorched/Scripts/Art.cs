@@ -103,6 +103,9 @@ namespace Scorched
                 case "frigate": if (nat == "us" || nat == "gr") k = "frigate_" + nat; return 1;
                 case "boat": if (nat == "cn") k = "boat_cn"; return 1;
                 case "lander": if (nat == "gr" || nat == "cn") k = "lander_gr"; return 1;
+                case "cdrone": if (nat == "gr" || nat == "tr") k = "cdrone_jam"; else if (nat == "cn" || nat == "il") k = "cdrone_las"; return 1;
+                case "wildt": if (nat == "ir") k = "longbow"; return 1;
+                case "wildj": if (nat == "gr" || nat == "tr") k = "jet_tr"; else if (nat == "ru") k = "jet_ru"; else if (nat == "cn") { k = "jet_ru"; return .97f; } return 1;
                 case "skylift": if (nat == "ru" || nat == "cn" || nat == "il") k = "skylift_ru"; return 1;
             }
             return 1;

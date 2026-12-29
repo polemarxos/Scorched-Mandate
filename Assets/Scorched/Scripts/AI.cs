@@ -50,7 +50,8 @@ namespace Scorched
             bool makes = false; foreach (var b in me) if (b.prog >= 1 && Array.IndexOf(b.d.mk, P.nat.sup) >= 0) makes = true; bool sv = P.rank >= 5 && makes && !S.SupAlive(pl, false);
             foreach (var b in me)
             {
-                if (b.prog < 1 || b.d.mk.Length == 0 || b.make.Count >= (P.money > 6000 ? 3 : 1)) continue; if (b.k == "ibarracks" && P.rank >= Sim.RankOf(P, P.nat.hero) && !S.SupAlive(pl, true) && t > 240 && Spare() >= P.U[P.nat.hero].cost) { S.Train(pl, b.id, P.nat.hero); continue; } if (b.k == "ifactory" && t > 200 && All("radar") < (t > 420 ? 2 : 1) && Spare() >= P.U["radar"].cost + 600) { S.Train(pl, b.id, "radar"); continue; } string k = b.k == "ibarracks" ? Roll(P.nat.aiBar, late) : b.k == "ifactory" ? Roll(P.nat.aiFac, late) : b.k == "iair" ? Roll(P.nat.aiAir, late) : b.k == "idock" ? navy < 9000 ? P.rank >= 3 && S.R() < .35f ? "destroyer" : P.rank >= 2 && S.R() < .6f ? "frigate" : "boat" : null : null; if (k == "aegis" && All(k) >= 4) k = "mauler"; if (k == "apc" && All(k) >= 2) k = "mauler";
+                if (b.prog < 1 || b.d.mk.Length == 0 || b.make.Count >= (P.money > 6000 ? 3 : 1)) continue; if (b.k == "ibarracks" && P.rank >= Sim.RankOf(P, P.nat.hero) && !S.SupAlive(pl, true) && t > 240 && Spare() >= P.U[P.nat.hero].cost) { S.Train(pl, b.id, P.nat.hero); continue; } if (b.k == "ifactory" && t > 200 && All("radar") < (t > 420 ? 2 : 1) && Spare() >= P.U["radar"].cost + 600) { S.Train(pl, b.id, "radar"); continue; }
+                { string x = Special(b, t); if (x != null && P.rank >= Sim.RankOf(P, x) && Spare() >= P.U[x].cost + 300) { S.Train(pl, b.id, x); continue; } } string k = b.k == "ibarracks" ? Roll(P.nat.aiBar, late) : b.k == "ifactory" ? Roll(P.nat.aiFac, late) : b.k == "iair" ? Roll(P.nat.aiAir, late) : b.k == "idock" ? navy < 9000 ? P.rank >= 3 && S.R() < .35f ? "destroyer" : P.rank >= 2 && S.R() < .6f ? "frigate" : "boat" : null : null; if (k == "aegis" && All(k) >= 4) k = "mauler"; if (k == "apc" && All(k) >= 2) k = "mauler";
                 if (sv) { float c = P.U[P.nat.sup].cost; if (Array.IndexOf(b.d.mk, P.nat.sup) >= 0 && P.money >= c) { S.Train(pl, b.id, P.nat.sup); continue; } if (P.money < c + 1200 && mv > 4500) continue; } if (k != null && Spare() >= P.U[k].cost) S.Train(pl, b.id, k);
             }
             if (late && P.money > 3500) foreach (var up in Data.Ups) if (!P.ups.ContainsKey(up.id)) { var b = Done(up.at); if (b != null && b.make.Count < 3 && !(up.id == "overload" && !P.low)) { S.Train(pl, b.id, up.id); break; } }
@@ -64,9 +65,11 @@ namespace Scorched
             if (go)
             {
                 float cx = 0, cz = 0; int n = 0; foreach (var u in army) if (!u.cp) { cx += u.x; cz += u.z; n++; } cx /= Math.Max(1, n); cz /= Math.Max(1, n); Ent tg = null; float bd = 1e9f; foreach (var b in S.blds) if (b.pl == target && !b.d.neutral) { float q = Hy(b.x - cx, b.z - cz); if (q < bd) { bd = q; tg = b; } }
-                if (tg != null) { var g = army.FindAll(u => u.ord.k == O.Idle && !(u.ord.wait > t) && (!u.cp || bd < 30) && !(t - last > 25 && Hy(u.x - hx, u.z - hz) < 22 && val < startV)); if (g.Count > 0) S.Move(pl, Ids(g), tg.x + (S.R() - .5f) * 6, tg.z + (S.R() - .5f) * 6, true); foreach (var a in army) if (a.k == "apc" && a.inside != null && Hy(a.x - tg.x, a.z - tg.z) < 20) S.Evac(pl, a.id); } foreach (var q in mu) if (q.k == "radar" && n > 2 && Hy(q.x - cx, q.z - cz) > 14 && (q.ord.k == O.Idle || Hy(q.ord.x - cx, q.ord.z - cz) > 20)) S.Move(pl, One(q), cx + (hx - cx) * .06f, cz + (hz - cz) * .06f); if (val < startV * .32f || t - last > 210 + (S.N > 230 ? Hy(fx - hx, fz - hz) * .5f : 0) || tg == null) { go = false; last = t; var g = army.FindAll(u => Hy(u.x - fx, u.z - fz) > 35); if (g.Count > 0) S.Move(pl, Ids(g), rx, rz); }
+                if (tg != null) { var g = army.FindAll(u => u.ord.k == O.Idle && !(u.ord.wait > t) && (!u.cp || bd < 30) && !(t - last > 25 && Hy(u.x - hx, u.z - hz) < 22 && val < startV)); if (g.Count > 0) S.Move(pl, Ids(g), tg.x + (S.R() - .5f) * 6, tg.z + (S.R() - .5f) * 6, true); foreach (var a in army) if (a.k == "apc" && a.inside != null && Hy(a.x - tg.x, a.z - tg.z) < 20) S.Evac(pl, a.id); } foreach (var q in mu) if ((q.k == "radar" || q.k == "ewar") && n > 2 && Hy(q.x - cx, q.z - cz) > 14 && (q.ord.k == O.Idle || Hy(q.ord.x - cx, q.ord.z - cz) > 20)) S.Move(pl, One(q), cx + (hx - cx) * .06f, cz + (hz - cz) * .06f); if (val < startV * .32f || t - last > 210 + (S.N > 230 ? Hy(fx - hx, fz - hz) * .5f : 0) || tg == null) { go = false; last = t; var g = army.FindAll(u => Hy(u.x - fx, u.z - fz) > 35); if (g.Count > 0) S.Move(pl, Ids(g), rx, rz); }
             }
-            var J = mu.FindAll(u => u.d.fly && !u.d.hover && u.air == 0 && u.ammo >= 2 && u.ord.k == O.Idle); if (J.Count >= 2) { Ent q = null; foreach (var u in S.units) if (S.Foe(u.pl, pl) && !u.d.fly && u.d.ar != Ar.Inf && S.Sees(pl, u) && Hy(u.x - hx, u.z - hz) < S.N * .8f && (q == null || u.d.cost > q.d.cost)) q = u; if (q == null) foreach (var b in S.blds) if (b.pl == target && !b.d.neutral && b.d.gun == null && S.Seen(pl, b.x, b.z)) { q = b; break; } if (q != null) S.Attack(pl, Ids(J), q.id); }
+            // planes against radar: two at the nearest one that transmits
+            { var W = mu.FindAll(u => u.k == "wildj" && u.air == 0 && u.ammo >= 2 && u.ord.k == O.Idle); if (W.Count > 0) { Ent q = null; float bd = S.N * .8f; foreach (var e in S.units) if (S.Hears(pl, e)) { float d = Hy(e.x - hx, e.z - hz); if (d < bd) { bd = d; q = e; } } if (q != null) S.Attack(pl, Ids(W), q.id); } }
+            var J = mu.FindAll(u => u.d.fly && !u.d.hover && !u.d.w.arm && u.air == 0 && u.ammo >= 2 && u.ord.k == O.Idle); if (J.Count >= 2) { Ent q = null; foreach (var u in S.units) if (S.Foe(u.pl, pl) && !u.d.fly && u.d.ar != Ar.Inf && S.Sees(pl, u) && Hy(u.x - hx, u.z - hz) < S.N * .8f && (q == null || u.d.cost > q.d.cost)) q = u; if (q == null) foreach (var b in S.blds) if (b.pl == target && !b.d.neutral && b.d.gun == null && S.Seen(pl, b.x, b.z)) { q = b; break; } if (q != null) S.Attack(pl, Ids(J), q.id); }
             // the hero
             foreach (var h in mu) if (h.d.hero && h.hc <= 0)
                 {
@@ -88,6 +91,13 @@ namespace Scorched
                 }
                 if (g && S.Ability(pl, a.id, X, Z)) { nab = t + 9; break; }
             }
+        }
+        /// <summary>Drones in the air call for the vehicle that stops them, radars for missiles against radar.</summary>
+        string Special(Ent b, float t)
+        {
+            var P = S.P[pl]; bool Mk(string k) => Array.IndexOf(b.d.mk, k) >= 0; if (t < 240 || !Mk("cdrone") && !Mk("wildj")) return null;
+            if (Mk("cdrone") && All("cdrone") < (t > 700 ? 2 : 1)) foreach (var u in S.flyers) if (u.d.drone && u.d.w != null && S.Foe(pl, u.pl) && t < u.spot + 40) return "cdrone";
+            if (t < 400) return null; int n = 0; foreach (var u in S.units) if (S.Foe(pl, u.pl) && S.Emit(u) && (S.Hears(pl, u) || S.Vis(pl, u.x, u.z))) n++; if (n > 0) { if (Mk("wildj") && All("wildj") < 2) return "wildj"; if (Mk("wildt") && All("wildt") < 1) return "wildt"; if (Mk("ewar") && All("ewar") < 1 && t > 600) return "ewar"; } return null;
         }
         /// <summary>The enemy spot with the most value around it and few of ours.</summary>
         Ent Best(float r, bool un)

@@ -1,10 +1,10 @@
-# Scorched Mandate 0.8 (alpha)
-Maps for 1v1, 2v2, 3v3, 4v4, 6v6 and 8v8, sorted that way in the menu. Up to 16 armies in one battle, in two teams or everyone for himself.
-15 new maps. Ten of them are islands with the sea all the way round for ships. The maps with lakes are gone.
-Superweapons have a button on the right, next to your powers (key M). You no longer have to find the building.
-Superweapon explosions reach twice as far.
-Units open fire from much further away, almost as soon as they see an enemy. Artillery stops as soon as its target is in range and stays behind.
-Drones are invisible. Only radar finds them: radar vehicles, air defence batteries, defence towers and large ships. They take no place on the airfield and never have to land.
-New icons for powers, upgrades and commands.
-Landing ships come to the shore to pick up soldiers, and bulldozers no longer get stuck while building a shipyard.
+# Scorched Mandate 0.9 (alpha)
+Radar now works like the real thing: while it is on it sees far, but the enemy can hear it. Switch it off with R, or leave it on Automatic.
+Missiles against radar for every country: HARM, AARGM, Kh-31P and YJ-91 from jets, Hormuz-1 and Harpy from trucks. If the radar goes silent early, the missile misses. Harpy circles and waits.
+Air defence batteries carry a limited number of missiles, guide only a few at a time and have to reload. Many rockets at once get through.
+Radar jammers: Krasukha-4, Koral, Scorpius-G, Cobra V8, and the jets EA-18G and J-16D.
+An anti-drone vehicle for every country, for example Kentavros for Greece and Drone Dome for Israel.
+Drones are no longer invisible: radar sees them from afar, the eye only from very close.
+New Guard order (key G) for every unit that fights: pick a place, a building or a unit, and it defends it and comes back. Planes take turns.
+Numbers of missiles and ranges are approximate, and simplified for the game.
 Battles saved with an older version cannot be loaded.
