@@ -98,7 +98,7 @@ namespace Scorched
         IEnumerator Films()
         {
             IEnumerator Strip(string n, float gap, int c = 6) { for (int i = 0; i < c; i++) { yield return Run(gap, 1 / 30f); yield return Shot("film_" + n + "_" + i); } }
-            Sim New(int a, float x, float z, float dist) { Set("basin", (9, a, 0), (2, 3, 1)); g.StartBattle(5); Reveal(); g.ai.Clear(); var S = g.S; foreach (var b in S.blds.Where(b => b.d.neutral).ToList()) S.Kill(b, null, true); S.ev.Clear(); g.sel.Clear(); Hud.Off = true; g.V.dist = dist; g.GoTo(x, z); return S; }
+            Sim New(int a, float x, float z, float dist) { Set("basin", (9, a, 0), (2, 3, 1)); g.StartBattle(5); Reveal(); g.ai.Clear(); var S = g.S; foreach (var b in S.blds.Where(b => b.d.neutral).ToList()) S.Kill(b, null, true); S.ev.Clear(); g.sel.Clear(); Hud.Off = true; g.V.dist = dist; g.GoTo(x, z - dist * .16f); return S; }
             Ent Foe(Sim S, string k, float x, float z) { var u = S.AddU(k, 1, x, z); u.mhp = u.hp = 1e5f; u.emp = 1e9f; if (u.d.hover) u.y = u.d.alt; return u; }
             foreach (var (n, k, d, gap, dist) in new[] { (4, "rockettruck", 34f, .28f, 40f), (5, "rockettruck", 34f, .28f, 40f), (5, "longbow", 40f, .3f, 46f), (4, "siege", 34f, .24f, 40f), (4, "irocket", 17f, .12f, 22f), (4, "mauler", 14f, .1f, 22f), (1, "stormrack", 36f, .3f, 42f), (4, "destroyer", 0f, 0f, 0f) })
             {
