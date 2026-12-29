@@ -120,7 +120,7 @@ namespace Scorched
         /// <summary>What one salvo costs once the ammunition store is empty.</summary>
         public static float Price(Wpn w) => w == null ? 0 : (float)Math.Round(w.d * Math.Max(1, w.burst) * Kind(w.ty, w.fx) * (w.fx == Fx.Arc || w.arm && !w.slow ? (float)Math.Pow(w.rg / 45, 1.3) : 1) * 100) / 100;
         /// <summary>The superweapon of a country: how far it really flies decides the size of the explosion, the price of a launch and the time until the next one.</summary>
-        static void Strategic(Nat n, float km) { float l = (float)Math.Log10(km / 100); n.swKm = km; n.swR = .8f + .2f * l; n.swCost = (float)Math.Round((2500 + 2300 * l) / 100) * 100; n.swCd = (float)Math.Round((230 + 50 * l) / 10) * 10; }
+        static void Strategic(Nat n, float km) { float l = (float)Math.Log10(km / 100); n.swKm = km; n.swR = .8f + .2f * l; n.swCost = (float)Math.Round((2000 + 1600 * l) / 100) * 100; n.swCd = (float)Math.Round((230 + 50 * l) / 10) * 10; }
         /// <summary>Ammunition that a country's power takes from the store.</summary>
         public static float PowerCost(int rank) => rank <= 1 ? 250 : rank == 2 ? 500 : rank == 3 ? 900 : rank == 4 ? 1500 : 2200;
         /// <summary>What a truck with bought ammunition brings.</summary>
