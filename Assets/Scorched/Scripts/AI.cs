@@ -6,7 +6,7 @@ namespace Scorched
     /// <summary>The computer opponent: builds, trains, attacks in waves, holds houses, uses powers. It plays by the same rules and orders as a person.</summary>
     public class AI
     {
-        readonly Sim S; public readonly int pl; public float every = 1, first = 240, grow = 1; float tm, last, startV, capT, nab, holdT, navT; int wave, noSea; bool go; public string want; int target = -1;
+        readonly Sim S; public readonly int pl; public float every = 1, first = 240, grow = 1; float tm, last, startV, capT, nab, holdT, navT, spec; int wave, noSea; bool go; public string want; int target = -1;
         readonly List<Ent> me = new List<Ent>(), mu = new List<Ent>(), army = new List<Ent>();
         public AI(Sim s, int p, float first = 240, float grow = 1, float every = 1) { S = s; pl = p; this.first = first; this.grow = grow; this.every = every; tm = s.R(); }
         /// <summary>Difficulty: income, first attack, how big the waves get, how often it thinks.</summary>
@@ -42,16 +42,18 @@ namespace Scorched
                     else if (d.gun != null) { double a = Math.Atan2(fz - hz, fx - hx) + (S.R() - .5f) * 1.9f; got = Spot(want, hx + (float)Math.Cos(a) * 17, hz + (float)Math.Sin(a) * 17, 0, 9, out X, out Z); } else if (want == "idock") { got = Spot(want, hx, hz, 12, S.N * .45f, out X, out Z); if (!got) noSea++; } else got = Spot(want, hx, hz, 8, 30, out X, out Z); if (got) S.Build(pl, One(idleB), want, X, Z);
                 }
             }
-            float Spare() => P.money - (P.money > 7000 ? 0 : Math.Min(hold, wave > 0 ? hold * .6f : hold)); var hq = Done("ihq"); if (hq != null && All("dozer") < (t > 200 ? 2 : 1) && hq.make.Count == 0 && Spare() >= (All("dozer") > 0 ? 900 : 0)) S.Train(pl, hq.id, "dozer"); foreach (var b in me) if (b.k == "isupply" && b.prog >= 1 && All("itruck") < C("isupply") * 3 && b.make.Count == 0) S.Train(pl, b.id, "itruck"); if (Done("isupply") != null) foreach (var u in mu) if (u.k == "itruck" && u.ord.k == O.Idle) S.Harvest(pl, One(u), 0);
+            float save = 0; float Spare() => P.money - save - (P.money > 7000 ? 0 : Math.Min(hold, wave > 0 ? hold * .6f : hold)); var hq = Done("ihq"); if (hq != null && All("dozer") < (t > 200 ? 2 : 1) && hq.make.Count == 0 && Spare() >= (All("dozer") > 0 ? 900 : 0)) S.Train(pl, hq.id, "dozer"); foreach (var b in me) if (b.k == "isupply" && b.prog >= 1 && All("itruck") < C("isupply") * 3 && b.make.Count == 0) S.Train(pl, b.id, "itruck"); if (Done("isupply") != null) foreach (var u in mu) if (u.k == "itruck" && u.ord.k == O.Idle) S.Harvest(pl, One(u), 0);
             bool late = t > 420; army.Clear(); float val = 0, mv = 0; foreach (var u in mu) if (u.d.w != null) { float c = u.d.cost / u.d.num; mv += c; if (!u.tmp && !u.d.ship && (!u.d.fly || u.d.hover)) { army.Add(u); val += c; } }
             float navy = 0; int ships = 0; foreach (var u in mu) if (u.d.ship) { navy += u.d.cost; ships++; }
             // the fleet: first other ships and shipyards, then whatever stands near the coast
             if (ships > 0 && t > navT) { navT = t + 12; foreach (var u in mu) if (u.d.ship && u.d.w != null && u.ord.k == O.Idle) { Ent q = null; float bd = 1e9f; void Look(Ent e, float w) { float d = Hy(e.x - u.x, e.z - u.z) * w; if (d < bd) { bd = d; q = e; } } foreach (var e in S.units) if (e.d.ship && S.Foe(e.pl, pl) && S.Sees(pl, e)) Look(e, .5f); if (ships >= 2 || go) foreach (var b in S.blds) if (S.Foe(b.pl, pl) && !b.d.neutral) Look(b, b.k == "idock" ? .4f : 1); if (q != null) S.Move(pl, One(u), q.x, q.z, true); } }
             bool makes = false; foreach (var b in me) if (b.prog >= 1 && Array.IndexOf(b.d.mk, P.nat.sup) >= 0) makes = true; bool sv = P.rank >= 5 && makes && !S.SupAlive(pl, false);
+            // radar hunters, jammers and the vehicle against drones: one at a time, and the money for it is put aside
+            if (t > spec && val > 3000) foreach (var b in me) { if (b.prog < 1 || b.make.Count > 1 || (b.k == "iair") != (Array.IndexOf(P.nat.air, "wildj") >= 0 && All("wildj") < 1 && t > 400 && P.rank >= 2)) continue; string x = Special(b, t); if (x == null || P.rank < Sim.RankOf(P, x)) continue; float c = P.U[x].cost; if (Spare() >= c) { if (S.Train(pl, b.id, x)) spec = t + 80; } else save = c * .7f; break; }
             foreach (var b in me)
             {
                 if (b.prog < 1 || b.d.mk.Length == 0 || b.make.Count >= (P.money > 6000 ? 3 : 1)) continue; if (b.k == "ibarracks" && P.rank >= Sim.RankOf(P, P.nat.hero) && !S.SupAlive(pl, true) && t > 240 && Spare() >= P.U[P.nat.hero].cost) { S.Train(pl, b.id, P.nat.hero); continue; } if (b.k == "ifactory" && t > 200 && All("radar") < (t > 420 ? 2 : 1) && Spare() >= P.U["radar"].cost + 600) { S.Train(pl, b.id, "radar"); continue; }
-                { string x = Special(b, t); if (x != null && P.rank >= Sim.RankOf(P, x) && Spare() >= P.U[x].cost + 300) { S.Train(pl, b.id, x); continue; } } string k = b.k == "ibarracks" ? Roll(P.nat.aiBar, late) : b.k == "ifactory" ? Roll(P.nat.aiFac, late) : b.k == "iair" ? Roll(P.nat.aiAir, late) : b.k == "idock" ? navy < 9000 ? P.rank >= 3 && S.R() < .35f ? "destroyer" : P.rank >= 2 && S.R() < .6f ? "frigate" : "boat" : null : null; if (k == "aegis" && All(k) >= 4) k = "mauler"; if (k == "apc" && All(k) >= 2) k = "mauler";
+ string k = b.k == "ibarracks" ? Roll(P.nat.aiBar, late) : b.k == "ifactory" ? Roll(P.nat.aiFac, late) : b.k == "iair" ? Roll(P.nat.aiAir, late) : b.k == "idock" ? navy < 9000 ? P.rank >= 3 && S.R() < .35f ? "destroyer" : P.rank >= 2 && S.R() < .6f ? "frigate" : "boat" : null : null; if (k == "aegis" && All(k) >= 4) k = "mauler"; if (k == "apc" && All(k) >= 2) k = "mauler";
                 if (sv) { float c = P.U[P.nat.sup].cost; if (Array.IndexOf(b.d.mk, P.nat.sup) >= 0 && P.money >= c) { S.Train(pl, b.id, P.nat.sup); continue; } if (P.money < c + 1200 && mv > 4500) continue; } if (k != null && Spare() >= P.U[k].cost) S.Train(pl, b.id, k);
             }
             if (late && P.money > 3500) foreach (var up in Data.Ups) if (!P.ups.ContainsKey(up.id)) { var b = Done(up.at); if (b != null && b.make.Count < 3 && !(up.id == "overload" && !P.low)) { S.Train(pl, b.id, up.id); break; } }
@@ -97,7 +99,7 @@ namespace Scorched
         {
             var P = S.P[pl]; bool Mk(string k) => Array.IndexOf(b.d.mk, k) >= 0; if (t < 240 || !Mk("cdrone") && !Mk("wildj")) return null;
             if (Mk("cdrone") && All("cdrone") < (t > 700 ? 2 : 1)) foreach (var u in S.flyers) if (u.d.drone && u.d.w != null && S.Foe(pl, u.pl) && t < u.spot + 40) return "cdrone";
-            if (t < 400) return null; int n = 0; foreach (var u in S.units) if (S.Foe(pl, u.pl) && S.Emit(u) && (S.Hears(pl, u) || S.Vis(pl, u.x, u.z))) n++; if (n > 0) { if (Mk("wildj") && All("wildj") < 2) return "wildj"; if (Mk("wildt") && All("wildt") < 1) return "wildt"; if (Mk("ewar") && All("ewar") < 1 && t > 600) return "ewar"; } return null;
+            if (t < 400) return null; int n = 0; if (Mk("aegis") && All("aegis") < 1 && t > 420 && P.rank >= Sim.RankOf(P, "aegis") && !((int)(t / 90) % 2 == 0 && Mk("ewar"))) return "aegis"; foreach (var u in S.units) if (S.Foe(pl, u.pl) && S.Emit(u)) n++; if (n > 0) { if (Mk("wildj") && All("wildj") < (t > 700 ? 2 : 1)) return "wildj"; if (Mk("wildt") && All("wildt") < 1) return "wildt"; if (Mk("ewar") && All("ewar") < 1 && t > 500) return "ewar"; } return null;
         }
         /// <summary>The enemy spot with the most value around it and few of ours.</summary>
         Ent Best(float r, bool un)
