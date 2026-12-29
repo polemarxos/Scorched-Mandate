@@ -9,5 +9,7 @@ New Guard order (key G) for every unit that fights: pick a place, a building or 
 Four more powers for every country, taken from what its army really has: Tomahawk, B-2 with GBU-57, DF-17, Iskander-M, Kinzhal, Lancet, SOM, Bora, SCALP EG, Apache patrol, Shahed-136, Fattah, Harop and more. The first five are used with Y U I O P, the others with Shift.
 Powers now take ammunition from the store: 250 at rank 1 up to 2200 at rank 5. What is missing is paid with money.
 A superweapon launch takes a large amount of ammunition, 2300 to 5400 depending on its range.
+Damage checked for every unit. Rifles and machine guns hardly scratch tanks any more. Tanks have a machine gun and kill soldiers in a couple of seconds instead of ten. Anti-tank teams hit tanks harder, but slower.
+Rockets, shells and bombs fly a proper path: out of the tube, nose along the path, with flame and a closed smoke trail. Bombs now fall behind the jets. Paratroopers come from a transport aircraft, and the USA has a real B-2.
 Numbers of missiles and ranges are approximate, and simplified for the game.
 Battles saved with an older version cannot be loaded.

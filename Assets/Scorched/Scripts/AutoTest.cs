@@ -97,13 +97,15 @@ namespace Scorched
         /// <summary>Six pictures in a row of everything that moves, to look at it frame by frame.</summary>
         IEnumerator Films()
         {
+            string only = Arg("-only", "");
             IEnumerator Strip(string n, float gap, int c = 6) { for (int i = 0; i < c; i++) { yield return Run(gap, 1 / 30f); yield return Shot("film_" + n + "_" + i); } }
             Sim New(int a, float x, float z, float dist) { Set("basin", (9, a, 0), (2, 3, 1)); g.StartBattle(5); Reveal(); g.ai.Clear(); var S = g.S; foreach (var b in S.blds.Where(b => b.d.neutral).ToList()) S.Kill(b, null, true); S.ev.Clear(); g.sel.Clear(); Hud.Off = true; g.V.dist = dist; g.GoTo(x, z - dist * .16f); return S; }
             Ent Foe(Sim S, string k, float x, float z) { var u = S.AddU(k, 1, x, z); u.mhp = u.hp = 1e5f; u.emp = 1e9f; if (u.d.hover) u.y = u.d.alt; return u; }
             foreach (var (n, k, d, gap, dist) in new[] { (4, "rockettruck", 34f, .28f, 40f), (5, "rockettruck", 34f, .28f, 40f), (5, "longbow", 40f, .3f, 46f), (4, "siege", 34f, .24f, 40f), (4, "irocket", 17f, .12f, 22f), (4, "mauler", 14f, .1f, 22f), (1, "stormrack", 36f, .3f, 42f), (4, "destroyer", 0f, 0f, 0f) })
             {
-                if (d == 0) continue; var S = New(n, 80 + d / 2, 94, dist); var u = S.AddU(k, 0, 80, 92); u.h = 1.57f; var t = Foe(S, "goliath", 80 + d, 92); yield return Run(.3f); S.Attack(0, new[] { u.id }, t.id); float t0 = S.t; while (S.t < t0 + 12 && S.shots.Count == 0) yield return Run(1 / 30f, 1 / 30f); yield return Strip(S.P[0].nat.id + "_" + k, gap); Is(k + " fires", S.t < t0 + 12);
+                if (d == 0 || only != "" && !only.Contains(k)) continue; var S = New(n, 80 + d / 2, 94, dist); var u = S.AddU(k, 0, 80, 92); u.h = 1.57f; var t = Foe(S, "goliath", 80 + d, 92); yield return Run(.3f); S.Attack(0, new[] { u.id }, t.id); float t0 = S.t; while (S.t < t0 + 12 && S.shots.Count == 0) yield return Run(1 / 30f, 1 / 30f); yield return Strip(S.P[0].nat.id + "_" + k, gap); Is(k + " fires", S.t < t0 + 12);
             }
+            if (only != "") { Hud.Off = false; yield break; }
             {
                 var S = New(4, 90, 90, 34); var u = S.AddU("hornet", 0, 80, 92); u.y = u.d.alt; u.h = 1.57f; var t = Foe(S, "goliath", 98, 92); S.Attack(0, new[] { u.id }, t.id); while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f, 1 / 30f); yield return Strip("hornet", .1f);
                 S = New(4, 92, 88, 44); var a = S.AddU("aegis", 0, 80, 94); a.h = 1.57f; var d = S.AddU("hornet", 1, 106, 84); d.y = d.d.alt; d.mhp = d.hp = 1e5f; S.Stop(1, new[] { d.id }); while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f, 1 / 30f); yield return Strip("aegis", .13f);
