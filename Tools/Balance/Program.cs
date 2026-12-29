@@ -125,6 +125,10 @@ static class Program
         {
             foreach (var k in K) { var C = new SortedDictionary<string, int>(); int won = 0; float sp = 0, min = 0, mined = 0, broke = 0, rank = 0; for (int g = 0; g < 6; g++) { int j = (Array.IndexOf(K, k) + 1 + g) % 7; var S = new Sim(MapDef.Of("basin"), new[] { new Seat { nat = k, team = 0 }, new Seat { nat = K[j], team = 1 } }, sd + (uint)g); var ai = S.P.Select(p => new AI(S, p.i, 270)).ToArray(); while (S.winner < 0 && S.t < 1800) { S.Step(); foreach (var x in ai) x.Step(); foreach (var e in S.ev) if (e.pl == 0 && (e.k == "ability" || e.k == "launch" || e.k == "truck" || e.k == "noshot" || e.k == "dry")) { string q = e.k == "ability" ? e.s : e.k; C.TryGetValue(q, out int z); C[q] = z + 1; } if (S.tick % 15 == 0 && S.P[0].ammo <= 0) broke++; S.ev.Clear(); } if (S.winner == 0) won++; sp += S.P[0].spent; min += S.t / 60; mined += S.P[0].mined; rank += S.P[0].rank; } Console.WriteLine($"{k}: won {won}/6, {min / 6:0} min, mined {mined / 6:0}, paid for ammo {sp / 6:0}, store empty {broke / (min * 60) * 100:0}% of the time, rank {rank / 6:0.0} | {string.Join(", ", C.Select(q => q.Key + " " + q.Value))}"); }
         }
+        else if (mode == "eye")
+        {
+            foreach (bool withAi in new[] { true, false }) { var S = new Sim(MapDef.Of("basin"), new[] { new Seat { nat = "gr", team = 0 }, new Seat { nat = "tr", team = 1 } }, 5, 8000); var ai = new AI(S, 1, 270); var dr = S.AddU("recon", 1, 108, 92); for (int i = 0; i < 4; i++) S.AddU("mauler", 0, 74 + i * 5, 96); void Go(float s) { for (int i = 0; i < s * 15; i++) { S.Step(); if (withAi) ai.Step(); S.ev.Clear(); } } Go(9); bool a = S.Sees(0, dr); var r = S.AddU("radar", 0, 98, 104); Go(1); bool b = S.Sees(0, dr); S.Kill(r, null, true); Go(1.5f); bool c0 = S.Sees(0, dr); S.AddU("conscript", 0, dr.x, dr.z); Go(1.5f); Console.WriteLine($"computer on {withAi}: drone at {dr.x:0},{dr.z:0}; seen without radar {a}, with radar {b}, radar gone {c0}, soldier below {S.Sees(0, dr)}"); }
+        }
         else if (mode == "use")
         {
             // what the computer really builds and fires of the new things
