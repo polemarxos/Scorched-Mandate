@@ -16,7 +16,7 @@ namespace Scorched
          public float hc, mark, hold, jt, jx, jz, jx0, jz0; // heroes: wait for the ability, marked by Nightjar, dug in, the jump
          public float hx, hz; public byte air; // air: 0 on its pad, 1 flying, 2 going home
         // radar and missiles: silenced, only the player switches it, jammed until, warned at, on again at, missiles left, reloading, last missile; a drone without its operator until
-        public bool roff, byHand; public float jam, warn, on, mag, rel, shotT = -99, lost; public int heard; public float[] ch;
+        public bool roff, byHand; /* seconds under the parachute */ public float para; public float jam, warn, on, mag, rel, shotT = -99, lost; public int heard; public float[] ch;
         // building
         public float prog; public readonly List<Q> make = new List<Q>(); public bool rally; public float rx, rz, cap, sw; public int capBy = -1, x0, z0, skin;
         // carrying soldiers: a house, a tunnel or a vehicle
@@ -289,7 +289,7 @@ namespace Scorched
             if (w.arm) return Listen(u.pl, u.x, u.z, rg); acB = null; acS = 1e9f; int pl = u.pl;
             void Tr(Ent e, bool air)
             {
-                if (w.dr && !e.d.drone || e.id == sk1 || e.id == sk2 || !Foe(pl, e.pl) || e.hp <= 0 || !Sees(pl, e)) return; float d = Dist(u, e), R = air ? Math.Max(rg, w.rga) : rg; if (d > R || (w.min > 0 && d < w.min)) return; var ar = e.Armour; float m = Data.Mul(w.ty, ar); if (ar == Ar.Inf) m *= w.infx; if (air && w.aird > 0) m = 1; if (m < .01f) return;
+                if (e.para > 0 || w.dr && !e.d.drone || e.id == sk1 || e.id == sk2 || !Foe(pl, e.pl) || e.hp <= 0 || !Sees(pl, e)) return; float d = Dist(u, e), R = air ? Math.Max(rg, w.rga) : rg; if (d > R || (w.min > 0 && d < w.min)) return; var ar = e.Armour; float m = Data.Mul(w.ty, ar); if (ar == Ar.Inf) m *= w.infx; if (air && w.aird > 0) m = 1; if (m < .01f) return;
                 float s = d / (m + .12f); if (!e.U && e.d.gun == null && e.inside == null) s = s * 2 + 22; if (e.U && e.d.w == null) s = s * 1.4f + 6; if (u.tg == e.id) s *= .7f; if (s < acS) { acS = s; acB = e; }
             }
             Near(u.x, u.z, rg + 2, e => Tr(e, false)); foreach (var e in flyers) if (e.air == 0) Tr(e, false); else if (w.air) Tr(e, true); foreach (var b in blds) if (b.pl >= 0 && b.k != "derrick" && Math.Abs(b.x - u.x) < rg + 8 && Math.Abs(b.z - u.z) < rg + 8) Tr(b, false); return acB;
@@ -334,7 +334,7 @@ namespace Scorched
         }
         public void Hurt(Ent e, float d, Dt ty, Ent src, int pl)
         {
-            if (e.hp <= 0) return; if (!e.U && e.pl >= 0 && P[e.pl].fort > t) d *= .45f; if (e.d.neutral && e.pl < 0) return; float m = ty == Dt.Raw ? 1 : Data.Mul(ty, e.Armour); if (m <= 0) return; if (e.d.aps > 0 && (ty == Dt.Rocket || ty == Dt.Blast) && t >= e.apsT) { e.apsT = t + e.d.aps; ev.Add(new Ev { k = "icept", x = e.x, z = e.z, ax = e.x, az = e.z, y = 2 }); return; }
+            if (e.hp <= 0 || e.para > 0) return; if (!e.U && e.pl >= 0 && P[e.pl].fort > t) d *= .45f; if (e.d.neutral && e.pl < 0) return; float m = ty == Dt.Raw ? 1 : Data.Mul(ty, e.Armour); if (m <= 0) return; if (e.d.aps > 0 && (ty == Dt.Rocket || ty == Dt.Blast) && t >= e.apsT) { e.apsT = t + e.d.aps; ev.Add(new Ev { k = "icept", x = e.x, z = e.z, ax = e.x, az = e.z, y = 2 }); return; }
             if (e.mark > t && Foe(e.pl, pl)) d *= 2; if (e.hold > t) d *= .5f; if (e.U) { d *= 1 - .08f * e.vet; var o = P[e.pl]; if (e.d.ar == Ar.Inf ? o.Has("vest") : !e.d.fly && o.Has("plating")) d *= e.d.ar == Ar.Inf ? .75f : .84f; } e.hp -= d * m; e.hitT = t; if (src != null && src.U && src.hp > 0) e.hitBy = src.box != 0 ? src.box : src.id;
             if (e.pl >= 0 && pl != e.pl && pl != -1) { var p = P[e.pl]; if (!e.U || e.d.carry > 0 || e.d.builder) { if (t - p.alarm > 12) ev.Add(new Ev { k = "alarm", pl = e.pl, x = e.x, z = e.z, b = !e.U }); p.alarm = t; p.ax = e.x; p.az = e.z; } }
             if (e.hp <= 0) { if (e.k == "derrick") { e.hp = e.mhp; e.pl = -1; e.cap = 0; ev.Add(new Ev { k = "boom", x = e.x, z = e.z, r = 1.6f }); return; } Kill(e, src, false, pl); }

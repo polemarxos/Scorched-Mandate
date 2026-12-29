@@ -75,6 +75,11 @@ def r_b2(p):
     mesh(v,[(0,1,14,12),(1,2,3,14),(3,4,14),(4,5,13,14),(5,6,13),(6,7,13),(7,8,15,13),(8,9,15),(9,10,11,15),(11,0,12,15),(12,14,13),(12,13,15),(0,16,1),(1,16,3),(1,3,2),(3,16,5),(3,5,4),(5,16,6),(6,16,7),(7,16,9),(7,9,8),(9,16,11),(9,11,10),(11,16,0)],p.dk,.03)
     fus([(-2.0,.12,.3,.45),(-1.5,.45,.3,.72),(-.6,.5,.3,.82),(.8,.2,.3,.6)],p.dk,14,2.2);[box((s*.24,-1.62,.62),(.36,.03,.13),p.gl,0,(-.6,0,s*-.35))for s in(-1,1)]
     for s in(-1,1):fus([(-.9,.22,.25,.5),(-.4,.42,.25,.66),(1.0,.38,.25,.58),(1.7,.2,.25,.42)],p.dk,12,2.4,(s*1.5,0));box((s*1.5,-.88,.44),(.55,.05,.12),p.k,0)
-RM6={'ewar':(r_ewar,I,.5),'cdrone':(r_cmsl,I,.52),'cdrone_jam':(r_cjam,I,.52),'cdrone_las':(r_clas,I,.52),'wildt':(r_harpy,I,.5),'wildj':(r_growler,I,.44),'cargo':(r_cargo,I,.62),'b2':(r_b2,I,.62)}
+def r_chute(p):
+    n=16;R=[(2.0*sin(t),1.55*cos(t)+2.6)for t in[k*1.55/6 for k in range(7)]]
+    for i in range(n):
+        a0,a1=i*2*pi/n,(i+1)*2*pi/n;mesh([(r*cos(a),r*sin(a),z)for a in(a0,a1)for r,z in R],[(k,k+1,k+8,k+7)for k in range(6)],p.a if i%2 else p.b,0)
+        if i%2:rod((2.0*cos(a0),2.0*sin(a0),2.63),(.12*cos(a0),.12*sin(a0),.0),.018,p.wh,4)
+RM6={'ewar':(r_ewar,I,.5),'cdrone':(r_cmsl,I,.52),'cdrone_jam':(r_cjam,I,.52),'cdrone_las':(r_clas,I,.52),'wildt':(r_harpy,I,.5),'wildj':(r_growler,I,.44),'cargo':(r_cargo,I,.62),'b2':(r_b2,I,.62),'chute':(r_chute,I,.8)}
 M.update(RM6)
 RM2.update(RM6)

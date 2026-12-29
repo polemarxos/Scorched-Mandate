@@ -73,7 +73,7 @@ namespace Scorched
         }
         static void Add(string k, Part[] parts)
         {
-            var d = Data.Unit(k); var bd = Data.Bld(k); int cap = d != null ? d.One ? 16 : 400 : bd != null ? 90 : k == "missile" ? 300 : k == "worker" ? 260 : k == "peb" ? 700 : k.StartsWith("grass") ? 1000 : k.StartsWith("bush") ? 400 : k == "palm" || k == "quiver" || k.StartsWith("fir") || k.StartsWith("oak") ? 320 : k == "mine" ? 200 : 90; var o = new Model { k = k, parts = parts }; bool first = true; foreach (var p in parts) { p.m = new Matrix4x4[cap]; p.ia = new Vector4[cap]; p.mpb = new MaterialPropertyBlock(); var b = p.mesh.bounds; b.center += p.pivot; if (p.k[0] == 'f' && p.k != "f8") continue; if (first) o.box = b; else o.box.Encapsulate(b); first = false; } o.top = o.box.max.y; Models[k] = o;
+            var d = Data.Unit(k); var bd = Data.Bld(k); int cap = d != null ? d.One ? 16 : 400 : bd != null ? 90 : k == "missile" ? 300 : k == "worker" ? 260 : k == "chute" ? 120 : k == "peb" ? 700 : k.StartsWith("grass") ? 1000 : k.StartsWith("bush") ? 400 : k == "palm" || k == "quiver" || k.StartsWith("fir") || k.StartsWith("oak") ? 320 : k == "mine" ? 200 : 90; var o = new Model { k = k, parts = parts }; bool first = true; foreach (var p in parts) { p.m = new Matrix4x4[cap]; p.ia = new Vector4[cap]; p.mpb = new MaterialPropertyBlock(); var b = p.mesh.bounds; b.center += p.pivot; if (p.k[0] == 'f' && p.k != "f8") continue; if (first) o.box = b; else o.box.Encapsulate(b); first = false; } o.top = o.box.max.y; Models[k] = o;
         }
         // ---- colours of the armies
         public static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
