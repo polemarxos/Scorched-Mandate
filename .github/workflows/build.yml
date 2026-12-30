@@ -83,7 +83,7 @@ jobs:
         with:
           tag_name: v${{ needs.build.outputs.v }}
           target_commitish: ${{ github.sha }}
-          name: Scorched Mandate ${{ needs.build.outputs.v }}
+          name: Scorched Mandate ${{ needs.build.outputs.v }} (beta)
           body_path: RELEASE.md
           files: |
             ScorchedMandate-Windows.zip
