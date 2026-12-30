@@ -53,7 +53,7 @@ namespace Scorched
     {
         public const byte Proto = 1; public const int Max = 8, CodeLen = 4, Per = 3; const string Root = "bg/scorched/v1/r/", Abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         const byte Lobby = 1, Start = 2, Turn = 3, Copy = 4, Talk = 5, Bye = 6, NewHost = 7, Pong = 8, Full = 9, Join = 11, Want = 12, Ack = 13, Orders = 14, Again = 15, Chat = 16, Leave = 17;
-        public enum St { Opening, Looking, Lobby, Battle, Closed } public St state; public bool host; public string code, why = "", pid, name, version; public readonly Setup set; Link link; byte epoch = 1; string hostPid = ""; static readonly Random rnd = new Random();
+        float up0; public enum St { Opening, Looking, Lobby, Battle, Closed } public St state; public bool host; public string code, why = "", pid, name, version; public readonly Setup set; Link link; byte epoch = 1; string hostPid = ""; static readonly Random rnd = new Random();
         public class Mate { public string pid; public int seat; public float quiet, waited; public int ack; public bool gone, me; public string name = ""; } public readonly List<Mate> mates = new List<Mate>();
         public struct Said { public string who, text; public int seat; public float at; } public readonly List<Said> said = new List<Said>(); public Action<Said> onSaid; public Action onStart; public Action<string, string> onNews;
         float now, wait, beat, quiet, infoT; int times; bool found, taken; public int Rtt; public int copies, desyncs;
@@ -87,7 +87,7 @@ namespace Scorched
             }
             if (state == St.Closed) return; if (!link.Ever && wait > 14) { Close("netoff"); return; } if (link.Times != times) { if (times > 0) { quiet = 0; if (state == St.Battle && !host) AskAgain(false); } times = link.Times; if (host && state != St.Opening) Notice(); }
             if (state == St.Opening) { if (link.Up && wait > 1.2f) { if (taken) { taken = false; code = NewCode(); Open(); return; } state = St.Lobby; Notice(); beat = 9; } else if (!link.Up) wait = Math.Min(wait, link.Ever ? .2f : wait); return; }
-            if (state == St.Looking) { if (beat > .7f && link.Up) { beat = 0; if (found) Up(Join, w => { w.Write(Proto); w.Write(version); w.Write(name); }); else if (wait > 6) Close("netnone"); if (wait > 16) Close("netsilent"); } return; }
+            if (state == St.Looking) { if (!link.Up) up0 = wait; /* a slow line is not a missing room */ if (beat > .7f && link.Up) { beat = 0; if (found) Up(Join, w => { w.Write(Proto); w.Write(version); w.Write(name); }); else if (wait - up0 > 7) Close("netnone"); if (wait - up0 > 18) Close("netsilent"); } return; }
             if (host && infoT > 300) Notice();
             if (state == St.Lobby)
             {
