@@ -49,7 +49,7 @@ Shader "Scorched/Ground"
             // dunes and dips too shallow to matter for the wheels, but the light sees them
             { const float e = .012; float2 u = p * .011; float h = NZ(u).r, hx = NZ(u + float2(e, 0)).r, hz = NZ(u + float2(0, e)).r; float2 u2 = p * .05; float g = NZ(u2).g, gx = NZ(u2 + float2(.02, 0)).g, gz = NZ(u2 + float2(0, .02)).g; float k = 1 - wa; float dry = 1 - saturate(rd + co); float2 r2 = float2(h - hx, h - hz) * 3.4 + float2(g - gx, g - gz) * 1.5; if (_Theme < .5) { float rp = sin((p.x * .9 + p.y * .35 + z1.r * 9) * 4.2); r2 += float2(.9, .35) * cos((p.x * .9 + p.y * .35 + z1.r * 9) * 4.2) * .085 * smoothstep(.45, .6, z3.b) * dry * (1 - pb); } n.xy += r2 * k; c *= 1 + (h - .5) * .5 * k; }
             // the hills themselves
-            { float s = 1.1, hx = Hgt(w + float2(s, 0)) - Hgt(w - float2(s, 0)), hz = Hgt(w + float2(0, s)) - Hgt(w - float2(0, s)); float2 g = float2(-hx, hz) / (2 * s); n.xy += g * 1.9 * n.z; float st = saturate(length(g) * 1.7); c *= 1 - st * .22; c *= 1 + clamp(Hgt(w) * .028, -.12, .14); }
+            { float s = 1.1, hx = Hgt(w + float2(s, 0)) - Hgt(w - float2(s, 0)), hz = Hgt(w + float2(0, s)) - Hgt(w - float2(0, s)); float2 g = float2(-hx, hz) / (2 * s); n.xy += g * 1.45 * n.z; float st = saturate(length(g) * 1.7); c *= 1 - st * .22; c *= 1 + clamp(Hgt(w) * .028, -.12, .14); }
             o.Albedo = c; o.Normal = normalize(n); o.Smoothness = sm; o.Metallic = 0;
         }
         void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + o.Albedo * LitAt(p, 0)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); }
