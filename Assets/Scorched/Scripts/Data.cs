@@ -21,6 +21,8 @@ namespace Scorched
         public string id, n, hab, kind; /* emit: has a radar that others can hear; jams: blinds enemy radars; mag, tgt, rel: missiles, targets at the same time, seconds to reload */ public bool emit, jams; public float mag, rel; public int tgt; public Ar ar; public float cost, t, hp, sp, r, sight, carry, alt, orbit, icept, laz, aps, hcd, hrg; public int num = 1, ammo, hold;
         public bool ship; public bool builder, fly, hover, stealth, crush, tur, cap, sup, hero, still, hself, detect, drone, neutral, drop, tunnel, ports; public Wpn w, w2, w3, gun;
         [NonSerialized] public Fact fact; public int bw, bh, pads; public float pw; public string[] mk = None, req = None; public string sw, m;
+        /// <summary>How strong all buildings are.</summary>
+        public static float Solid = 1.4f;
         public static readonly string[] None = new string[0];
         public Def Copy() { var d = (Def)MemberwiseClone(); d.w = w?.Copy(); d.w2 = w2?.Copy(); d.w3 = w3?.Copy(); d.gun = gun?.Copy(); return d; }
         /// <summary>Only one of these can be alive at a time.</summary>
@@ -78,7 +80,7 @@ namespace Scorched
             foreach (var o in Blds)
             {
                 var d = o.Copy(); b[d.id] = d; if (d.gun != null) Far(d); if (d.cost > 0) d.cost = Rd(d.cost * q.bc); if (q.nopw) d.pw = 0; var rq = new List<string>(); foreach (var r in d.req) if (Array.IndexOf(q.blds, r) >= 0) rq.Add(r); d.req = rq.ToArray();
-                if (!d.neutral) d.hp = (float)Math.Round(d.hp * q.bldHp); if (d.gun != null && q.gunRg > 0) { d.gun.rg += q.gunRg; d.gun.rga += q.gunRg; }
+                if (!d.neutral) d.hp = (float)Math.Round(d.hp * q.bldHp * Def.Solid); if (d.gun != null && q.gunRg > 0) { d.gun.rg += q.gunRg; d.gun.rga += q.gunRg; }
             }
             b["iammo"].hp *= q.deep; b["iammo"].mk = new[] { "atruck" }; foreach (var d in u.Values) if (d.sup) d.cost = Real.SupPrice(d); b["ihq"].icept = q.dome; b["ibarracks"].mk = q.bar; var f = new List<string>(q.fac) { "itruck" }; b["ifactory"].mk = f.ToArray(); b["iair"].mk = q.air; var s = b["isilo"]; s.sw = q.sw; s.n = q.sn; s.m = q.sm;
         }
