@@ -27,10 +27,10 @@ namespace Scorched
             hr = N > 250 ? 1024 : 512; float k = hr / (float)N; hgt = new float[hr * hr]; uint sd = 7; foreach (char c in S.map.id) sd = sd * 31 + c;
             // how far it is to the water
             var wd = new float[N * N]; bool wet = false; for (int i = 0; i < wd.Length; i++) { wd[i] = S.water[i] ? 0 : 99; wet |= S.water[i]; } if (wet) Spread(wd, N); float WD(float x, float z) => wd[Mathf.Clamp((int)z, 0, N - 1) * N + Mathf.Clamp((int)x, 0, N - 1)];
-            for (int j = 0; j < hr; j++) for (int i = 0; i < hr; i++)
+            System.Threading.Tasks.Parallel.For(0, hr, j => { for (int i = 0; i < hr; i++)
                 {
                     float x = (i + .5f) / k, z = (j + .5f) / k, a = Ns(x / 37f, z / 37f, sd) * .68f + Ns(x / 17f + 9, z / 17f, sd + 5) * .32f, h = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.40f, .68f, a)) * 5.4f + Ns(x / 9f, z / 9f, sd + 9) * .45f; float m = 1; foreach (var p in S.P) m = Mathf.Min(m, Mathf.SmoothStep(0, 1, (Mathf.Sqrt((x - p.sx) * (x - p.sx) + (z - p.sz) * (z - p.sz)) - 22) / 17)); if (wet) m = Mathf.Min(m, Mathf.SmoothStep(0, 1, (WD(x, z) - 2.5f) / 11)); hgt[j * hr + i] = h * m;
-                }
+                } });
             foreach (var p in S.props) if (p.k == "rock" && p.r > 2 && WD(p.x, p.z) > 6) Bump(p.x, p.z, p.r * 2.1f, Mathf.Min(1.5f, p.r * .2f)); foreach (var s in S.piles) Level(s.x, s.z, 2.4f, 2.4f, 4); foreach (var b in S.blds) if (b.d.neutral) Level(b.x, b.z, b.W / 2f + .6f, b.H / 2f + .6f, 4);
             Slopes(.34f / k); foreach (var b in S.blds) if (b.d.neutral) Level(b.x, b.z, b.W / 2f + .6f, b.H / 2f + .6f, 7);
             if (hgtT) Destroy(hgtT); hgtT = new Texture2D(hr, hr, TextureFormat.RFloat, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "heights" }; hgtNew = true; hgtAt = 0; ruins.Clear(); stamps.Clear(); PutHeights(); Roads(N, wd, wet);
@@ -66,7 +66,7 @@ namespace Scorched
         {
             const int R = 2048; float k = R / (float)N; var c = new Color32[R * R]; void Max(int i, int ch, float v) { byte b = (byte)(Mathf.Clamp01(v) * 255); if (ch == 0) { if (c[i].r < b) c[i].r = b; } else if (ch == 1) { if (c[i].g < b) c[i].g = b; } else if (c[i].b < b) c[i].b = b; }
             // from the water outwards, inside the sea
-            if (wet) { var sd = new float[N * N]; for (int i = 0; i < sd.Length; i++) sd[i] = S.water[i] ? 99 : 0; Spread(sd, N); float D(int x, int z) => sd[Mathf.Clamp(z, 0, N - 1) * N + Mathf.Clamp(x, 0, N - 1)]; for (int j = 0; j < R; j++) for (int i = 0; i < R; i++) { float u = (i + .5f) / k - .5f, v = (j + .5f) / k - .5f; int x = Mathf.FloorToInt(u), z = Mathf.FloorToInt(v); float f = u - x, g = v - z, d = Mathf.Lerp(Mathf.Lerp(D(x, z), D(x + 1, z), f), Mathf.Lerp(D(x, z + 1), D(x + 1, z + 1), f), g); c[j * R + i].a = (byte)Mathf.Clamp(d / 16 * 255, 0, 255); } }
+            if (wet) { var sd = new float[N * N]; for (int i = 0; i < sd.Length; i++) sd[i] = S.water[i] ? 99 : 0; Spread(sd, N); float D(int x, int z) => sd[Mathf.Clamp(z, 0, N - 1) * N + Mathf.Clamp(x, 0, N - 1)]; System.Threading.Tasks.Parallel.For(0, R, j => { for (int i = 0; i < R; i++) { float u = (i + .5f) / k - .5f, v = (j + .5f) / k - .5f; int x = Mathf.FloorToInt(u), z = Mathf.FloorToInt(v); float f = u - x, g = v - z, d = Mathf.Lerp(Mathf.Lerp(D(x, z), D(x + 1, z), f), Mathf.Lerp(D(x, z + 1), D(x + 1, z + 1), f), g); c[j * R + i].a = (byte)Mathf.Clamp(d / 16 * 255, 0, 255); } }); }
             void Way(List<Vector2> p, bool hard)
             {
                 float at = 0; for (int s = 0; s + 1 < p.Count; s++)
