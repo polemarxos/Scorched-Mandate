@@ -1,13 +1,14 @@
-# Scorched Mandate 0.10 (alpha)
-The computer opponent plays much smarter. In test battles with equal countries the new one beats the old one about nine times out of ten.
-It gathers its army and moves together, waits for stragglers, keeps artillery and air defence behind the front and attacks where the defence is thin.
-It remembers what it has seen, goes back in time when it is losing, sends badly hit vehicles to be repaired, steps out of the way of falling bombs and shares out its targets.
-It takes oil derricks early, searches for the last buildings of a beaten enemy, and buys ammunition in time.
-Easy still plays the simple way. Normal and Hard use the new one, and Hard reacts faster.
-Buildings can be turned before you place them: press R, or hold the left button and pull to where the front should look. Vehicles, soldiers and planes come out of the front.
-Without ammunition nothing fires any more, not even with money in the bank. Super vehicles still fire free.
-The Ammo Depot can buy by itself: switch on Automatic and it orders a truck when the store falls below 1800. These trucks cost 25% more than those you order yourself. You can build more than one depot.
-Shots no longer go through rocks and buildings. Whoever has no open line of fire moves until it does. Artillery, aircraft and ships shoot over them, towers and soldiers in houses shoot over buildings.
-The countries have been balanced again for all this.
+# Scorched Mandate 0.11 (alpha)
+Play online with friends, together or against each other, up to 8 in one battle. Open a room, give them the code of four letters, choose teams. Free places can be filled with computers.
+Whoever loses the connection can come back. If somebody leaves, a computer goes on for him, and if the one who opened the room leaves, the battle goes on too. Everybody needs the same version of the game.
+In a battle: Enter to write, Alt + click to show your friends a place.
+New menu in the style of the classics: a battle room with country, team, colour, difficulty and place for everybody, a large picture of the map, and a page for every country with its hero, strengths, powers and super vehicle.
+The land has hills, real roads, dirt tracks and a proper coast with waves and foam. It is only to look at, the rules stay the same.
+Vehicles leave tracks and dust, explosions leave craters and burnt earth.
+Buildings break in stages: cracks, holes, fire, and then ruins that stay.
+The nuclear explosion is a real mushroom cloud and leaves a large crater.
+Buildings are stronger, so battles last a little longer. The countries have been balanced again.
+The superweapon can be switched off in the room. The sandstorm is gone.
+Settings: a counter for pictures per second, and a button that saves a report when something goes wrong. Nothing is sent by itself.
 Numbers of missiles and ranges are approximate, and simplified for the game.
 Battles saved with an older version cannot be loaded.
