@@ -52,7 +52,7 @@ namespace Scorched
                 yield return Burnt();
                 Set("cross", (9, 4, 0), (2, 3, 1), (3, 2, 0), (1, 6, 1)); g.StartBattle(5); Skip(700, new AI(g.S, 0, 300)); g.won = true; g.mode = Mode.End; yield return Shot("graph"); g.Demo(); g.H.page = 2; g.Scan(); yield return Shot("menu_saves"); g.H.page = 0; foreach (var f in g.saves.ToArray()) g.Forget(f); yield return Menus();
             }
-            if (sc == "land") yield return Lands(); if (sc == "menus") yield return Menus(); if (sc == "online") yield return Online(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers(); if (sc == "films") yield return Films();
+            if (sc == "tips") yield return Tips(); if (sc == "land") yield return Lands(); if (sc == "menus") yield return Menus(); if (sc == "online") yield return Online(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers(); if (sc == "films") yield return Films();
             if (sc == "all" || sc == "maps") foreach (var (m, n) in new[] { ("pass", 0), ("river", 1), ("cross", 3), ("ring", 5), ("isles", 6), ("ice6", 1), ("great8", 0), ("strait12", 4), ("giants16", 2) })
                 {
                     var d = MapDef.Of(m); var s = Enumerable.Range(0, d.Players).Select(i => (i == 0 ? 9 : 2, (n + i) % 7, i % 2)).ToArray(); Set(m, s); g.StartBattle(9); var me = new AI(g.S, 0, 300); Skip(40, me); yield return Run(1); yield return Shot("map_" + m + "_0"); Skip(m == "ring" ? 330 : 420, me); FindFight(); yield return Run(1.5f); yield return Shot("map_" + m + "_1"); if (d.bridges != null) { var b = d.Fold(d.bridges[1].x, d.bridges[1].z)[0]; Reveal(); g.GoTo(b.x, b.z); g.V.dist = 60; yield return Run(.6f); yield return Shot("map_" + m + "_2"); } Debug.Log($"[Test] {m} t {g.S.t:0} units {g.S.units.Count} houses held {g.S.blds.Count(b => b.d.neutral && b.inside != null)} errors {errors}");
@@ -68,6 +68,11 @@ namespace Scorched
             int bad = 0; for (int i = 0; i < 300; i++) { S.Step(); S.ev.Clear(); var v = S.units.Where(u => a.Contains(u.id) || c.Contains(u.id)).ToList(); if (i % 15 == 0) for (int x = 0; x < v.Count; x++) for (int y = x + 1; y < v.Count; y++) if (Sim.Overlap(v[x].x, v[x].z, v[x].h, Sim.Body(v[x].d), v[y].x, v[y].z, v[y].h, Sim.Body(v[y].d), out _, out _) > .6f) bad++; } Is("nobody drives through anybody (" + bad + ")", bad < 12);
         }
         /// <summary>The blast of the longest rocket next to the blasts of superweapons; those have to be larger.</summary>
+        /// <summary>The cards of everything that stops missiles.</summary>
+        IEnumerator Tips()
+        {
+            foreach (var (n, k) in new[] { (4, "aegis"), (4, "kerberos"), (6, "sentinel") }) { Set("basin", (9, n, 0), (2, 0, 1)); g.StartBattle(5); Reveal(); var S = g.S; S.P[0].rank = 5; S.P[0].money = 50000; var b = S.AddB("ifactory", 0, S.P[0].sx + 9, S.P[0].sz - 4, true); g.sel = new System.Collections.Generic.List<int> { b.id }; g.GoTo(b.x, b.z); Hud.Peek = k; yield return Run(.4f); yield return Shot("tip_" + k); Hud.Peek = null; }
+        }
         /// <summary>Hills, roads, the coast, houses that break, ruins, craters, tracks and the cloud.</summary>
         IEnumerator Lands()
         {
