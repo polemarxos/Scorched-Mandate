@@ -10,6 +10,15 @@ Texture2D _FogT, _LitT, _CloudT; SamplerState sampler_FogT, sampler_CloudT;
 #define CLOD(t, u, l) t.SampleLevel(sampler_CloudT, u, l)
 #define FLOD(t, u) t.SampleLevel(sampler_FogT, u, 0)
 #endif
+// how high the land is. Read by hand between four points, so it needs no sampler
+#if defined(SHADER_TARGET_SURFACE_ANALYSIS)
+float Hgt(float2 p) { return 0; }
+#else
+Texture2D<float> _HgtT; float4 _HgtN; // x points for each metre, y points along a side, z on
+float Hgt(float2 p) { if (_HgtN.z < .5) return 0; float2 u = clamp(p * _HgtN.x - .5, 0, _HgtN.y - 1.001); int2 i = (int2)floor(u); float2 f = u - i; int2 j = min(i + 1, (int)_HgtN.y - 1); return lerp(lerp(_HgtT.Load(int3(i, 0)), _HgtT.Load(int3(j.x, i.y, 0)), f.x), lerp(_HgtT.Load(int3(i.x, j.y, 0)), _HgtT.Load(int3(j, 0)), f.x), f.y); }
+#endif
+// smoke, marks and shots: whatever is near the ground goes up and down with it, what flies does not
+float3 Lift(float3 w) { w.y += Hgt(float2(w.x, -w.z)) * saturate(1 - (w.y - 3) / 6); return w; }
  float4 _MapN; float _Theme; // x size of the map, y fog on, z snow, w time. theme 0 desert 1 green 2 snow
 // what the player can see here: 1 now, .4 seen before, dark = never
 float FowAt(float2 p) { float2 u = p / _MapN.x; float a = FLOD(_FogT, u).r; float2 e = smoothstep(-3, 4, p) * smoothstep(-3, 4, _MapN.x - p); return lerp(1, a * e.x * e.y, _MapN.y); }

@@ -22,16 +22,22 @@ Shader "Scorched/Model"
             UNITY_DEFINE_INSTANCED_PROP(float4, _IA)
         UNITY_INSTANCING_BUFFER_END(P)
         struct ad { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float4 color : COLOR; float4 texcoord : TEXCOORD0; float4 texcoord1 : TEXCOORD1; float4 texcoord2 : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
-        struct Input { float3 worldPos; float3 op; float3 on; float4 col; float4 mx; float2 ty; float3 worldNormal; float side : VFACE; INTERNAL_DATA };
+        struct Input { float3 worldPos; float3 op; float3 on; float4 col; float4 mx; float3 ty; float3 worldNormal; float side : VFACE; INTERNAL_DATA };
         void vert(inout ad v, out Input o)
         {
-            UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; o.col = v.color; o.mx = v.texcoord; o.ty = v.texcoord1.xy * float2(255, 1);
+            UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; o.col = v.color; o.mx = v.texcoord; o.ty = float3(v.texcoord1.xy * float2(255, 1), 0);
             v.tangent = float4(normalize(cross(v.normal, abs(v.normal.y) < .9 ? float3(0, 1, 0) : float3(1, 0, 0))), -1);
             if (o.ty.x > 10.5 && o.ty.x < 11.5) { float3 w = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz; float g = .5 + .5 * sin(_MapN.w * .7 + w.x * .05 + w.z * .04); v.vertex.xyz += float3(sin(_MapN.w * 1.9 + w.x * .8 + w.y), sin(_MapN.w * 3.1 + w.z * 2.3) * .3, cos(_MapN.w * 1.6 + w.z * .7 + w.y)) * .014 * (.4 + g) * min(v.vertex.y, 5); }
+            #if !defined(SHADER_TARGET_SURFACE_ANALYSIS)
+            // a badly hit building sags piece by piece
+            float dmg = saturate(UNITY_ACCESS_INSTANCED_PROP(P, _IA).z - 99); if (dmg > .4) { float2 ce = floor(v.vertex.xz * .55 + .3); float hh = frac(sin(dot(ce, float2(12.99, 78.23))) * 43758.5), hk = frac(hh * 17.3); v.vertex.y -= smoothstep(.4, 1, dmg) * hh * hh * min(max(0, v.vertex.y - .5) * .55, 2.4); v.vertex.xz += (float2(hh, hk) - .5) * smoothstep(.5, 1, dmg) * min(v.vertex.y, 3) * .16; }
+            // the land carries it. What flies high does not follow the hills
+            float4x4 M = unity_ObjectToWorld; float3 wp = mul(M, float4(v.vertex.xyz, 1)).xyz; float hg = Hgt(float2(wp.x, -wp.z)) * saturate(1 - (M._m13 - 4) / 5); o.ty.z = hg; float3 up = mul(float3(0, hg, 0), (float3x3)M); v.vertex.xyz += up / float3(dot(M._m00_m10_m20, M._m00_m10_m20), dot(M._m01_m11_m21, M._m01_m11_m21), dot(M._m02_m12_m22, M._m02_m12_m22));
+            #endif
         }
         void surf(Input i, inout SurfaceOutputStandard o)
         {
-            float4 ia = UNITY_ACCESS_INSTANCED_PROP(P, _IA); float lamp = ia.x > 2 ? 1 : ia.x < -2 ? -1 : 0; ia.x -= lamp * 4; float3 w = i.worldPos; clip(ia.z < 90 ? ia.z - w.y : 1);
+            float4 ia = UNITY_ACCESS_INSTANCED_PROP(P, _IA); float lamp = ia.x > 2 ? 1 : ia.x < -2 ? -1 : 0; ia.x -= lamp * 4; float3 w = i.worldPos; w.y -= i.ty.z; float dmg = saturate(ia.z - 99); clip(ia.z < 90 ? ia.z - w.y : 1);
             float3 L = i.op, on = normalize(i.on) * (i.side < 0 && i.ty.x < 10.5 ? -1 : 1), wn0 = UnityObjectToWorldNormal(on); int ty = (int)(i.ty.x + .5); float edge = i.ty.y; bool rock = ty == 12, leaf = ty == 11;
             float3 an = abs(on), an1 = an / (an.x + an.y + an.z); float3 q = tex2D(_Nz, L.zy * .55).rgb * an1.x + tex2D(_Nz, L.xz * .55).rgb * an1.y + tex2D(_Nz, L.xy * .55).rgb * an1.z; float3 dLx = ddx(L), dLy = ddy(L), dWx = ddx(w), dWy = ddy(w); float stk = tex2D(_Nz, float2(L.x + L.z, L.y * .12) * .9).g; float3 q2 = tex2D(_Nz, L.xz * .13 + L.y * .09).rgb;
             float nt = floor(ia.w * .5 + .01), fire = ia.w - nt * 2, role = i.mx.w, em = i.mx.z; float3 c = GammaToLinearSpace(i.col.rgb); float rough = i.mx.x, metal = i.mx.y, ao = lerp(1, i.col.a, .95), burn = saturate(ia.y); float4 pal = 0; int part = role < .2 ? 0 : role < .375 ? 1 : role < .625 ? 2 : role < .8 ? 3 : 0;
@@ -65,6 +71,8 @@ Shader "Scorched/Model"
             }
             else if (ty == 8) { c = float3(.02, .035, .045); rough = .06; metal = .2; if (lamp > .5 && _Night > .01) { float h = frac(sin(dot(floor(L * float3(1.6, 1.1, 1.6) + .37), float3(12.99, 78.23, 37.7))) * 43758.5); o.Emission += float3(1.15, .72, .34) * _Night * step(.34, h) * (.5 + .7 * h) * (1 - burn); } }
             c *= lerp(1, ao, rock || leaf ? .55 : .6); { float gone = smoothstep(.86, 1, burn); float3 soot = lerp(float3(.014, .012, .011) * (.6 + q.r), lerp(float3(.085, .036, .016), float3(.13, .12, .11), smoothstep(.55, .62, q2.g)), gone * smoothstep(.5, .66, q.r * .5 + q2.r * .5) * .75); c = lerp(c, soot, burn * lerp(.7 + .3 * q.r, 1, gone)); }
+            // damage: cracks first, then broken patches with bare, burnt insides
+            if (dmg > .01) { float br = q2.r * .55 + q.b * .45, th = lerp(.80, .47, dmg), ho = smoothstep(th - .02, th + .02, br), rim = smoothstep(th - .07, th - .02, br) * (1 - ho); float cr = smoothstep(.022 * dmg, .004, abs(q.r - .5)) * smoothstep(.05, .3, dmg); float3 raw = float3(.055, .048, .042) * (.5 + q.g); c = lerp(c, raw, ho * .92); c = lerp(c, c * 1.5 + .03, rim * .5); c *= 1 - cr * .7; c = lerp(c, c * .45, dmg * smoothstep(.35, .7, q2.g)); rough = lerp(rough, .97, ho); metal *= 1 - ho; em *= 1 - ho; o.Emission += float3(1, .28, .05) * ho * smoothstep(.55, .9, dmg) * smoothstep(.6, .72, q.r) * (.5 + .5 * sin(_MapN.w * 5 + L.x * 2)) * 1.3; }
             float up = wn0.y + (q.g - .5) * .5, sn = _MapN.z * smoothstep(.45, .8, up) * (nt < .5 ? 1 : .55 * smoothstep(.42, .6, q2.r + q.b * .15)) * (1 - burn) * (1 - em) * (leaf ? .8 : 1); c = lerp(c, .8, sn); rough = lerp(rough, .82, sn); metal *= 1 - sn;
             float glow = em * (1.05 + 2.2 * _Night) * (1 - burn) * (lamp < -.5 ? .02 : 1); o.Emission += GammaToLinearSpace(i.col.rgb) * glow + float3(1, .5, .25) * ia.x * .12 + float3(1, .25, .04) * burn * smoothstep(.62, .75, q.b) * (.5 + .5 * sin(_MapN.w * 7 + L.x * 3)) * fire * 2.6; if (ia.z < 90) o.Emission += float3(1, .6, .15) * smoothstep(.22, 0, ia.z - w.y) * 2;
             // surface normal: bent in the space of the model, then into the frame that the light uses
@@ -72,7 +80,7 @@ Shader "Scorched/Model"
             float3 wT = WorldNormalVector(i, float3(1, 0, 0)), wB = WorldNormalVector(i, float3(0, 1, 0)), wN = WorldNormalVector(i, float3(0, 0, 1)); o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), dot(wn, wN)));
             o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao;
         }
-        void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + (o.Albedo + .01) * LitAt(p, i.worldPos.y)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); }
+        void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + (o.Albedo + .01) * LitAt(p, i.worldPos.y - i.ty.z)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); }
         ENDCG
     }
 }

@@ -12,7 +12,7 @@ namespace Scorched
     {
         public class Part { public string k; public Vector3 pivot; public Mesh mesh; public Matrix4x4[] m; public Vector4[] ia; public int n; public MaterialPropertyBlock mpb;  public int fr;}
         public class Model { public string k; public Part[] parts; public float top; public Bounds box; }
-        public static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>(); public static Material Mat, Ground, Fx, Decal, Glow, Dome, Post, Flag, Glass, Lamp; public static Mesh FlagMesh; public static readonly Dictionary<string, Texture2D> Flags = new Dictionary<string, Texture2D>(); public static Texture2D Noise, FogT, FxAtlas, DecalAtlas; static readonly Vector4[] pal = new Vector4[51]; static readonly int IA = Shader.PropertyToID("_IA"), PAL = Shader.PropertyToID("_Pal"), MAPN = Shader.PropertyToID("_MapN");
+        public static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>(); public static Material Mat, Ground, Fx, Decal, Glow, Dome, Post, Flag, Glass, Lamp, Stamp; public static Mesh FlagMesh; public static readonly Dictionary<string, Texture2D> Flags = new Dictionary<string, Texture2D>(); public static Texture2D Noise, FogT, FxAtlas, DecalAtlas; static readonly Vector4[] pal = new Vector4[51]; static readonly int IA = Shader.PropertyToID("_IA"), PAL = Shader.PropertyToID("_Pal"), MAPN = Shader.PropertyToID("_MapN");
         public static readonly Dictionary<string, Texture> Icons = new Dictionary<string, Texture>();
         /// <summary>Rules use x to the right and z towards the viewer; Unity's z points away from him.</summary>
         public static Vector3 W(float x, float y, float z) => new Vector3(x, y, -z);
@@ -21,7 +21,7 @@ namespace Scorched
 
         public static void Load()
         {
-            if (Mat) return; Mat = M("Model"); Mat.enableInstancing = true; Ground = M("Ground"); Fx = M("Part"); Decal = M("Decal"); Glow = M("Glow"); Dome = M("Glow"); Dome.SetFloat("_Dome", 1); Post = M("Post"); Glass = M("Glass"); Lamp = M("Lamp"); var n1 = Fbm(256, 4, 5, 5); var n2 = Fbm(256, 8, 5, 9); var n3 = Fbm(256, 16, 4, 13); Noise = Make(256, i => new Color(n1[i], n2[i], n3[i], 1), true); Mat.SetTexture("_Nz", Noise); Ground.SetTexture("_Nz", Noise); Mat.SetTexture("_MatC", Layers("c", false)); Mat.SetTexture("_MatN", Layers("n", true)); Shader.SetGlobalTexture("_CloudT", Noise); Flag = M("Flag"); FlagMesh = Cloth(); foreach (var q in Data.Nats) { var t = Resources.Load<Texture2D>("Flags/" + q.id); Flags[q.id] = t; Icons["flag_" + q.id] = t; }
+            if (Mat) return; Mat = M("Model"); Mat.enableInstancing = true; Ground = M("Ground"); Fx = M("Part"); Decal = M("Decal"); Glow = M("Glow"); Dome = M("Glow"); Dome.SetFloat("_Dome", 1); Post = M("Post"); Glass = M("Glass"); Lamp = M("Lamp"); Stamp = M("Stamp"); var n1 = Fbm(256, 4, 5, 5); var n2 = Fbm(256, 8, 5, 9); var n3 = Fbm(256, 16, 4, 13); Noise = Make(256, i => new Color(n1[i], n2[i], n3[i], 1), true); Mat.SetTexture("_Nz", Noise); Ground.SetTexture("_Nz", Noise); Mat.SetTexture("_MatC", Layers("c", false)); Mat.SetTexture("_MatN", Layers("n", true)); Shader.SetGlobalTexture("_CloudT", Noise); Flag = M("Flag"); FlagMesh = Cloth(); foreach (var q in Data.Nats) { var t = Resources.Load<Texture2D>("Flags/" + q.id); Flags[q.id] = t; Icons["flag_" + q.id] = t; }
             FxAtlas = Tex("fx"); Fx.mainTexture = FxAtlas; DecalAtlas = MakeDecals(); Decal.mainTexture = DecalAtlas; Read(Resources.Load<TextAsset>("Models/models").bytes); 
         }
 
@@ -114,11 +114,11 @@ namespace Scorched
         public static void World(float n, bool fog, float snow, float t) { Shader.SetGlobalVector(MAPN, new Vector4(n, fog ? 1 : 0, snow, t)); Shader.SetGlobalFloat("_GameT", t); }
 
         // ---- drawing
-        public struct Look { public float y0, th, th2, th3, leg, rx, rz, s, sy, hit, burn, clip, fire, lamp; public int pl, frame; public static Look New(int pl) => new Look { frame = 9, s = 1, sy = 1, clip = 99, pl = pl }; }
+        public struct Look { public float dmg, y0, th, th2, th3, leg, rx, rz, s, sy, hit, burn, clip, fire, lamp; public int pl, frame; public static Look New(int pl) => new Look { frame = 9, s = 1, sy = 1, clip = 99, pl = pl }; }
         static readonly Quaternion id = Quaternion.identity;
         public static void Draw(string k, float x, float y, float z, float h, Look o)
         {
-            if (o.pl >= 0 && o.pl < 32 && Tank[o.pl] != null) o.s *= Own(ref k, Tank[o.pl]); if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(Mathf.Min(1, o.hit) + o.lamp * 4, o.burn, o.clip, (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
+            if (o.pl >= 0 && o.pl < 32 && Tank[o.pl] != null) o.s *= Own(ref k, Tank[o.pl]); if (!Models.TryGetValue(k, out var R)) return; var M4 = Matrix4x4.TRS(W(x, y, z), Quaternion.Euler(-o.rx * Mathf.Rad2Deg, -h * Mathf.Rad2Deg, o.rz * Mathf.Rad2Deg), new Vector3(o.s, o.s * o.sy, o.s)); var ia = new Vector4(Mathf.Min(1, o.hit) + o.lamp * 4, o.burn, o.clip + (o.clip > 90 ? Mathf.Min(.99f, o.dmg) : 0), (o.pl < 0 ? 0 : o.pl + 1) * 2 + Mathf.Min(.98f, o.fire));
             foreach (var p in R.parts)
             {
                 if (p.n >= p.m.Length || (p.k[0] == 'f' && p.fr != o.frame)) continue; int i = p.n++; if (p.k == "b" || p.k[0] == 'f') p.m[i] = M4; else { float rx = 0, ry = 0, rz = 0; switch (p.k[0]) { case 'l': rx = o.leg; break; case 'r': rx = -o.leg; break; case 't': ry = o.th; break; case 'u': ry = o.th2; break; case 'v': ry = o.th3; break; case 's': ry = View.T * 26; break; case 'p': rz = View.T * 24; break; } p.m[i] = M4 * Matrix4x4.TRS(p.pivot, Quaternion.Euler(-rx * Mathf.Rad2Deg, -ry * Mathf.Rad2Deg, rz * Mathf.Rad2Deg), Vector3.one); }
@@ -135,7 +135,7 @@ namespace Scorched
             if (!Models.TryGetValue(k, out var R)) return Texture2D.blackTexture; var go = new GameObject("icon"); var cam = go.AddComponent<Camera>(); cam.enabled = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.045f, .036f, .024f, clear ? 0 : 1); cam.cullingMask = 1 << 30; cam.fieldOfView = 26; cam.nearClipPlane = .1f; cam.farClipPlane = 300; cam.allowHDR = false; cam.renderingPath = RenderingPath.Forward;
             var lg = new GameObject("l"); var l = lg.AddComponent<Light>(); l.type = LightType.Directional; l.color = new Color(1, .92f, .8f); l.intensity = 1.5f; l.cullingMask = 1 << 30; l.shadows = LightShadows.None; lg.transform.rotation = Quaternion.LookRotation(new Vector3(.45f, -.8f, .6f)); var lg2 = new GameObject("l2"); var l2 = lg2.AddComponent<Light>(); l2.type = LightType.Directional; l2.color = new Color(.6f, .76f, 1); l2.intensity = .55f; l2.cullingMask = 1 << 30; lg2.transform.rotation = Quaternion.LookRotation(new Vector3(-.7f, -.3f, .3f));
             var rot = Quaternion.Euler(0, -yaw * Mathf.Rad2Deg, 0); var B = R.box; var c = rot * B.center; float d = B.size.magnitude * 1.62f; if (B.size.y > B.size.x * 1.25f && B.size.y < 3) { c.y += B.size.y * .13f; d *= 1.12f; } cam.transform.position = c + new Vector3(0, d * .5f, -d * .9f); cam.transform.LookAt(c); var rt = new RenderTexture(sz, sz, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 }; cam.targetTexture = rt; var mb = new MaterialPropertyBlock(); mb.SetVector(IA, new Vector4(0, 0, 99, 34)); foreach (var p in R.parts) if (p.k[0] != 'f' || p.k == "f8") Graphics.DrawMesh(p.mesh, Matrix4x4.TRS(rot * p.pivot, rot, Vector3.one), Mat, 30, cam, 0, mb, false, false);
-            cam.Render(); cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(lg); UnityEngine.Object.DestroyImmediate(lg2); return rt;
+            View.Hills(false); cam.Render(); View.Hills(true); cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(lg); UnityEngine.Object.DestroyImmediate(lg2); return rt;
         }
     }
 }
