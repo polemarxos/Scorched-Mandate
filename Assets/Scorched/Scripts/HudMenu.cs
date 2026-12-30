@@ -19,7 +19,7 @@ namespace Scorched
         bool RedButton(Rect r, string s, int size, bool ok) { Nine(r, btn, ok ? 1 : .5f); Fill(new Rect(r.x + 4, r.y + 4, r.width - 8, r.height - 8), ok ? Hot(r) ? Col("#ea4a35") : Red : Col("#5a2a24")); Lab(r, s, FitSize(s, 0, size, r.width - 20), ok ? Color.white : new Color(1, 1, 1, .5f), TextAnchor.MiddleCenter, 0); solid.Add(r); if (!Hit(r)) return false; Event.current.Use(); return true; }
         string Field(string name, Rect r, string s, int max, int size, TextAnchor a = TextAnchor.MiddleLeft) { Fill(r, new Color(.01f, .013f, .015f, .9f)); Frame(r, GUI.GetNameOfFocusedControl() == name ? Sand : new Color(.45f, .5f, .53f, .8f), 2); solid.Add(r); var st = St(2, size, a); st.normal.textColor = Lin(Ink); st.padding = new RectOffset(12, 12, 0, 0); GUI.skin.settings.cursorColor = Color.white; GUI.SetNextControlName(name); s = GUI.TextField(r, s ?? "", max, st); st.padding = new RectOffset(); return s; }
         bool Enter => Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter || Event.current.character == '\n');
-        public void Esc() { popK = 0; if (page == 4 || page == 5) page = 3; else if (page == 3) { if (G.net == null) page = 0; } else page = 0; }
+        public void Esc() { if (popK > 0) { popK = 0; return; } if (page == 4 || page == 5) page = 3; else if (page == 3) { if (G.net == null) page = 0; } else page = 0; }
 
         void Menu()
         {
