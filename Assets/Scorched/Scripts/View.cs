@@ -36,7 +36,7 @@ namespace Scorched
 #else
             RenderSettings.customReflection = Sky(th);
 #endif
-             RenderSettings.reflectionIntensity = .8f; Paint(N); Land(N); Sky0(th); Shader.SetGlobalTexture("_LitT", Texture2D.blackTexture);
+             RenderSettings.reflectionIntensity = .8f; float t0 = Time.realtimeSinceStartup; Paint(N); float t1 = Time.realtimeSinceStartup; Land(N); Debug.Log($"[View] {S.map.id}: ground {t1 - t0:0.00} s, land {Time.realtimeSinceStartup - t1:0.00} s"); Sky0(th); Shader.SetGlobalTexture("_LitT", Texture2D.blackTexture);
             var rs = new System.Random(9); float Rn() => (float)rs.NextDouble(); pebbles.Clear(); decor.Clear(); for (int i = 0; i < N * N / 75; i++) pebbles.Add(new Vector4(Rn() * N, Rn() * N, .07f + Rn() * Rn() * .36f, Rn() * 6));
             // bushes and grass in patches, away from roads and water
             var px = mapTex.GetPixels32(); int R0 = mapTex.width; void Grow(int n, float dens, float s0, float s1, params string[] ks) { for (int i = 0; i < n; i++) { float cx = Rn() * N, cz = Rn() * N, rad = 2 + Rn() * 6; int m1 = 2 + (int)(Rn() * dens); for (int q = 0; q < m1; q++) { float a1 = Rn() * 6.3f, d1 = rad * Mathf.Sqrt(Rn()), x = cx + Mathf.Cos(a1) * d1, z = cz + Mathf.Sin(a1) * d1; if (x < 1 || z < 1 || x > N - 1 || z > N - 1) continue; var c = px[Mathf.Min(R0 - 1, (int)(z * R0 / N)) * R0 + Mathf.Min(R0 - 1, (int)(x * R0 / N))]; if (c.r > 90 || c.g > 90 || c.a > 40 || s.block[(int)z * N + (int)x] != 0) continue; decor.Add(new Dec { k = ks[rs.Next(ks.Length)], x = x, z = z, s = s0 + Rn() * (s1 - s0), h = Rn() * 6.3f, c = (int)z * N + (int)x }); } } }

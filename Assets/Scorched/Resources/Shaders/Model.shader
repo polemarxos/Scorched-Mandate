@@ -31,7 +31,7 @@ Shader "Scorched/Model"
             #if !defined(SHADER_TARGET_SURFACE_ANALYSIS)
             // a badly hit building sags piece by piece
             float dmg = saturate(UNITY_ACCESS_INSTANCED_PROP(P, _IA).z - 99); if (dmg > .4) { float2 ce = floor(v.vertex.xz * .55 + .3); float hh = frac(sin(dot(ce, float2(12.99, 78.23))) * 43758.5), hk = frac(hh * 17.3); v.vertex.y -= smoothstep(.4, 1, dmg) * hh * hh * min(max(0, v.vertex.y - .5) * .55, 2.4); v.vertex.xz += (float2(hh, hk) - .5) * smoothstep(.5, 1, dmg) * min(v.vertex.y, 3) * .16;
-                if (dmg > .975) { float2 cr = floor(v.vertex.xz * 1.1 + .7); float hr = frac(sin(dot(cr, float2(39.3, 11.13))) * 43758.5); v.vertex.y *= lerp(.10, .95, hr * hr * hr); } } // a ruin: only stumps of the walls stand
+                if (dmg > .975) { float2 cr = floor(v.vertex.xz * 1.1 + .7); float hr = frac(sin(dot(cr, float2(39.3, 11.13))) * 43758.5); v.vertex.y *= lerp(.10, 1, hr * hr); } } // a ruin: only stumps of the walls stand
             // the land carries it. What flies high does not follow the hills
             float4x4 M = unity_ObjectToWorld; float3 wp = mul(M, float4(v.vertex.xyz, 1)).xyz; float hg = Hgt(float2(wp.x, -wp.z)) * saturate(1 - (M._m13 - 4) / 5); o.ty.z = hg; float3 up = mul(float3(0, hg, 0), (float3x3)M); v.vertex.xyz += up / float3(dot(M._m00_m10_m20, M._m00_m10_m20), dot(M._m01_m11_m21, M._m01_m11_m21), dot(M._m02_m12_m22, M._m02_m12_m22));
             #endif
