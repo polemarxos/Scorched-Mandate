@@ -1,0 +1,17 @@
+name: Online battles
+on:
+  push:
+    branches: [dev]
+    paths: ['Assets/Scorched/Scripts/**', 'Tools/NetTest/**', '.github/workflows/online.yml']
+  workflow_dispatch:
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: Eight players on the real server, lost lines, change of host
+        run: cd Tools/NetTest && dotnet run -c Release -- - 1884 8 great8 3 3 cut drift back guestgone hostgone
+      - name: The host crashes
+        run: cd Tools/NetTest && dotnet run -c Release -- - 1884 3 cross 2 3 hostgone crash

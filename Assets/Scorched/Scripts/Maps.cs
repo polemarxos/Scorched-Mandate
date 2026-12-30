@@ -100,7 +100,7 @@ namespace Scorched
             float LineD(float x, float z, List<float[]> L) { float d = 1e9f; foreach (var q in Fold(x, z)) foreach (var l in L) for (int i = 0; i + 3 < l.Length; i += 2) { float dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], n = dx * dx + dz * dz, t = n > 0 ? Math.Max(0, Math.Min(1, ((q.x - l[i]) * dx + (q.z - l[i + 1]) * dz) / n)) : 0; d = Math.Min(d, H(q.x - l[i] - dx * t, q.z - l[i + 1] - dz * t)); } return d; }
             // what is already taken: x, z, radius
             var used = new List<(float x, float z, float r)>(); void Use(float x, float z, float r) { foreach (var q in Fold(x, z)) used.Add((q.x, q.z, r)); } foreach (var s in start) Use(s.x, s.z, room); foreach (var p in pi) Use(p.x, p.z, 10); foreach (var p in de) Use(p.x, p.z, 7); foreach (var p in ho) Use(p.x, p.z, 6); foreach (var r in ro) Use(r[0], r[1], r[2] + 1); if (bridges != null) foreach (var b in bridges) Use(b.x, b.z, 16);
-            uint k = seed * 2654435761u + 7; float Rn() { k ^= k << 13; k ^= k >> 17; k ^= k << 5; return (k >> 8) / 16777216f; } float Co(float a) => (float)Math.Cos(a); float Si(float a) => (float)Math.Sin(a);
+            uint k = seed * 2654435761u + 7; float Rn() { k ^= k << 13; k ^= k >> 17; k ^= k << 5; return (k >> 8) / 16777216f; } float Co(float a) => (float)Dm.Cos(a); float Si(float a) => (float)Dm.Sin(a);
             bool Find(float r, float road, out float X, out float Z)
             {
                 for (int i = 0; i < 400; i++)
@@ -129,13 +129,13 @@ namespace Scorched
             {
                 for (int k = 0; k < 5; k++) for (int i = 0; i < 24; i++)
                     {
-                        float a = a0 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .26f, R = r + k * 2.5f, x = (float)Math.Round(b.x + Math.Cos(a) * R), z = (float)Math.Round(b.z + Math.Sin(a) * R); if (x < 9 || z < 9 || x > N - 9 || z > N - 9 || o.Shore(x, z) < free + 3) continue; bool ok = true; foreach (var q in bs) if (H(q.x - x, q.z - z) < r - .5f) ok = false; foreach (var q in got) if (H(q.x - x, q.z - z) < q.r + free) ok = false; var g = o.Fold(x, z); for (int j = 1; j < g.Count; j++) if (H(g[j].x - x, g[j].z - z) < 2 * free + 4) ok = false; if (!ok) continue;
+                        float a = a0 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .26f, R = r + k * 2.5f, x = (float)Math.Round(b.x + Dm.Cos(a) * R), z = (float)Math.Round(b.z + Dm.Sin(a) * R); if (x < 9 || z < 9 || x > N - 9 || z > N - 9 || o.Shore(x, z) < free + 3) continue; bool ok = true; foreach (var q in bs) if (H(q.x - x, q.z - z) < r - .5f) ok = false; foreach (var q in got) if (H(q.x - x, q.z - z) < q.r + free) ok = false; var g = o.Fold(x, z); for (int j = 1; j < g.Count; j++) if (H(g[j].x - x, g[j].z - z) < 2 * free + 4) ok = false; if (!ok) continue;
                         foreach (var q in g) got.Add((q.x, q.z, free)); X = x; Z = z; return true;
                     }
                 X = Z = 0; return false;
             }
-            foreach (var b in start) { float a = (float)Math.Atan2(b.z - C, b.x - C); if (Near(b, 19, a + 1.1f, 6, out var x, out var z)) pi.Add(new Spot(x, z, 30000)); if (Near(b, 20, a - 1.1f, 6, out x, out z)) pi.Add(new Spot(x, z, 24000)); }
-            foreach (var b in start) { float a = (float)Math.Atan2(b.z - C, b.x - C) + 3.14f; if (Near(b, 32, a + .6f, 5, out var x, out var z)) de.Add(new Spot(x, z, 0)); if (Near(b, 30, a - .5f, 6, out x, out z)) pi.Add(new Spot(x, z, 22000)); }
+            foreach (var b in start) { float a = (float)Dm.Atan2(b.z - C, b.x - C); if (Near(b, 19, a + 1.1f, 6, out var x, out var z)) pi.Add(new Spot(x, z, 30000)); if (Near(b, 20, a - 1.1f, 6, out x, out z)) pi.Add(new Spot(x, z, 24000)); }
+            foreach (var b in start) { float a = (float)Dm.Atan2(b.z - C, b.x - C) + 3.14f; if (Near(b, 32, a + .6f, 5, out var x, out var z)) de.Add(new Spot(x, z, 0)); if (Near(b, 30, a - .5f, 6, out x, out z)) pi.Add(new Spot(x, z, 22000)); }
             // roads to the middle that stay on dry land
             bool Dry(float x0, float z0, float x1, float z1) { int n = (int)(H(x1 - x0, z1 - z0) / 3) + 1; for (int i = 0; i <= n; i++) if (o.Shore(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) < 7) return false; return true; }
             foreach (var b in start) { if (Dry(b.x, b.z, C, C)) { rd.Add(new[] { b.x, b.z, (b.x + C) / 2 + (b.z - C) * .08f, (b.z + C) / 2 - (b.x - C) * .08f, C, C }); continue; } float bd = 1e9f; (float x, float z) m = (b.x, b.z); for (float x = 30; x < N - 30; x += 6) for (float z = 30; z < N - 30; z += 6) { float d = H(x - b.x, z - b.z) + H(x - C, z - C); if (d < bd && Dry(b.x, b.z, x, z) && Dry(x, z, C, C)) { bd = d; m = (x, z); } } rd.Add(new[] { b.x, b.z, m.x, m.z, C, C }); }

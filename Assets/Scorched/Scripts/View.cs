@@ -43,17 +43,12 @@ namespace Scorched
             int ar = N * N; if (th == Theme.Desert) { Grow(ar / 260, 9, .6f, 1.2f, "grass1"); Grow(ar / 420, 5, .55f, 1.1f, "bush2", "bush0", "bush2"); } else if (th == Theme.Green) { Grow(ar / 45, 26, .7f, 1.5f, "grass0", "grass2", "grass0"); Grow(ar / 260, 6, .6f, 1.2f, "bush0", "bush1"); } else { Grow(ar / 420, 7, .6f, 1.1f, "grass1"); Grow(ar / 700, 4, .5f, .9f, "bush2"); }
             int F = s.F; if (Art.FogT) Destroy(Art.FogT); Art.FogT = new Texture2D(F, F, TextureFormat.R8, false, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; fogB = new byte[F * F]; fogF = new float[F * F]; fogA = new float[F * F]; fogC = new float[F * F]; Shader.SetGlobalTexture("_FogT", Art.FogT);
         }
-        // ---- day, night and storms
-        float sun0, ref0; Color amb0, amb1, amb2, haze0; public float night; float gust; RenderTexture lit; readonly List<Lt> lts = new List<Lt>(); struct Lt { public float x, z, r, h; public Color c; public bool cone; }
+        // ---- day and night
+        float sun0, ref0; Color amb0, amb1, amb2, haze0; public float night; RenderTexture lit; readonly List<Lt> lts = new List<Lt>(); struct Lt { public float x, z, r, h; public Color c; public bool cone; }
         void Sky0(Theme th)
         {
             night = S.sky == 1 ? 1 : 0; Shader.SetGlobalFloat("_Night", night); if (night > 0) { sun.color = new Color(.52f, .68f, 1); sun.intensity *= .30f; sun.transform.rotation = Quaternion.LookRotation(new Vector3(-.45f, -.80f, .40f)); Color D(Color c, float k) => new Color(c.r * k * .62f, c.g * k * .80f, c.b * k * 1.15f); RenderSettings.ambientSkyColor = D(RenderSettings.ambientSkyColor, .24f); RenderSettings.ambientEquatorColor = D(RenderSettings.ambientEquatorColor, .22f); RenderSettings.ambientGroundColor = D(RenderSettings.ambientGroundColor, .20f); RenderSettings.reflectionIntensity = .16f; haze = new Color(.045f, .065f, .11f); }
-            sun0 = sun.intensity; amb0 = RenderSettings.ambientSkyColor; amb1 = RenderSettings.ambientEquatorColor; amb2 = RenderSettings.ambientGroundColor; haze0 = haze; ref0 = RenderSettings.reflectionIntensity; gust = 0; Art.Post.SetFloat("_Exp", night > 0 ? 1.35f : 1); Art.Post.SetFloat("_Storm", 0); Art.Post.SetColor("_StormC", th == Theme.Snow ? new Color(.62f, .68f, .76f) : th == Theme.Green ? new Color(.30f, .34f, .37f) : new Color(.62f, .40f, .20f));
-        }
-        void Weather(float dt)
-        {
-            if (S.sky != 2) return; float k = S.Storm; gust += dt * (.6f + k); sun.intensity = sun0 * (1 - .62f * k); sun.shadowStrength = .9f - .55f * k; var t = S.map.theme == Theme.Desert ? new Color(1.05f, .80f, .52f) : new Color(.86f, .92f, 1); RenderSettings.ambientSkyColor = Color.Lerp(amb0, amb0 * t * .95f, k); RenderSettings.ambientEquatorColor = Color.Lerp(amb1, amb1 * t, k); Art.Post.SetFloat("_Storm", k); Art.Post.SetVector("_StormO", new Vector4(tx * .011f, -tz * .009f, gust, gust));
-            if (k > .15f && quality > 0) for (int i = 0; i < 3; i++) if (Rnd(0, 1) < dt * 26 * k) { float x = tx + Rnd(-1, .6f) * dist * .8f, z = tz + Rnd(-.7f, .45f) * dist; var c = snow > 0 ? C(.82f, .86f, .93f) : S.map.theme == Theme.Green ? C(.40f, .42f, .44f) : C(.62f, .44f, .26f); Mv(0, x, Rnd(.2f, 2.5f), z, Rnd(9, 15), Rnd(-.2f, .5f), Rnd(-1, 1), .1f, Rnd(1, 1.9f), Rnd(1, 2), Rnd(3, 5), c, c, .16f * k); }
+            sun0 = sun.intensity; amb0 = RenderSettings.ambientSkyColor; amb1 = RenderSettings.ambientEquatorColor; amb2 = RenderSettings.ambientGroundColor; haze0 = haze; ref0 = RenderSettings.reflectionIntensity; Art.Post.SetFloat("_Exp", night > 0 ? 1.35f : 1); Art.Post.SetFloat("_Storm", 0); Art.Post.SetColor("_StormC", th == Theme.Snow ? new Color(.62f, .68f, .76f) : th == Theme.Green ? new Color(.30f, .34f, .37f) : new Color(.62f, .40f, .20f));
         }
         void Lamp(float x, float z, float r, Color c) { if (night > 0 && lts.Count < 700) lts.Add(new Lt { x = x, z = z, r = r, c = c }); }
         void HeadL(float x, float z, float h, float r, Color c) { if (night > 0 && lts.Count < 700) lts.Add(new Lt { x = x, z = z, r = r, h = h, c = c, cone = true }); }
@@ -172,7 +167,7 @@ namespace Scorched
         /// <param name="al">how far we are between the last two steps of the rules, 0 to 1</param>
         public void Frame(float dt, float al)
         {
-            if (S == null) return; T += dt; lts.Clear(); Weather(dt); Place(); Fog(dt); Art.World(S.N, me >= 0, snow, T); Art.Begin(); Trample(dt); for (int i = 0; i < S.props.Count; i++) { var p = S.props[i]; if (On(p.x, p.z, 9)) Scenery(p, i); }
+            if (S == null) return; T += dt; lts.Clear(); Place(); Fog(dt); Art.World(S.N, me >= 0, snow, T); Art.Begin(); Trample(dt); for (int i = 0; i < S.props.Count; i++) { var p = S.props[i]; if (On(p.x, p.z, 9)) Scenery(p, i); }
             foreach (var p in decor) if (On(p.x, p.z, 1) && S.block[p.c] == 0) { var o = L(-1); o.s = p.s; Art.Draw(p.k, p.x, 0, p.z, p.h, o); }
             foreach (var p in pebbles) if (On(p.x, p.y, 1) && !S.water[Mathf.Min(S.N - 1, (int)p.y) * S.N + Mathf.Min(S.N - 1, (int)p.x)]) { var o = L(-1); o.s = p.z; Art.Draw("peb", p.x, -p.z * .2f, p.y, p.w, o); } foreach (var p in S.piles) if (p.amt > 0 && On(p.x, p.z, 4)) { var o = L(-1); o.sy = .45f + .55f * Mathf.Min(1, p.amt / p.max); Art.Draw("pile", p.x, 0, p.z, .2f, o); } foreach (var r in rubble) if (On(r.x, r.y, 6) && Ex(r.x, r.y)) { var o = L(-1); o.s = r.z * .52f; o.sy = .8f; Art.Draw("rubble", r.x, -.05f, r.y, r.w, o); }
             Zones(dt); Buildings(dt); Units(dt, al); Shots(dt, al); Sky(dt); Wrecks(dt); foreach (var w in waves) { float f = w.t / w.l; Ring(w.x, w.z, 2 + w.s * (1 - (1 - f) * (1 - f)), w.c, (1 - f) * .95f, .4f); } for (int i = waves.Count - 1; i >= 0; i--) { var w = waves[i]; w.t += dt; if (w.t >= w.l) waves.RemoveAt(i); else waves[i] = w; }

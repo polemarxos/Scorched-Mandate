@@ -63,7 +63,7 @@ namespace Scorched
                 if (!S.Foe(s.pl, pl) || s.big != 1 || s.k == "drop" || s.t < react || !S.Vis(pl, s.x, s.z)) continue; float R = 0, until; if (s.pts != null) { if (s.n >= s.pts.Count) continue; foreach (var p in s.pts) R = Math.Max(R, Hy(p.x - s.x, p.z - s.z) + p.r); until = s.pts[s.pts.Count - 1].t; } else if (s.k == "run") { R = Math.Min(24, s.c * s.st / 2 + s.r); until = 4; } else continue; if (until - s.t < .6f) continue;
                 foreach (var u in mu)
                 {
-                    if (u.d.fly || u.box != 0 || u.d.sp < 2 || dodge.ContainsKey(u.id) || u.d.carry > 0 || u.d.builder) continue; float dx = u.x - s.x, dz = u.z - s.z, d = Hy(dx, dz); if (d > R + 1) continue; if (d < .5f) { dx = 1; dz = 0; d = 1; } if (s.k == "run") { float a = (float)Math.Sin(s.a), b = (float)Math.Cos(s.a), side = dx * b - dz * a; if (Math.Abs(side) > s.r + s.w + 1.5f) continue; int g = side >= 0 ? 1 : -1; dx = b * g; dz = -a * g; d = 1; S.Move(pl, One(u), u.x + dx * 9, u.z + dz * 9); }
+                    if (u.d.fly || u.box != 0 || u.d.sp < 2 || dodge.ContainsKey(u.id) || u.d.carry > 0 || u.d.builder) continue; float dx = u.x - s.x, dz = u.z - s.z, d = Hy(dx, dz); if (d > R + 1) continue; if (d < .5f) { dx = 1; dz = 0; d = 1; } if (s.k == "run") { float a = (float)Dm.Sin(s.a), b = (float)Dm.Cos(s.a), side = dx * b - dz * a; if (Math.Abs(side) > s.r + s.w + 1.5f) continue; int g = side >= 0 ? 1 : -1; dx = b * g; dz = -a * g; d = 1; S.Move(pl, One(u), u.x + dx * 9, u.z + dz * 9); }
                     else S.Move(pl, One(u), s.x + dx / d * (R + 4), s.z + dz / d * (R + 4)); dodge[u.id] = t + Math.Min(9, until - s.t + .5f);
                 }
             }
@@ -94,7 +94,7 @@ namespace Scorched
         void Phase(int p) { phase = p; phT = legT = S.t; go = p == 1 || p == 2; if (p == 0) last = S.t; if (p == 1 || p == 2) { } else goal = 0; }
         void All(List<Ent> l, float x, float z, float near, bool attack = true) { var g = new List<int>(); foreach (var u in l) if (Hy(u.x - x, u.z - z) > near && (u.ord.k == O.Idle || u.ord.k == O.Guard || (u.ord.k == O.AMove || u.ord.k == O.Move) && Hy(u.ord.gx - x, u.ord.gz - z) > 9)) g.Add(u.id); if (g.Count > 0) S.Move(pl, g, x, z, attack); }
         /// <summary>Along the way the army stops at every leg until most of it is there.</summary>
-        void Leg(int i, out float x, out float z) { float k = legs <= 1 ? 1 : (float)i / legs; x = ax0 + (gx - ax0) * k; z = az0 + (gz - az0) * k; if (!S.Free(x, z)) for (float r = 2; r < 22; r += 2) for (int a = 0; a < 12; a++) { float X = x + (float)Math.Cos(a * .524f) * r, Z = z + (float)Math.Sin(a * .524f) * r; if (S.Free(X, Z)) { x = X; z = Z; return; } } }
+        void Leg(int i, out float x, out float z) { float k = legs <= 1 ? 1 : (float)i / legs; x = ax0 + (gx - ax0) * k; z = az0 + (gz - az0) * k; if (!S.Free(x, z)) for (float r = 2; r < 22; r += 2) for (int a = 0; a < 12; a++) { float X = x + (float)Dm.Cos(a * .524f) * r, Z = z + (float)Dm.Sin(a * .524f) * r; if (S.Free(X, Z)) { x = X; z = Z; return; } } }
         void March(float all, float rx, float rz, float cx, float cz)
         {
             float t = S.t; float est = 0; foreach (var m in mem.Values) est += m.v; known *= wits > 1 ? .996f : .992f; float here = 0; int inn = 0; foreach (var u in gnd) if (Hy(u.x - cx, u.z - cz) < 24) { here += Val(u); inn++; } foreach (var u in art) if (Hy(u.x - cx, u.z - cz) < 34) here += Val(u) * .8f; foreach (var u in air) if (Hy(u.x - cx, u.z - cz) < 34) here += Val(u); float foe = Danger(cx, cz, 30);

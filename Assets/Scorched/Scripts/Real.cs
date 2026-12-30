@@ -104,23 +104,23 @@ namespace Scorched
             if (d.id == "wildt") { if (nat == "il") { d.w.slow = true; d.w.v = 14; d.w.rg = 90; d.w.d = 300; d.w.rate = 13; } else { d.w.rg = 110; d.w.v = 38; d.w.d = 460; d.w.rate = 20; } }
             if (d.id == "cdrone") { d.kind = nat == "cn" || nat == "il" ? "las" : nat == "gr" || nat == "tr" ? "jam" : "msl"; if (d.kind != "msl") { d.w.ty = Dt.Laser; d.w.fx = d.kind == "las" ? Fx.Laser : Fx.None; d.w.d = d.kind == "las" ? 18 : 26; d.w.rate = .25f; } }
         }
-        static float C(float v, float p) => (float)Math.Max(.85, Math.Min(1.15, Math.Pow(v, p)));
+        static float C(float v, float p) => (float)Math.Max(.85, Math.Min(1.15, Dm.Pow(v, p)));
         /// <summary>Gives a unit its real name and turns the true figures into battle figures.</summary>
         public static void Apply(string nat, Def d)
         {
             var f = Of(nat, d.id); if (f == null) return; d.n = f.n; d.fact = f; float hp = 1, sp = 1; if (Ref.TryGetValue(d.id, out var r)) { if (f.ton > 0) hp = C(f.ton / r.t, d.fly ? .25f : .4f); if (f.kmh > 0) sp = C(f.kmh / r.v, .6f); }
-            d.hp = (float)Math.Round(d.hp * hp); d.sp *= sp; if (d.w != null) d.w.d *= f.g; if (d.w2 != null) d.w2.d *= f.g; Radio(nat, d); if (d.w != null && d.w.fx == Fx.Arc && f.km > 0) Reach(d.w, f.km); if (d.w != null) d.cost = (float)Math.Round(d.cost * hp * f.g * Math.Pow(sp, .3) / 10) * 10;
+            d.hp = (float)Math.Round(d.hp * hp); d.sp *= sp; if (d.w != null) d.w.d *= f.g; if (d.w2 != null) d.w2.d *= f.g; Radio(nat, d); if (d.w != null && d.w.fx == Fx.Arc && f.km > 0) Reach(d.w, f.km); if (d.w != null) d.cost = (float)Math.Round(d.cost * hp * f.g * Dm.Pow(sp, .3) / 10) * 10;
         }
         /// <summary>Artillery and rockets: the true range decides the range in battle, and whoever reaches further has the larger explosion, the longer wait and the dearer shot.</summary>
         static void Reach(Wpn w, float km)
         {
-            float rg = 7.6f * (float)Math.Sqrt(km), k = rg / w.rg, aoe = 1.2f + .03f * rg, old = w.aoe; w.rg = (float)Math.Round(rg); w.min = (float)Math.Round(w.min * Math.Sqrt(k)); w.aoe = (float)Math.Round(aoe * 10) / 10; w.v *= (float)Math.Sqrt(Math.Max(1, k)); w.rate *= (float)Math.Pow(k, .5); w.d *= (float)Math.Max(.8, Math.Min(1.25, old / aoe));
+            float rg = 7.6f * (float)Math.Sqrt(km), k = rg / w.rg, aoe = 1.2f + .03f * rg, old = w.aoe; w.rg = (float)Math.Round(rg); w.min = (float)Math.Round(w.min * Math.Sqrt(k)); w.aoe = (float)Math.Round(aoe * 10) / 10; w.v *= (float)Math.Sqrt(Math.Max(1, k)); w.rate *= (float)Dm.Pow(k, .5); w.d *= (float)Math.Max(.8, Math.Min(1.25, old / aoe));
         }
         static float Kind(Dt t, Fx fx) => t == Dt.Bullet || t == Dt.Cmd ? .008f : t == Dt.Laser ? .003f : t == Dt.Shell ? .05f : t == Dt.Sam ? .18f : t == Dt.Rocket ? .11f : fx == Fx.Arc ? .1f : .09f;
         /// <summary>What one salvo costs once the ammunition store is empty.</summary>
-        public static float Price(Wpn w) => w == null ? 0 : (float)Math.Round(w.d * Math.Max(1, w.burst) * Kind(w.ty, w.fx) * (w.fx == Fx.Arc || w.arm && !w.slow ? (float)Math.Pow(w.rg / 45, 1.3) : 1) * 100) / 100;
+        public static float Price(Wpn w) => w == null ? 0 : (float)Math.Round(w.d * Math.Max(1, w.burst) * Kind(w.ty, w.fx) * (w.fx == Fx.Arc || w.arm && !w.slow ? (float)Dm.Pow(w.rg / 45, 1.3) : 1) * 100) / 100;
         /// <summary>The superweapon of a country: how far it really flies decides the size of the explosion, the price of a launch and the time until the next one.</summary>
-        static void Strategic(Nat n, float km) { float l = (float)Math.Log10(km / 100); n.swKm = km; n.swR = .8f + .2f * l; n.swCost = (float)Math.Round((2000 + 1600 * l) / 100) * 100; n.swCd = (float)Math.Round((230 + 50 * l) / 10) * 10; }
+        static void Strategic(Nat n, float km) { float l = (float)Dm.Log10(km / 100); n.swKm = km; n.swR = .8f + .2f * l; n.swCost = (float)Math.Round((2000 + 1600 * l) / 100) * 100; n.swCd = (float)Math.Round((230 + 50 * l) / 10) * 10; }
         /// <summary>Ammunition that a country's power takes from the store.</summary>
         public static float PowerCost(int rank) => rank <= 1 ? 250 : rank == 2 ? 500 : rank == 3 ? 900 : rank == 4 ? 1500 : 2200;
         /// <summary>What a truck with bought ammunition brings.</summary>

@@ -34,22 +34,24 @@ namespace Scorched
 
     public class Player
     {
-        public int i, team; public Nat nat; public Dictionary<string, Def> U, B; public float money, ammo, ammo0, spent, use, pw, xp, inc = 1, alarm = -99, ax, az, fort; public float broke = -99; public bool low, dead, human; public int rank = 1, pts = 1;
+        public int i, team; public Nat nat; public Dictionary<string, Def> U, B; public float money, ammo, ammo0, spent, use, pw, xp, inc = 1, alarm = -99, ax, az, fort; public float broke = -99; public bool low, dead, human; public int color = -1; public string name = ""; public int rank = 1, pts = 1;
         public readonly Dictionary<string, float> ups = new Dictionary<string, float>(), cds = new Dictionary<string, float>(); public readonly Dictionary<string, int> ab = new Dictionary<string, int>(); public byte[] vis, seen; public List<Ent> tunnel = new List<Ent>(); public int made, killed, lost; public List<float[]> hist = new List<float[]>(); public float mined, sx, sz; public bool flip;
         public bool Has(string up) => ups.TryGetValue(up, out var v) && v >= 1; public int Ab(string id) => ab.TryGetValue(id, out var v) ? v : 0; public float Cd(string id) => cds.TryGetValue(id, out var v) ? v : 0;
     }
-    public class Seat { public string nat = "us"; public int team, diff = 1, spot = -1; public bool human; public float inc = 1; }
+    public class Seat { public string nat = "us"; public int team, diff = 1, spot = -1; public bool human; public float inc = 1; public int color = -1; public string name = "", pid = ""; }
 
     /// <summary>All the rules of the game. No Unity in here, so it also runs alone for balance tests.</summary>
     public partial class Sim
     {
         public const float DT = Data.DT, PI = (float)Math.PI; public readonly int N, F; public float t; public int tick; public readonly List<Ev> ev = new List<Ev>(); public readonly Dictionary<int, Ent> ents = new Dictionary<int, Ent>(); public readonly Dictionary<int, Pile> pileOf = new Dictionary<int, Pile>();
         public readonly List<Ent> units = new List<Ent>(), blds = new List<Ent>(), flyers = new List<Ent>(); public readonly List<Shot> shots = new List<Shot>(); public readonly List<Zone> zones = new List<Zone>(); public readonly List<Pile> piles = new List<Pile>(); public readonly List<Strike> strikes = new List<Strike>(); public readonly List<Prop> props = new List<Prop>();
-        public readonly Player[] P; public readonly MapDef map; public int winner = -1; int nid = 1; uint seed; public readonly byte[] block, pen, wblock, wpen; public int sky; // sky: 0 day, 1 night, 2 storm
+        public readonly Player[] P; public readonly MapDef map; public int winner = -1; /* no superweapons in this battle */ public bool noSup; [NonSerialized] public bool dry, may; /* dry: only ask whether it is allowed */ int nid = 1; uint seed; public readonly byte[] block, pen, wblock, wpen; public int sky; // sky: 0 day, 1 night
         public readonly bool[] water; public readonly int[] bown; readonly byte[][] tVis, tSeen; int sk1, sk2;
         [NonSerialized] Dictionary<int, LinkedListNode<(int, ushort[])>> fields = new Dictionary<int, LinkedListNode<(int, ushort[])>>(); [NonSerialized] LinkedList<(int, ushort[])> order = new LinkedList<(int, ushort[])>(); [NonSerialized] Dictionary<int, List<Ent>> hash = new Dictionary<int, List<Ent>>(); [NonSerialized] Stack<List<Ent>> spare = new Stack<List<Ent>>();
         public float R() { seed = seed * 1664525 + 1013904223; return seed / 4294967296f; }
-        static float Hyp(float a, float b) => (float)Math.Sqrt(a * a + b * b); static float Sin(float a) => (float)Math.Sin(a); static float Cos(float a) => (float)Math.Cos(a); static float At(float a, float b) => (float)Math.Atan2(a, b); static float Cl(float v, float a, float b) => v < a ? a : v > b ? b : v; public static float Wrap(float a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
+        static float Hyp(float a, float b) => (float)Math.Sqrt(a * a + b * b); static float Sin(float a) => (float)Dm.Sin(a); static float Cos(float a) => (float)Dm.Cos(a); static float At(float a, float b) => (float)Dm.Atan2(a, b); static float Cl(float v, float a, float b) => v < a ? a : v > b ? b : v; public static float Wrap(float a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
+        /// <summary>A check sum of the battle, to see whether two computers still play the same one.</summary>
+        public uint Hash() { uint h = 2166136261; void A(int v) { h = (h ^ (uint)v) * 16777619; } void B(float v) => A(BitConverter.ToInt32(BitConverter.GetBytes(v), 0)); A(tick); A((int)seed); A(nid); A(units.Count); A(blds.Count); foreach (var u in units) { A(u.id); B(u.x); B(u.z); B(u.hp); } foreach (var b in blds) { A(b.id); B(b.hp); B(b.prog); } foreach (var p in P) { B(p.money); B(p.ammo); B(p.xp); } return h; }
         public Ent Get(int id) => ents.TryGetValue(id, out var e) ? e : null;
         public bool Foe(int a, int b) => a >= 0 && b >= 0 && a != b && P[a].team != P[b].team;
         public bool Ally(int a, int b) => a >= 0 && b >= 0 && P[a].team == P[b].team;
@@ -67,7 +69,7 @@ namespace Scorched
             foreach (int i in ordr)
             {
                 var s = seats[i]; Data.Build(Data.NatOf(s.nat), out var u, out var b); int sp = s.spot >= 0 ? s.spot : left[(turn + used++ * step) % left.Count]; int tm = s.team; if (tVis[tm] == null) { tVis[tm] = new byte[F * F]; tSeen[tm] = new byte[F * F]; }
-                P[i] = new Player { i = i, team = tm, nat = Data.NatOf(s.nat), U = u, B = b, money = money, ammo = money * Real.Store * Data.NatOf(s.nat).stock, ammo0 = money * Real.Store * Data.NatOf(s.nat).stock, inc = s.inc * Data.NatOf(s.nat).eco, human = s.human, vis = tVis[tm], seen = tSeen[tm], sx = spots[sp].x, sz = spots[sp].z, flip = spots[sp].z < N / 2f };
+                P[i] = new Player { i = i, team = tm, nat = Data.NatOf(s.nat), U = u, B = b, money = money, ammo = money * Real.Store * Data.NatOf(s.nat).stock, ammo0 = money * Real.Store * Data.NatOf(s.nat).stock, inc = s.inc * Data.NatOf(s.nat).eco, human = s.human, color = s.color, name = s.name ?? "", vis = tVis[tm], seen = tSeen[tm], sx = spots[sp].x, sz = spots[sp].z, flip = spots[sp].z < N / 2f };
             }
             foreach (var q in m.derricks) foreach (var f in m.Fold(q.x, q.z)) AddB("derrick", -1, f.x, f.z, true); foreach (var q in m.houses) foreach (var f in m.Fold(q.x, q.z)) { var hb = AddB(q.v == 2 ? "tower" : q.v == 1 ? "house1" : "house0", -1, f.x, f.z, true); if (hb != null) hb.h = f.a; }
             foreach (var p in P) { AddB("ihq", p.i, p.sx, p.sz, true); float f = p.flip ? -1 : 1; var d = AddU("dozer", p.i, p.sx + 7 * f, p.sz - 5 * f); if (!Free(d.x, d.z)) Unstick(d); }
@@ -198,14 +200,14 @@ namespace Scorched
         }
         public Ent Build(int pl, IList<int> ids, string k, float x, float z, bool add = false, int rot = 0)
         {
-            var p = P[pl]; if (!p.B.TryGetValue(k, out var d) || Array.IndexOf(p.nat.blds, k) < 0 || p.money < d.cost || !ReqOk(pl, k) || !CanPlace(k, pl, x, z, rot)) return null; Pick(pl, ids); bool any = false; foreach (var u in us) any |= u.d.builder; if (!any) return null; p.money -= d.cost; var b = AddB(k, pl, x, z, false, rot); ev.Add(new Ev { k = "place", id = b.id, pl = pl, x = b.x, z = b.z }); Pick(pl, ids); foreach (var u in us) if (u.d.builder) Give(u, new Ord(O.Repair) { t = b.id }, add); return b;
+            var p = P[pl]; if (!p.B.TryGetValue(k, out var d) || Array.IndexOf(p.nat.blds, k) < 0 || p.money < d.cost || !ReqOk(pl, k) || !CanPlace(k, pl, x, z, rot)) return null; Pick(pl, ids); bool any = false; foreach (var u in us) any |= u.d.builder; if (!any || noSup && d.sw != null) return null; if (dry) { may = true; return null; } p.money -= d.cost; var b = AddB(k, pl, x, z, false, rot); ev.Add(new Ev { k = "place", id = b.id, pl = pl, x = b.x, z = b.z }); Pick(pl, ids); foreach (var u in us) if (u.d.builder) Give(u, new Ord(O.Repair) { t = b.id }, add); return b;
         }
         public bool SupAlive(int pl, bool hero) { foreach (var u in units) if (u.pl == pl && (hero ? u.d.hero : u.d.sup)) return true; foreach (var u in P[pl].tunnel) if (hero ? u.d.hero : u.d.sup) return true; foreach (var b in blds) if (b.pl == pl) { foreach (var q in b.make) if (!q.up && (hero ? P[pl].U[q.u].hero : P[pl].U[q.u].sup)) return true; if (b.inside != null) foreach (var u in b.inside) if (hero ? u.d.hero : u.d.sup) return true; } foreach (var u in units) if (u.pl == pl && u.inside != null) foreach (var q in u.inside) if (hero ? q.d.hero : q.d.sup) return true; return false; }
         public bool Train(int pl, int bid, string k)
         {
             var b = Get(bid); var p = P[pl]; if (b == null || b.pl != pl || b.prog < 1) return false; var up = Data.UpOf(k);
-            if (up != null) { if (up.at != b.k || p.ups.ContainsKey(k) || p.money < up.cost) return false; p.money -= up.cost; p.ups[k] = .5f; b.make.Add(new Q { u = k, up = true, t = up.t }); return true; }
-            if (Array.IndexOf(b.d.mk, k) < 0) return false; var d = p.U[k]; if (p.rank < RankOf(p, k) || (d.One && SupAlive(pl, d.hero)) || p.money < d.cost || b.make.Count >= 9) return false; if (b.d.pads > 0 && !d.hover) { int c = 0; foreach (var q in b.make) if (!q.up && !p.U[q.u].hover) c++; foreach (var u in units) if (u.home == b.id && !u.d.hover) c++; if (c >= b.d.pads) return false; } p.money -= d.cost; b.make.Add(new Q { u = k, t = d.t }); return true;
+            if (up != null) { if (up.at != b.k || p.ups.ContainsKey(k) || p.money < up.cost) return false; if (dry) return true; p.money -= up.cost; p.ups[k] = .5f; b.make.Add(new Q { u = k, up = true, t = up.t }); return true; }
+            if (Array.IndexOf(b.d.mk, k) < 0) return false; var d = p.U[k]; if (p.rank < RankOf(p, k) || (d.One && SupAlive(pl, d.hero)) || p.money < d.cost || b.make.Count >= 9) return false; if (b.d.pads > 0 && !d.hover) { int c = 0; foreach (var q in b.make) if (!q.up && !p.U[q.u].hover) c++; foreach (var u in units) if (u.home == b.id && !u.d.hover) c++; if (c >= b.d.pads) return false; } if (dry) return true; p.money -= d.cost; b.make.Add(new Q { u = k, t = d.t }); return true;
         }
         public static int RankOf(Player p, string k) => p.nat.rk.TryGetValue(k, out var r) ? r : k == "destroyer" ? 3 : k == "frigate" ? 2 : 0;
         public void Cancel(int pl, int bid, int i) { var b = Get(bid); if (b == null || b.pl != pl || i >= b.make.Count) return; var q = b.make[i]; b.make.RemoveAt(i); P[pl].money += q.up ? Data.UpOf(q.u).cost : P[pl].U[q.u].cost; if (q.up) P[pl].ups.Remove(q.u); }
@@ -219,13 +221,13 @@ namespace Scorched
         public const float AutoAt = 1800; public static float AutoPrice(Player p) => (float)Math.Round(p.U["atruck"].cost * 1.25f / 50) * 50;
         public void AutoAmmo(int pl, int id, bool on) { var b = Get(id); if (b != null && b.pl == pl && b.k == "iammo") b.auto = on; }
         void Buy(Ent b) { var p = P[b.pl]; float c = AutoPrice(p); if (p.ammo >= AutoAt || p.money < c || b.make.Count > 0) return; int n = 0; foreach (var u in units) if (u.pl == b.pl && u.k == "atruck") n++; foreach (var q in blds) if (q.pl == b.pl && q.k == "iammo") n += q.make.Count; if (n > 0 && p.ammo + n * Real.Truck >= AutoAt) return; p.money -= c; p.spent += c; b.make.Add(new Q { u = "atruck", t = p.U["atruck"].t }); }
-        public bool Super(int pl, int bid, float x, float z) { var b = Get(bid); if (b == null || b.pl != pl || b.d.sw == null || b.prog < 1 || b.sw > 0 || P[pl].low || !CanLaunch(pl)) return false; Spend(pl, P[pl].nat.swCost); b.sw = P[pl].nat.swCd; strikes.Add(MkStrike(b.d.sw, pl, x, z, b)); ev.Add(new Ev { k = "launch", s = b.d.sw, pl = pl, x = b.x, z = b.z, ax = x, az = z, id = b.id }); return true; }
+        public bool Super(int pl, int bid, float x, float z) { var b = Get(bid); if (b == null || b.pl != pl || b.d.sw == null || b.prog < 1 || b.sw > 0 || P[pl].low || !CanLaunch(pl)) return false; if (dry) return true; Spend(pl, P[pl].nat.swCost); b.sw = P[pl].nat.swCd; strikes.Add(MkStrike(b.d.sw, pl, x, z, b)); ev.Add(new Ev { k = "launch", s = b.d.sw, pl = pl, x = b.x, z = b.z, ax = x, az = z, id = b.id }); return true; }
         public static Pw PwOf(Player p, string id) { foreach (var a in p.nat.pw) if (a.id == id) return a; return null; }
-        public bool Learn(int pl, string id) { var p = P[pl]; var a = PwOf(p, id); if (a == null || p.pts < 1 || p.rank < a.rank || p.Ab(id) >= a.lv) return false; p.pts--; p.ab[id] = p.Ab(id) + 1; if (!p.cds.ContainsKey(id)) p.cds[id] = 0; ev.Add(new Ev { k = "learn", pl = pl, s = id }); return true; }
+        public bool Learn(int pl, string id) { var p = P[pl]; var a = PwOf(p, id); if (a == null || p.pts < 1 || p.rank < a.rank || p.Ab(id) >= a.lv) return false; if (dry) return true; p.pts--; p.ab[id] = p.Ab(id) + 1; if (!p.cds.ContainsKey(id)) p.cds[id] = 0; ev.Add(new Ev { k = "learn", pl = pl, s = id }); return true; }
         public bool Ability(int pl, string id, float x, float z)
         {
             var p = P[pl]; var a = PwOf(p, id); int lv = p.Ab(id); if (a == null || lv < 1 || p.Cd(id) > 0 || !CanSpend(pl, a.Cost)) return false; var K = Data.Kinds[a.ty]; if (K.self) { x = p.sx; z = p.sz; } else { if (x < 1 || z < 1 || x > N - 1 || z > N - 1) return false; if (K.see && (p.vis[((int)z >> 1) * F + ((int)x >> 1)] == 0 || (a.ty != "dome" && a.ty != "mines" && !Free(x, z)))) return false; if (a.ty == "hole" && !CanPlace("rtunnel", pl, x, z)) return false; }
-            p.cds[id] = K.cd; Spend(pl, a.Cost); Cast(pl, a.ty, lv, x, z); ev.Add(new Ev { k = "ability", s = id, s2 = a.ty, pl = pl, x = x, z = z, n = lv }); return true;
+            if (dry) return true; p.cds[id] = K.cd; Spend(pl, a.Cost); Cast(pl, a.ty, lv, x, z); ev.Add(new Ev { k = "ability", s = id, s2 = a.ty, pl = pl, x = x, z = z, n = lv }); return true;
         }
         void SetOrd(Ent u, Ord o) { u.ord = o; u.tg = 0; u.stall = 0; u.look = 0; if (o.k == O.Idle) { u.gx = u.x; u.gz = u.z; u.hasG = true; } }
         void Next(Ent u) { if (u.q.Count > 0) { var o = u.q[0]; u.q.RemoveAt(0); SetOrd(u, o); } else SetOrd(u, new Ord(O.Idle)); }
@@ -274,13 +276,12 @@ float off = u.d.ar == Ar.Inf ? 1.6f : Math.Max(1.6f, Body(u.d).l + .3f), a0 = b.
             }
         }
         /// <summary>How strong the storm is right now, 0 to 1. It comes and goes.</summary>
-        public float Storm => sky != 2 ? 0 : Cl((float)Math.Sin((t - 25) / 27f) * 1.7f + .25f, 0, 1);
         void Vision()
         {
-            float dim = 1 - .35f * Storm; Signals();
+            Signals();
             foreach (var v in tVis) if (v != null) Array.Clear(v, 0, v.Length);
             void Mark(Player p, float x, float z, float r) { float R = r / 2, cx = x / 2, cz = z / 2; int a = Math.Max(0, (int)Math.Ceiling(cz - R)), b = Math.Min(F - 1, (int)Math.Floor(cz + R)); var V = p.vis; var S = p.seen; for (int j = a; j <= b; j++) { float w = (float)Math.Sqrt(Math.Max(0, R * R - (j - cz) * (j - cz))); int x0 = Math.Max(0, (int)Math.Ceiling(cx - w)), x1 = Math.Min(F - 1, (int)Math.Floor(cx + w)); for (int i = x0; i <= x1; i++) { V[j * F + i] = 1; S[j * F + i] = 1; } } }
-            foreach (var u in units) Mark(P[u.pl], u.x, u.z, u.k == "radar" ? Eye(u) : Eye(u) * dim); foreach (var b in blds) if (b.pl >= 0) Mark(P[b.pl], b.x, b.z, b.prog < 1 ? 8 : b.d.sight * dim);
+            foreach (var u in units) Mark(P[u.pl], u.x, u.z, Eye(u)); foreach (var b in blds) if (b.pl >= 0) Mark(P[b.pl], b.x, b.z, b.prog < 1 ? 8 : b.d.sight);
             foreach (var q in P) if (q.nat.known && !q.dead) foreach (var o in P) if (o.team != q.team) Mark(o, q.sx, q.sz, 12);
             foreach (var z in zones) if (z.k == "scan") { Mark(P[z.pl], z.x, z.z, z.r); foreach (var u in units) if (u.d.stealth && Foe(u.pl, z.pl) && Hyp(u.x - z.x, u.z - z.z) < z.r) u.spot = t + 1; }
             foreach (var q in units) if (q.d.detect && q.emp <= t && !(q.d.emit && q.roff)) foreach (var u in units) if (u.d.stealth && Foe(u.pl, q.pl) && Hyp(u.x - q.x, u.z - q.z) < (u.d.drone ? Radar(q, u) : q.d.kind != null ? 0 : 26)) u.spot = t + 1;
