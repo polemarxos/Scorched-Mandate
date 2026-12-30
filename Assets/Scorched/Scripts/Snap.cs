@@ -45,7 +45,7 @@ namespace Scorched
                 var a = (Array)o; var e = t.GetElementType(); w.Write(a.Length); if (e.IsPrimitive) { var raw = new byte[Buffer.ByteLength(a)]; Buffer.BlockCopy(a, 0, raw, 0, raw.Length); w.Write(raw.Length); w.Write(raw); } else foreach (var x in a) Put(x, e); return;
             }
             if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>)) { var l = (IList)o; var e = t.GetGenericArguments()[0]; w.Write(l.Count); foreach (var x in l) Put(x, e); return; }
-            if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Dictionary<,>)) { var d = (IDictionary)o; var g = t.GetGenericArguments(); w.Write(d.Count); foreach (DictionaryEntry x in d) { Put(x.Key, g[0]); Put(x.Value, g[1]); } return; }
+            if (t.IsGenericType && (t.GetGenericTypeDefinition() == typeof(Dictionary<,>) || t.GetGenericTypeDefinition() == typeof(SortedDictionary<,>))) { var d = (IDictionary)o; var g = t.GetGenericArguments(); w.Write(d.Count); foreach (DictionaryEntry x in d) { Put(x.Key, g[0]); Put(x.Value, g[1]); } return; }
             foreach (var f in F(t)) Put(f.GetValue(o), f.FieldType);
         }
         object Get(Type t)
@@ -59,7 +59,7 @@ namespace Scorched
                 int n = r.ReadInt32(); var e = t.GetElementType(); var a = Array.CreateInstance(e, n); objs.Add(a); if (e.IsPrimitive) { int len = r.ReadInt32(); Buffer.BlockCopy(r.ReadBytes(len), 0, a, 0, len); } else for (int i = 0; i < n; i++) a.SetValue(Get(e), i); return a;
             }
             if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>)) { var l = (IList)Activator.CreateInstance(t); objs.Add(l); var e = t.GetGenericArguments()[0]; int n = r.ReadInt32(); for (int i = 0; i < n; i++) l.Add(Get(e)); return l; }
-            if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Dictionary<,>)) { var d = (IDictionary)Activator.CreateInstance(t); objs.Add(d); var g = t.GetGenericArguments(); int n = r.ReadInt32(); for (int i = 0; i < n; i++) { var k = Get(g[0]); d[k] = Get(g[1]); } return d; }
+            if (t.IsGenericType && (t.GetGenericTypeDefinition() == typeof(Dictionary<,>) || t.GetGenericTypeDefinition() == typeof(SortedDictionary<,>))) { var d = (IDictionary)Activator.CreateInstance(t); objs.Add(d); var g = t.GetGenericArguments(); int n = r.ReadInt32(); for (int i = 0; i < n; i++) { var k = Get(g[0]); d[k] = Get(g[1]); } return d; }
             var o = FormatterServices.GetUninitializedObject(t); objs.Add(o); foreach (var f in F(t)) f.SetValue(o, Get(f.FieldType)); return o;
         }
         void Prim(object o, Type t)

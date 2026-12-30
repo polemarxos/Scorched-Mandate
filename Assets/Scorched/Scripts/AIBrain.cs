@@ -13,7 +13,7 @@ namespace Scorched
         public int wits; public static string Off = ""; public static float[] K = { 1.8f, 2400, 2300, .5f, .85f, .85f, 1, 1300, 500, .2f, 540 }; static bool On(string k) => Off.IndexOf(k, StringComparison.Ordinal) < 0; // Off: only for measuring in Tools/Balance
         /// <summary>An enemy that somebody has seen. kind: 0 soldier, 1 light, 2 tank, 3 aircraft.</summary>
         public class Mem { public int id, kind; public float x, z, v, at, r; public bool aa; }
-        readonly Dictionary<int, Mem> mem = new Dictionary<int, Mem>(); readonly Dictionary<int, float> hurt = new Dictionary<int, float>(), dodge = new Dictionary<int, float>(); readonly Dictionary<int, int> duty = new Dictionary<int, int>();
+        readonly SortedDictionary<int, Mem> mem = new SortedDictionary<int, Mem>(); /* sorted: a loaded battle must go through them in the same order */ readonly SortedDictionary<int, float> hurt = new SortedDictionary<int, float>(), dodge = new SortedDictionary<int, float>(); readonly SortedDictionary<int, int> duty = new SortedDictionary<int, int>();
         float tac, legT, phT, homeT, known; /* the strongest enemy army seen lately, slowly forgotten */ int phase, goal, leg, legs; float ax0, az0, gx, gz; // phase: 0 at home, 1 on the march, 2 attack, 3 going back
         readonly List<Ent> gnd = new List<Ent>(), art = new List<Ent>(), air = new List<Ent>(), foes = new List<Ent>(); readonly List<int> gone = new List<int>();
         public string State => $"{phase} leg {leg}/{legs} wave {wave}";
