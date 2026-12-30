@@ -32,16 +32,15 @@ namespace Scorched
         /// <summary>What is known to stand around a place, towers included.</summary>
         float Danger(float x, float z, float r, bool sky = false)
         {
-            float s = 0; foreach (var m in mem.Values) if ((!sky || m.aa) && m.kind != 3 && Hy(m.x - x, m.z - z) < r) s += m.v; else if (!sky && m.kind == 3 && Hy(m.x - x, m.z - z) < r) s += m.v * .7f; foreach (var b in S.blds) if (b.d.gun != null && b.prog >= 1 && S.Foe(pl, b.pl) && S.Seen(pl, b.x, b.z) && !S.Off(b) && Hy(b.x - x, b.z - z) < r + 4) s += b.d.cost * 1.5f * b.hp / b.mhp; return s;
+            float s = 0; foreach (var m in mem.Values) if ((!sky || m.aa) && m.kind != 3 && Hy(m.x - x, m.z - z) < r) s += m.v; else if (!sky && m.kind == 3 && Hy(m.x - x, m.z - z) < r) s += m.v * .7f; foreach (var b in S.blds) if (b.d.gun != null && b.prog >= 1 && Kn(b) && !(S.Vis(pl, b.x, b.z) && S.Off(b)) && Hy(b.x - x, b.z - z) < r + 4) s += b.d.cost * 1.5f * b.hp / b.mhp; return s;
         }
         /// <summary>The building to go for: worth much, badly defended, not too far.</summary>
-        Ent Goal(float cx, float cz)
+        Ent Goal(float cx, float cz) // null: nothing is known, the army goes to (ex, ez) and looks
         {
-            Ent q = null; float bs = -1e9f; foreach (var b in S.blds) { if (b.pl < 0 || b.d.neutral || !S.Foe(pl, b.pl) || !S.Seen(pl, b.x, b.z) && b.k != "ihq") continue; float d = Hy(b.x - cx, b.z - cz), w = b.k == "isilo" ? 4500 : b.k == "ifactory" ? 3200 : b.k == "isupply" ? 3000 : b.k == "ihq" ? 2600 : b.k == "ipower" ? 2200 : b.k == "iammo" ? 2000 : b.d.gun != null ? 1500 : 1900; if (b.pl == target) w += 700; float s = w - d * 32 - Danger(b.x, b.z, 20) * .45f; if (b.id == goal) s += 900; if (s > bs) { bs = s; q = b; } }
-            // everything known is gone: the army goes and looks for the rest
-            if (q == null) { float bd = 1e9f; foreach (var b in S.blds) if (b.pl >= 0 && !b.d.neutral && S.Foe(pl, b.pl)) { float d = Hy(b.x - cx, b.z - cz); if (d < bd) { bd = d; q = b; } } } return q;
+            Ent q = null; float bs = -1e9f; foreach (var b in S.blds) { if (b.pl < 0 || b.d.neutral || !S.Foe(pl, b.pl) || !Kn(b)) continue; float d = Hy(b.x - cx, b.z - cz), w = b.k == "isilo" ? 4500 : b.k == "ifactory" ? 3200 : b.k == "isupply" ? 3000 : b.k == "ihq" ? 2600 : b.k == "ipower" ? 2200 : b.k == "iammo" ? 2000 : b.d.gun != null ? 1500 : 1900; if (b.pl == target) w += 700; float s = w - d * 32 - Danger(b.x, b.z, 20) * .45f; if (b.id == goal) s += 900; if (s > bs) { bs = s; q = b; } }
+            return q;
         }
-        bool Mine(Ent u) => !hurt.ContainsKey(u.id) && !dodge.ContainsKey(u.id) && !duty.ContainsKey(u.id);
+        bool Mine(Ent u) => u.id != scout && !hurt.ContainsKey(u.id) && !dodge.ContainsKey(u.id) && !duty.ContainsKey(u.id);
 
         /// <summary>Everything that has to happen quickly.</summary>
         void Tactics(float rx, float rz)
@@ -80,7 +79,7 @@ namespace Scorched
         {
             float t = S.t; gone.Clear(); foreach (var kv in duty) { var u = S.Get(kv.Key); var d = S.Get(kv.Value); if (u == null || d == null || u.box != 0) { gone.Add(kv.Key); continue; } if (d.pl == pl) { u.cp = false; gone.Add(kv.Key); continue; } if (S.Ally(d.pl, pl) || Danger(d.x, d.z, 16) > 1500) { u.cp = false; gone.Add(kv.Key); S.Move(pl, One(u), rx, rz); } else if (u.ord.k == O.Idle) S.Move(pl, One(u), d.x + (u.id % 3 - 1), d.z + 3.4f, true); } foreach (int i in gone) duty.Remove(i);
             if (t < 45 || t < capT) return; capT = t + 4; int men = 0; foreach (var u in mu) if (u.d.cap) men++; if (duty.Count >= Math.Max(2, men * .5f)) return; Ent q = null; float bd = S.N * .7f; float hx = P0.sx, hz = P0.sz;
-            foreach (var b in S.blds) { if (b.k != "derrick" || S.Ally(b.pl, pl)) continue; bool on = false; foreach (var kv in duty) if (kv.Value == b.id) on = true; if (on) continue; float d = Hy(b.x - hx, b.z - hz), e = Hy(b.x - S.P[target].sx, b.z - S.P[target].sz); if (e < 30 || d > e * 1.35f || Danger(b.x, b.z, 18) > 700) continue; if (d < bd) { bd = d; q = b; } } if (q == null) return;
+            foreach (var b in S.blds) { if (b.k != "derrick" || S.Ally(b.pl, pl)) continue; bool on = false; foreach (var kv in duty) if (kv.Value == b.id) on = true; if (on) continue; float d = Hy(b.x - hx, b.z - hz), e = Hy(b.x - ex, b.z - ez); if (e < 30 || d > e * 1.35f || Danger(b.x, b.z, 18) > 700) continue; if (d < bd) { bd = d; q = b; } } if (q == null) return;
             for (int k = 0; k < 2; k++) { Ent s = null; float sd = 130; foreach (var u in mu) if (u.d.cap && !u.d.hero && u.box == 0 && !duty.ContainsKey(u.id) && !dodge.ContainsKey(u.id) && (phase == 0 || Hy(u.x - hx, u.z - hz) < 45)) { float d = Hy(u.x - q.x, u.z - q.z); if (d < sd) { sd = d; s = u; } } if (s == null) return; duty[s.id] = q.id; s.cp = true; S.Move(pl, One(s), q.x + k * 1.5f - .7f, q.z + 3.4f, true); }
         }
         // ---- the base is attacked: enough of us go there, and if that is not enough everybody
@@ -101,7 +100,7 @@ namespace Scorched
             if (phase == 0)
             {
                 All(gnd, rx, rz, 13); float need = Math.Min((K[1] + wave * K[2]) * grow, 15000); if (est > known) known = est; bool strong = all > need && (all > est * 1.05f || all > 15000 || t - last > 170), chance = all > 2600 && all > known * K[0] && t - last > 55 && t > first * .8f && (wave > 0 || est > 0); if (t - homeT < 8 || t - last < 35 && wave > 0 || t < first && !chance || !strong && !chance) return;
-                var q = Goal(rx, rz); if (q == null) return; goal = q.id; ax0 = cx; az0 = cz; float dx = cx - q.x, dz = cz - q.z, L = Math.Max(1, Hy(dx, dz)), st = Math.Min(L * .6f, 38); gx = q.x + dx / L * st; gz = q.z + dz / L * st; legs = Math.Max(1, (int)Math.Round((L - st) / 55)); leg = 1; startV = all; wave++; last = t; Phase(1); return;
+                var q = Goal(rx, rz); goal = q?.id ?? 0; float qx = q?.x ?? ex, qz = q?.z ?? ez; ax0 = cx; az0 = cz; float dx = cx - qx, dz = cz - qz, L = Math.Max(1, Hy(dx, dz)), st = Math.Min(L * .6f, 38); gx = qx + dx / L * st; gz = qz + dz / L * st; legs = Math.Max(1, (int)Math.Round((L - st) / 55)); leg = 1; startV = all; wave++; last = t; Phase(1); return;
             }
             if (phase == 1)
             {
@@ -110,7 +109,7 @@ namespace Scorched
             }
             if (phase == 2)
             {
-                var q = S.Get(goal); if (q == null || q.pl < 0 || S.Ally(q.pl, pl)) { q = Goal(cx, cz); goal = q?.id ?? 0; if (q != null) { startV = Math.Max(startV * .6f, all); } } if (q == null || gnd.Count == 0) { Phase(3); return; } gx = q.x; gz = q.z; All(gnd, q.x, q.z, 4);
+                var q = goal != 0 ? S.Get(goal) : null; if (q == null || q.pl < 0 || S.Ally(q.pl, pl)) { q = Goal(cx, cz); goal = q?.id ?? 0; if (q != null) { startV = Math.Max(startV * .6f, all); } } if (gnd.Count == 0) { Phase(3); return; } gx = q?.x ?? ex; gz = q?.z ?? ez; All(gnd, gx, gz, 4);
                 if (foe > 0 && here < foe * K[5] && all < startV * .75f || all < startV * .3f || t - phT > 260 + (S.N > 230 ? 80 : 0)) Phase(3); return;
             }
             { var g = new List<int>(); foreach (var u in gnd) if (Hy(u.x - rx, u.z - rz) > 16 && !(u.ord.k == O.Move && Hy(u.ord.gx - rx, u.ord.gz - rz) < 9)) g.Add(u.id); if (g.Count > 0) S.Move(pl, g, rx, rz); if (g.Count < gnd.Count * .3f && Hy(cx - rx, cz - rz) < 22 || t - phT > 45) Phase(0); }
@@ -149,7 +148,7 @@ namespace Scorched
         float Fits(string k) => 1 + (Fit(k) - 1) * K[3];
         float Fit(string k)
         {
-            if (wits < 1 || !On("fits")) return 1; float inf = 0, tank = 0, lig = 0, sky = 0, tow = 0; foreach (var m in mem.Values) { if (m.kind == 0) inf += m.v; else if (m.kind == 1) lig += m.v; else if (m.kind == 2) tank += m.v; else sky += m.v; } foreach (var b in S.blds) if (b.d.gun != null && S.Foe(pl, b.pl) && S.Seen(pl, b.x, b.z)) tow += b.d.cost; float s = inf + tank + lig + sky; if (s < 1200) { inf = .35f; tank = .35f; lig = .25f; sky = .05f; } else { inf /= s; tank /= s; lig /= s; sky /= s; } tow = Math.Min(1, tow / 4000);
+            if (wits < 1 || !On("fits")) return 1; float inf = 0, tank = 0, lig = 0, sky = 0, tow = 0; foreach (var m in mem.Values) { if (m.kind == 0) inf += m.v; else if (m.kind == 1) lig += m.v; else if (m.kind == 2) tank += m.v; else sky += m.v; } foreach (var b in S.blds) if (b.d.gun != null && Kn(b)) tow += b.d.cost; float s = inf + tank + lig + sky; if (s < 1200) { inf = .35f; tank = .35f; lig = .25f; sky = .05f; } else { inf /= s; tank /= s; lig /= s; sky /= s; } tow = Math.Min(1, tow / 4000);
             float anti = Math.Min(3, sky * 9); switch (k) { case "conscript": return .7f + .7f * inf; case "irocket": return .7f + .7f * (tank + lig) + .3f * anti; case "commando": return .8f + .5f * inf; case "apc": case "guntruck": return .7f + .7f * inf; case "flaktrack": return .5f + .7f * inf + anti; case "aegis": return .4f + anti; case "siege": case "rockettruck": case "stormrack": case "longbow": return .8f + .5f * inf + .4f * tow; default: return 1; }
         }
     }

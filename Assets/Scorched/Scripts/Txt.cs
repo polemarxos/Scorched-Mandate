@@ -23,6 +23,8 @@ namespace Scorched
             {"easy",new[]{"Εύκολο","Easy"}},
             {"normal",new[]{"Κανονικό","Normal"}},
             {"hard",new[]{"Δύσκολο","Hard"}},
+            {"moreinc",new[]{"+35% λεφτά","+35% money"}},
+            {"lessinc",new[]{"-30% λεφτά","-30% money"}},
             {"son",new[]{"Ήχος","Sound"}},
             {"soff",new[]{"Σίγαση","Muted"}},
             {"you",new[]{"Εσύ","You"}},
