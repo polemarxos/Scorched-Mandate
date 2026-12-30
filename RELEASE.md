@@ -1,4 +1,4 @@
-# Scorched Mandate 0.11 (alpha)
+# Scorched Mandate 0.11 (beta)
 Play online with friends, together or against each other, up to 8 in one battle. Open a room, give them the code of four letters, choose teams. Free places can be filled with computers.
 Whoever loses the connection can come back. If somebody leaves, a computer goes on for him, and if the one who opened the room leaves, the battle goes on too. Everybody needs the same version of the game.
 In a battle: Enter to write, Alt + click to show your friends a place.
