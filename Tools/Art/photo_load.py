@@ -71,4 +71,4 @@ def load(e):
     if K.get('crew',1):
         for x,y in[(sx*a,b)for b in(.5,.7,.3,.9,1.1)for a in(.42,.55,.3)for sx in(-1,1)]:
             q=down(x,y)[0];z=q.z if q else 0
-            if z and z>top-.6:K.setdefault('men',[]).append([*(MW@Vector((x,y,0))).xy,ang+.25,'hatch',z-1.12]);break
+            if z and z>top-.6:K.setdefault('men',[]).append([*(MW@Vector((x,y,0))).xy,ang+.25,'hatch',z-1.28]);break

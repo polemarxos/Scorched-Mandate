@@ -8,8 +8,8 @@ def cyl(l,r,d,m,rot=(0,0,0),bev=.02,r2=None,n=96):
     return o
 out,nat,key,W,H,SMP=AA[1],AA[2],AA[3],int(AA[4]),int(AA[5]),int(AA[6]);K=json.loads(AA[7])if len(AA)>7 else{}
 # landscape, turn of it, colours: main, second, dark; kind of pattern
-SET={'us':('goegap',.18,('#a8916a','#8d7650','#5b4c36'),0),'cn':('autumn_hilly_field',.5,('#5d6847','#8a7f55','#2d3327'),1),'ru':('pisztyk',.25,('#4f5a3d','#6b5d42','#22261d'),1),'tr':('drakensberg_solitary_mountain',.15,('#6a6f50','#7d6a4a','#33372a'),1),'gr':('fouriesburg_mountain_midday',.3,('#55603f','#6e5b3d','#26291f'),1),'ir':('dry_cracked_lake',.1,('#a58d62','#7b6a45','#4e4431'),1),'il':('quarry_03',.35,('#8b8567','#7b7558','#4d4a3a'),0)}
-land,rot,COL,pat=SET[nat];rot=K.get('rot',rot);land=K.get('land',land);DUST={'ru':'#6d5b45','cn':'#7a6748','gr':'#94785a','tr':'#8f7655','us':'#b8935f','ir':'#a98a62','il':'#cfc5ab'}[nat]
+SET={'us':('goegap',.18,('#a8916a','#8d7650','#5b4c36'),0),'cn':('autumn_hilly_field',.12,('#5d6847','#8a7f55','#2d3327'),1),'ru':('pisztyk',.25,('#4f5a3d','#6b5d42','#22261d'),1),'tr':('drakensberg_solitary_mountain',.15,('#6a6f50','#7d6a4a','#33372a'),1),'gr':('fouriesburg_mountain_midday',.3,('#55603f','#6e5b3d','#26291f'),1),'ir':('dry_cracked_lake',.1,('#a58d62','#7b6a45','#4e4431'),1),'il':('quarry_03',.35,('#8b8567','#7b7558','#4d4a3a'),0)}
+land,rot,COL,pat=SET[nat];rot=K.get('rot',rot);COL=K.get('col',COL);pat=K.get('pat',pat);land=K.get('land',land);DUST={'ru':'#6d5b45','cn':'#7a6748','gr':'#94785a','tr':'#8f7655','us':'#b8935f','ir':'#a98a62','il':'#cfc5ab'}[nat]
 def steel(h,kind='paint',rough=.62,metal=0,tex='green_metal_rust',sc=1.1,camo=None,dust=1.):
     m=bpy.data.materials.new('q');m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links;b=P(m);new=N.new
     def val(t,**k):n=new(t);[setattr(n,a,v)for a,v in k.items()];return n
