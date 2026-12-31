@@ -39,7 +39,7 @@ namespace Scorched
         void Awake()
         {
             Application.logMessageReceivedThreaded += Heard; I = this; Link.Host = AutoTest.Arg("-server", Link.Host); Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; V = gameObject.AddComponent<View>(); V.quality = int.Parse(AutoTest.Arg("-gfx", PlayerPrefs.GetInt("gfx", 2).ToString())); V.Init(); gameObject.AddComponent<Sfx>(); H = gameObject.AddComponent<Hud>(); mapId = MapDef.Of(PlayerPrefs.GetString("map", "basin")).id; money = PlayerPrefs.GetInt("money", 8000); sky = Mathf.Min(1, PlayerPrefs.GetInt("sky", 0)); set.sup = PlayerPrefs.GetInt("sup", 1) == 1; set.mode = PlayerPrefs.GetInt("mode", 0); set.lvl = PlayerPrefs.GetInt("lvl", 2); LoadSlots();
-            Icons(); foreach (var a in Environment.GetCommandLineArgs()) if (a == "-autotest") { held = true; gameObject.AddComponent<AutoTest>(); } Demo(); Updater.Begin(this);
+            if (AutoTest.Arg("-noicons", "") == "") Icons(); foreach (var a in Environment.GetCommandLineArgs()) if (a == "-autotest") { held = true; gameObject.AddComponent<AutoTest>(); } Demo(); Updater.Begin(this);
         }
         void Icons()
         {

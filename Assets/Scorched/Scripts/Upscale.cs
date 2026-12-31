@@ -72,7 +72,7 @@ namespace Scorched
             {
                 if (keep != null) cam.RemoveCommandBuffer(CameraEvent.AfterForwardAlpha, keep); keep?.Release(); Free(ref low); Free(ref depth); Free(ref mv); Free(ref full); wasD = UseDlss; low = Rt(w, h, RenderTextureFormat.ARGBHalf, 24, aa); depth = Rt(w, h, RenderTextureFormat.RFloat); depth.filterMode = FilterMode.Point; full = Rt(W, H, RenderTextureFormat.ARGBHalf, 0, 1, UseDlss && !Force); if (wasD) mv = Rt(w, h, RenderTextureFormat.RGHalf); keep = new CommandBuffer { name = "Keep depth" }; keep.Blit((Texture)null, depth, m, 0); keep.SetRenderTarget(BuiltinRenderTextureType.CameraTarget); cam.AddCommandBuffer(CameraEvent.AfterForwardAlpha, keep); fresh = true;
             }
-            cam.targetTexture = low; cam.aspect = W / (float)H; fin.enabled = cam.enabled;
+            cam.targetTexture = low; cam.aspect = W / (float)H; fin.nearClipPlane = cam.nearClipPlane; fin.farClipPlane = cam.farClipPlane; fin.fieldOfView = cam.fieldOfView; /* the shaders of the last camera read depth with these */ fin.enabled = cam.enabled;
         }
         static float Halton(int i, int b) { float f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i /= b; } return r; }
         void Before(Camera c)
