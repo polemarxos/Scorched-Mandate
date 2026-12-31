@@ -64,7 +64,7 @@ namespace Scorched
         // ---- roads and the shore, in one finer picture: asphalt, its broken line, ruts, distance to the coast
         void Roads(int N, float[] wd, bool wet)
         {
-            const int R = 2048; float k = R / (float)N; var c = new Color32[R * R]; void Max(int i, int ch, float v) { byte b = (byte)(Mathf.Clamp01(v) * 255); if (ch == 0) { if (c[i].r < b) c[i].r = b; } else if (ch == 1) { if (c[i].g < b) c[i].g = b; } else if (c[i].b < b) c[i].b = b; }
+            int R = N > 130 ? 4096 : 2048; float k = R / (float)N; var c = new Color32[R * R]; void Max(int i, int ch, float v) { byte b = (byte)(Mathf.Clamp01(v) * 255); if (ch == 0) { if (c[i].r < b) c[i].r = b; } else if (ch == 1) { if (c[i].g < b) c[i].g = b; } else if (c[i].b < b) c[i].b = b; }
             // from the water outwards, inside the sea
             if (wet) { var sd = new float[N * N]; for (int i = 0; i < sd.Length; i++) sd[i] = S.water[i] ? 99 : 0; Spread(sd, N); float D(int x, int z) => sd[Mathf.Clamp(z, 0, N - 1) * N + Mathf.Clamp(x, 0, N - 1)]; System.Threading.Tasks.Parallel.For(0, R, j => { for (int i = 0; i < R; i++) { float u = (i + .5f) / k - .5f, v = (j + .5f) / k - .5f; int x = Mathf.FloorToInt(u), z = Mathf.FloorToInt(v); float f = u - x, g = v - z, d = Mathf.Lerp(Mathf.Lerp(D(x, z), D(x + 1, z), f), Mathf.Lerp(D(x, z + 1), D(x + 1, z + 1), f), g); c[j * R + i].a = (byte)Mathf.Clamp(d / 16 * 255, 0, 255); } }); }
             void Way(List<Vector2> p, bool hard)
@@ -72,7 +72,7 @@ namespace Scorched
                 float at = 0; for (int s = 0; s + 1 < p.Count; s++)
                 {
                     Vector2 a = p[s], b = p[s + 1], e = b - a; float len = e.magnitude; if (len < .01f) continue; e /= len; float hw = hard ? 2.1f : 1.7f; int x0 = Mathf.Max(0, (int)((Mathf.Min(a.x, b.x) - 4) * k)), x1 = Mathf.Min(R - 1, (int)((Mathf.Max(a.x, b.x) + 4) * k)), z0 = Mathf.Max(0, (int)((Mathf.Min(a.y, b.y) - 4) * k)), z1 = Mathf.Min(R - 1, (int)((Mathf.Max(a.y, b.y) + 4) * k));
-                    for (int j = z0; j <= z1; j++) for (int i = x0; i <= x1; i++) { var q = new Vector2((i + .5f) / k, (j + .5f) / k) - a; float t = Mathf.Clamp(Vector2.Dot(q, e), 0, len), d = (q - e * t).magnitude; if (d > hw + 1) continue; if (hard) { Max(j * R + i, 0, Mathf.SmoothStep(1, 0, (d - hw + .4f) / .9f)); if (d < .16f && Mathf.Repeat(at + t, 4.4f) < 2.3f) Max(j * R + i, 1, 1); } else Max(j * R + i, 2, Mathf.SmoothStep(1, 0, Mathf.Abs(d - .85f) / .42f)); }
+                    for (int j = z0; j <= z1; j++) for (int i = x0; i <= x1; i++) { var q = new Vector2((i + .5f) / k, (j + .5f) / k) - a; float t = Mathf.Clamp(Vector2.Dot(q, e), 0, len), d = (q - e * t).magnitude; if (d > hw + 1) continue; if (hard) { Max(j * R + i, 0, Mathf.SmoothStep(1, 0, (d - hw + .4f) / .9f)); float dash = Mathf.Repeat(at + t, 4.4f), px = .7f / k; Max(j * R + i, 1, Mathf.Clamp01((.13f + px - d) / (2 * px)) * Mathf.Clamp01((Mathf.Min(dash, 2.3f - dash) + px) / (2 * px))); } else Max(j * R + i, 2, Mathf.SmoothStep(1, 0, Mathf.Abs(d - .85f) / .42f)); }
                     at += len;
                 }
             }

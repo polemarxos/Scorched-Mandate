@@ -18,10 +18,10 @@ Shader "Scorched/Trail"
             v2f vert(ad v) { v2f o; v.v.xyz = Lift(v.v.xyz); o.p = UnityWorldToClipPos(v.v.xyz); o.c = v.c; o.u = v.u; o.w = v.v.xyz; o.s = ComputeScreenPos(o.p); o.s.z = -UnityWorldToViewPos(v.v.xyz).z; return o; }
             float4 frag(v2f i) : SV_Target
             {
-                float age = i.u.z, x = i.u.x, y = i.u.y; float2 q = float2(x * .11, y * .10 + x * .013); float n = tex2D(_Nz, q + float2(0, age * .05)).g * .6 + tex2D(_Nz, q * 2.7 + age * .07).b * .4;
+                float age = i.u.z, x = i.u.x, y = i.u.y; float2 q = float2(x * .19, y * .10 * i.u.w * 2.2 + x * .013 + i.c.a); float n = tex2D(_Nz, q + float2(0, age * .05)).g * .6 + tex2D(_Nz, q * 2.3 + age * .07).b * .4; n = saturate((n - .5) * 2.1 + .5);
                 float edge = 1 - y * y; float a = smoothstep(0, .55, edge + (n - .5) * (1.1 + age * 1.6)) * smoothstep(1.02, .25, age) * smoothstep(age * .62, age * .62 + .28, n + .18);
                 float d = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.s))); a *= i.c.a * saturate((d - i.s.z) / .6); clip(a - .003);
-                float light = lerp(.62, 1.12, saturate(.5 - y * .42 + (n - .5) * 1.3)); float f = FowAt(float2(i.w.x, -i.w.z)); return float4(i.c.rgb * light * lerp(.25, 1, f) * a, a);
+                a *= lerp(1, .55 + .9 * n, saturate(age * 2)); float light = lerp(.50, 1.15, saturate(.55 + y * .45 + (n - .5) * 1.2)); float f = FowAt(float2(i.w.x, -i.w.z)); return float4(i.c.rgb * light * lerp(.25, 1, f) * a, a);
             }
             ENDCG
         }
