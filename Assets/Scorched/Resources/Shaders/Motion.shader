@@ -9,14 +9,19 @@ Shader "Scorched/Motion"
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
     v2f vert(appdata_img v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord; return o; }
     struct b2f { float4 pos : SV_POSITION; float4 sp : TEXCOORD0; };
-    b2f vbox(appdata_base v) { b2f o; o.pos = UnityObjectToClipPos(v.vertex); o.sp = ComputeScreenPos(o.pos); return o; }
+    float4x4 _Box; float4 _KeepD_TexelSize; // the box is placed by hand, so that it is the right way up in a texture with every graphics interface
+    b2f vbox(appdata_base v) { b2f o; o.pos = mul(_VPc, mul(_Box, float4(v.vertex.xyz, 1))); o.sp = o.pos; o.pos.z = o.pos.w * .5;
+        #if UNITY_UV_STARTS_AT_TOP
+        o.pos.y = -o.pos.y;
+        #endif
+        return o; }
     float3 World(float2 uv) { float d = LinearEyeDepth(tex2Dlod(_KeepD, float4(uv, 0, 0)).r); float2 q = (uv * 2 - 1 + _Tan.zw) * _Tan.xy * d; return _Eye.xyz + _Rt.xyz * q.x + _Up.xyz * q.y + _Fw.xyz * d; }
     float2 Uv(float4x4 m, float3 p) { float4 c = mul(m, float4(p, 1)); return c.xy / max(c.w, 1e-4) * .5 + .5; }
     float4 keep(v2f i) : SV_Target { return tex2Dlod(_CameraDepthTexture, float4(i.uv, 0, 0)).r; }
     // the land: only the camera moves
     float4 land(v2f i) : SV_Target { float3 p = World(i.uv); return float4(Uv(_VPc, p) - Uv(_VPp, p), 0, 1); }
     // whatever stands inside the box of a unit moves with it
-    float4 unit(b2f i) : SV_Target { float2 uv = i.sp.xy / i.sp.w; float3 p = World(uv), l = mul(_Cur, float4(p, 1)).xyz; clip(.5 - max(abs(l.x), max(abs(l.y), abs(l.z)))); return float4(Uv(_VPc, p) - Uv(_VPp, mul(_Old, float4(l, 1)).xyz), 0, 1); }
+    float4 unit(b2f i) : SV_Target { float2 uv = i.sp.xy / i.sp.w * .5 + .5; float3 p = World(uv), l = mul(_Cur, float4(p, 1)).xyz; clip(.5 - max(abs(l.x), max(abs(l.y), abs(l.z)))); return float4(Uv(_VPc, p) - Uv(_VPp, mul(_Old, float4(l, 1)).xyz), 0, 1); }
     // sharper than plain stretching: Catmull-Rom with nine samples (Jimenez)
     float4 grow(v2f i) : SV_Target
     {
@@ -37,7 +42,7 @@ Shader "Scorched/Motion"
             #pragma vertex vert
             #pragma fragment land
             ENDCG }
-        Pass { Cull Front CGPROGRAM
+        Pass { CGPROGRAM
             #pragma vertex vbox
             #pragma fragment unit
             ENDCG }

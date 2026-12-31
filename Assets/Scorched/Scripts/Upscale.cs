@@ -80,12 +80,12 @@ namespace Scorched
             if (c != cam || !low || !wasD) return; frame++; int n = Mathf.Max(8, Mathf.CeilToInt(8 / (Size * Size))); jx = still ? 0 : Halton(frame % n + 1, 2) - .5f; jy = still ? 0 : Halton(frame % n + 1, 3) - .5f; cam.ResetProjectionMatrix(); var P = cam.projectionMatrix; vpNow = P * cam.worldToCameraMatrix; P[0, 2] += 2 * jx / low.width; P[1, 2] += 2 * jy / low.height; cam.projectionMatrix = P;
         }
         void After(Camera c) { if (c == cam && wasD) cam.ResetProjectionMatrix(); }
-        static readonly int VPC = Shader.PropertyToID("_VPc"), VPP = Shader.PropertyToID("_VPp"), CUR = Shader.PropertyToID("_Cur"), OLD = Shader.PropertyToID("_Old");
+        static readonly int VPC = Shader.PropertyToID("_VPc"), VPP = Shader.PropertyToID("_VPp"), CUR = Shader.PropertyToID("_Cur"), OLD = Shader.PropertyToID("_Old"), BOX = Shader.PropertyToID("_Box");
         CommandBuffer mb; void Move()
         {
             if (Time.frameCount - lastF > 3) fresh = true; lastF = Time.frameCount; if (fresh) vpOld = vpNow; var t = cam.transform; float ta = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad); m.SetVector("_Eye", t.position); m.SetVector("_Rt", t.right); m.SetVector("_Up", t.up); m.SetVector("_Fw", t.forward); m.SetVector("_Tan", new Vector4(ta * cam.aspect, ta, 2 * jx / low.width, 2 * jy / low.height)); m.SetMatrix(VPC, vpNow); m.SetMatrix(VPP, vpOld); m.SetTexture("_KeepD", depth);
-            if (mb == null) mb = new CommandBuffer { name = "Motion" }; mb.Clear(); mb.Blit((Texture)null, mv, m, 1); mb.SetRenderTarget(mv); mb.SetViewProjectionMatrices(cam.worldToCameraMatrix, cam.nonJitteredProjectionMatrix); if (!cube) { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = g.GetComponent<MeshFilter>().sharedMesh; Destroy(g); }
-            int n = 0; if (!fresh) foreach (var r in view.rec.Values) { if (!r.vis || r.e == null || !r.e.U || !r.mvd || n > 400) continue; n++; pb.Clear(); pb.SetMatrix(CUR, r.now.inverse); pb.SetMatrix(OLD, r.old); mb.DrawMesh(cube, r.now, m, 0, 2, pb); }
+            if (mb == null) mb = new CommandBuffer { name = "Motion" }; mb.Clear(); mb.Blit((Texture)null, mv, m, 1); mb.SetRenderTarget(mv); if (!cube) { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = g.GetComponent<MeshFilter>().sharedMesh; Destroy(g); }
+            int n = 0; if (!fresh) foreach (var r in view.rec.Values) { if (!r.vis || r.e == null || !r.e.U || !r.mvd || n > 400) continue; n++; pb.Clear(); pb.SetMatrix(CUR, r.now.inverse); pb.SetMatrix(OLD, r.old); pb.SetMatrix(BOX, r.now); mb.DrawMesh(cube, r.now, m, 0, 2, pb); }
             Graphics.ExecuteCommandBuffer(mb); vpOld = vpNow;
         }
         void OnRenderImage(RenderTexture src, RenderTexture dst)
@@ -93,6 +93,6 @@ namespace Scorched
             if (!low) { Graphics.Blit(src, dst); return; } bool done = false; if (wasD) { Move(); done = Run(); } if (!done) Graphics.Blit(low, full, m, 3); fresh = false; Shader.SetGlobalTexture("_CameraDepthTexture", depth); view.post.Finish(full, dst, low.width / 2, low.height / 2);
         }
         /// <summary>For the self-test: the mean difference between this picture and the last one moved by the vectors, and without them.</summary>
-        public Vector2 Check(RenderTexture old) { m.SetTexture("_OldT", old); var a = Rt(low.width, low.height, RenderTextureFormat.ARGBHalf); float Mean(Texture v) { m.SetTexture("_MvT", v); Graphics.Blit(low, a, m, 4); RenderTexture.active = a; var t = new Texture2D(a.width, a.height, TextureFormat.RGBAHalf, false); t.ReadPixels(new Rect(0, 0, a.width, a.height), 0, 0); RenderTexture.active = null; float s = 0; var px = t.GetPixels(); foreach (var c in px) s += c.r + c.g + c.b; Destroy(t); return s / px.Length / 3; } var r = new Vector2(Mean(mv), Mean(Texture2D.blackTexture)); Free(ref a); return r; }
+        public Vector2 Check(RenderTexture old, string file) { int k = 0; m.SetTexture("_OldT", old); var a = Rt(low.width, low.height, RenderTextureFormat.ARGBHalf); float Mean(Texture v) { m.SetTexture("_MvT", v); Graphics.Blit(low, a, m, 4); RenderTexture.active = a; var t = new Texture2D(a.width, a.height, TextureFormat.RGBAHalf, false); t.ReadPixels(new Rect(0, 0, a.width, a.height), 0, 0); RenderTexture.active = null; float s = 0; var px = t.GetPixels(); for (int i = 0; i < px.Length; i++) { var c = px[i]; s += c.r + c.g + c.b; px[i] = new Color(c.r * 6, c.g * 6, c.b * 6, 1); } var o = new Texture2D(a.width, a.height); o.SetPixels(px); System.IO.File.WriteAllBytes(file + k++ + ".jpg", o.EncodeToJPG()); Destroy(o); Destroy(t); return s / px.Length / 3; } var r = new Vector2(Mean(mv), Mean(Texture2D.blackTexture)); Free(ref a); return r; }
     }
 }
