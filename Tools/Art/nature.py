@@ -147,10 +147,10 @@ if __name__=='__main__':
                 tree(nm,n,['none'],['leaves'],h,0,nl,sz,only=w,**kw)
         if a=='quiver':tree('quiver','quiver_tree_01',['trunk'],['leaf'],3.4,1500,900,.5,asp=.2,soft=.3,up=.5,tint=(1.1,1.1,1))
         if a=='grass':
-            for k,(col,n)in enumerate((((.36,.42,.17),46),((.62,.52,.3),38),((.45,.46,.2),60))):
+            for k,(col,n)in enumerate((((.34,.39,.18),92),((.60,.51,.32),80),((.43,.44,.22),110))):
                 R=np.random.default_rng(k);V=[];C=[];F=[];N=[];A=[]
                 for i in range(n):
-                    a=R.uniform(0,6.28);r=.32*R.uniform()**.7;x,y=r*math.cos(a),r*math.sin(a);h=R.uniform(.28,.62);ln=R.uniform(.05,.4);t=a+R.normal(0,.7);w=R.uniform(.018,.034);dx,dy=math.cos(t),math.sin(t);b=len(V);c=np.clip(np.array(col)*R.uniform(.7,1.3),0,1)
+                    a=R.uniform(0,6.28);r=.32*R.uniform()**.7;x,y=r*math.cos(a),r*math.sin(a);h=R.uniform(.28,.62);ln=R.uniform(.05,.4);t=a+R.normal(0,.7);w=R.uniform(.010,.019);dx,dy=math.cos(t),math.sin(t);b=len(V);c=np.clip(np.array(col)*R.uniform(.7,1.3),0,1)
                     for j,(q,e)in enumerate(((0,0),(.55,.35),(1,1))):
                         ww=w*(1-.95*(j==2));p=np.array([x+dx*ln*e,y+dy*ln*e,h*q]);V+=[p+np.array([-dy,dx,0])*ww,p-np.array([-dy,dx,0])*ww];C+=[c*(.7+.4*q)]*2;N+=[np.array([dx*.35,dy*.35,.9])]*2;A+=[.35+.65*q]*2
                     for j in(0,2):F+=[(b+j,b+j+1,b+j+2),(b+j+1,b+j+3,b+j+2)]
