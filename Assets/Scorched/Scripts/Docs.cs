@@ -11,7 +11,7 @@ namespace Scorched
     {
         public static readonly Dictionary<string, string[]> Of = new Dictionary<string, string[]> { ["us"] = new[] { "air", "drone", "inf" }, ["cn"] = new[] { "eco", "rocket", "armor" }, ["ru"] = new[] { "armor", "rocket", "def" }, ["tr"] = new[] { "drone", "inf", "rocket" }, ["gr"] = new[] { "air", "armor", "inf" }, ["ir"] = new[] { "rocket", "def", "inf" }, ["il"] = new[] { "air", "armor", "def" } };
         /// <summary>Strength and damage on top, so that no doctrine is simply the best (Tools/Balance -- docs).</summary>
-        public static readonly Dictionary<string, float> Even = new Dictionary<string, float> { ["us1"] = 1.02f, ["us2"] = 1.03f, ["us3"] = .95f, ["cn1"] = 1f, ["cn2"] = 1.09f, ["cn3"] = .965f, ["ru1"] = .985f, ["ru2"] = .99f, ["ru3"] = .965f, ["tr1"] = 1f, ["tr2"] = .94f, ["tr3"] = 1.02f, ["gr1"] = 1.01f, ["gr2"] = .96f, ["gr3"] = .95f, ["ir1"] = 1.03f, ["ir2"] = .965f, ["ir3"] = .94f, ["il1"] = 1.045f, ["il2"] = .99f, ["il3"] = .965f };
+        public static readonly Dictionary<string, float> Even = new Dictionary<string, float> { ["us1"] = 1.02f, ["us2"] = 1.03f, ["us3"] = .95f, ["cn1"] = .935f, ["cn2"] = 1.09f, ["cn3"] = .945f, ["ru1"] = .965f, ["ru2"] = .96f, ["ru3"] = .965f, ["tr1"] = 1f, ["tr2"] = .94f, ["tr3"] = 1.02f, ["gr1"] = .98f, ["gr2"] = .96f, ["gr3"] = .9f, ["ir1"] = 1.03f, ["ir2"] = .965f, ["ir3"] = .92f, ["il1"] = 1.045f, ["il2"] = .99f, ["il3"] = .965f };
         /// <summary>The unit each doctrine is known for. Where the country does not have it otherwise, it comes with the doctrine and carries its real name.</summary>
         public static readonly Dictionary<string, string[]> Stars = new Dictionary<string, string[]> { ["us"] = new[] { "jet", "falcon", "commando" }, ["cn"] = new[] { "guntruck", "longbow", "rampart" }, ["ru"] = new[] { "rampart", "longbow", "aegis" }, ["tr"] = new[] { "falcon", "commando", "longbow" }, ["gr"] = new[] { "jet", "goliath", "guntruck" }, ["ir"] = new[] { "stormrack", "aegis", "commando" }, ["il"] = new[] { "falcon", "rampart", "aegis" } };
         static readonly Dictionary<string, Fact> facts = new Dictionary<string, Fact>
@@ -43,7 +43,7 @@ namespace Scorched
                 case "inf": More(n.aiBar, 1.5f, "conscript", "irocket", "commando"); break;
                 case "def": Sooner("aegis"); n.gunRg += 3; n.bldHp *= 1.25f; break;
                 case "drone": Sooner("falcon"); break;
-                case "eco": n.fast *= .8f; n.stock *= 1.3f; break;
+                case "eco": n.fast *= .86f; n.stock *= 1.3f; break;
             }
             string st = Stars[n.id][doc - 1]; void Join(ref string[] a, ref Wt[] w, float early, float late) { if (Array.IndexOf(a, st) >= 0) return; a = Add(a, st); w = new List<Wt>(w) { new Wt(st, early, late) }.ToArray(); n.rk[st] = st == "guntruck" ? 1 : st == "commando" || st == "falcon" ? 2 : 3; }
             if (st == "commando") Join(ref n.bar, ref n.aiBar, 3, 3); else if (st == "falcon") Join(ref n.air, ref n.aiAir, 5, 5); else if (st != "jet") Join(ref n.fac, ref n.aiFac, st == "guntruck" ? 4 : 2, st == "guntruck" ? 3 : 2.5f);
