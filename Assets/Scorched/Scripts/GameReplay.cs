@@ -29,7 +29,7 @@ namespace Scorched
             rec = null; show = r; halt = false; seek = -1; keep.Clear(); S = r.Start(ai); me = Mathf.Clamp(r.me, 0, S.P.Length - 1); Show(false); Look(); sel.Clear(); mode = Mode.Play; wasLow = false; Sfx.Play("good");
         }
         /// <summary>Looks at the battle with the eyes of one side, or of nobody: then everything is seen.</summary>
-        public void Side(int p) { me = p; V.me = p; sel.Clear(); act = null; genOn = false; wasLow = true; Sfx.Play("click"); }
+        public void Side(int p) { me = p; V.me = p; foreach (var r in V.rec.Values) if (r.e != null && !r.e.U) r.seen = p < 0 || S.Ally(r.e.pl, p) || S.Seen(p, r.e.x, r.e.z); sel.Clear(); act = null; genOn = false; wasLow = true; Sfx.Play("click"); }
         /// <summary>One step of the battle that is watched. False: it is over.</summary>
         bool Watched()
         {
