@@ -1,0 +1,3 @@
+def hold(k,s):
+    c=D.keysym_to_keycode(XK.string_to_keysym(k));xtest.fake_input(D,X.KeyPress,c);D.sync();time.sleep(s);xtest.fake_input(D,X.KeyRelease,c);D.sync()
+focus(); mv(500,300); time.sleep(2); shot('0'); click(160,355); time.sleep(4); shot('1set'); click(851,332); time.sleep(4); shot('2keys'); click(469,334); time.sleep(3); shot('3grab'); key('x'); time.sleep(3); shot('4x'); click(914,149); time.sleep(3); click(160,268); time.sleep(9); shot('5train'); hold('Right',4); time.sleep(4); shot('6cam'); key('b'); time.sleep(5); shot('7dozer'); key('q'); time.sleep(4); mv(520,300); time.sleep(3); shot('8place'); click(560,330); time.sleep(12); shot('9built'); key('Escape'); time.sleep(3); shot('a')

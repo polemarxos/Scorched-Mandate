@@ -1,0 +1,1 @@
+focus(); mv(500,300); time.sleep(3); click(160,355); time.sleep(8); click(851,332); time.sleep(8); shot('2keys'); click(469,334); time.sleep(8); shot('3grab'); key('x'); time.sleep(8); shot('4x'); click(914,149); time.sleep(8); shot('5')
