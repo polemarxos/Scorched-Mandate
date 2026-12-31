@@ -11,7 +11,7 @@ namespace Scorched
     {
         public static readonly Dictionary<string, string[]> Of = new Dictionary<string, string[]> { ["us"] = new[] { "air", "drone", "inf" }, ["cn"] = new[] { "eco", "rocket", "armor" }, ["ru"] = new[] { "armor", "rocket", "def" }, ["tr"] = new[] { "drone", "inf", "rocket" }, ["gr"] = new[] { "air", "armor", "inf" }, ["ir"] = new[] { "rocket", "def", "inf" }, ["il"] = new[] { "air", "armor", "def" } };
         /// <summary>Strength and damage on top, so that no doctrine is simply the best (Tools/Balance -- docs).</summary>
-        public static readonly Dictionary<string, float> Even = new Dictionary<string, float> { ["us1"] = 1, ["us2"] = 1, ["us3"] = 1, ["cn1"] = 1, ["cn2"] = 1, ["cn3"] = 1, ["ru1"] = 1, ["ru2"] = 1, ["ru3"] = 1, ["tr1"] = 1, ["tr2"] = 1, ["tr3"] = 1, ["gr1"] = 1, ["gr2"] = 1, ["gr3"] = 1, ["ir1"] = 1, ["ir2"] = 1, ["ir3"] = 1, ["il1"] = 1, ["il2"] = 1, ["il3"] = 1 };
+        public static readonly Dictionary<string, float> Even = new Dictionary<string, float> { ["us1"] = 1.02f, ["us2"] = 1.03f, ["us3"] = .95f, ["cn1"] = 1f, ["cn2"] = 1.09f, ["cn3"] = .965f, ["ru1"] = .985f, ["ru2"] = .99f, ["ru3"] = .965f, ["tr1"] = 1f, ["tr2"] = .94f, ["tr3"] = 1.02f, ["gr1"] = 1.01f, ["gr2"] = .96f, ["gr3"] = .95f, ["ir1"] = 1.03f, ["ir2"] = .965f, ["ir3"] = .94f, ["il1"] = 1.045f, ["il2"] = .99f, ["il3"] = .965f };
         /// <summary>The unit each doctrine is known for. Where the country does not have it otherwise, it comes with the doctrine and carries its real name.</summary>
         public static readonly Dictionary<string, string[]> Stars = new Dictionary<string, string[]> { ["us"] = new[] { "jet", "falcon", "commando" }, ["cn"] = new[] { "guntruck", "longbow", "rampart" }, ["ru"] = new[] { "rampart", "longbow", "aegis" }, ["tr"] = new[] { "falcon", "commando", "longbow" }, ["gr"] = new[] { "jet", "goliath", "guntruck" }, ["ir"] = new[] { "stormrack", "aegis", "commando" }, ["il"] = new[] { "falcon", "rampart", "aegis" } };
         static readonly Dictionary<string, Fact> facts = new Dictionary<string, Fact>
@@ -57,12 +57,12 @@ namespace Scorched
             {
                 bool tank = d.ar == Ar.Tank && !d.sup && !d.ship, plane = d.fly && !d.sup, inf = d.ar == Ar.Inf && !d.hero, art = d.w != null && !d.sup && !d.ship && (d.w.fx == Fx.Arc || d.w.arm); float cost = 1, hp = 1, time = 1; switch (n.dt)
                 {
-                    case "armor": if (tank) { cost = .88f; hp = 1.1f; time = .85f; } else if (plane) cost = 1.25f; break;
-                    case "air": if (plane && d.w != null) { cost = .82f; hp = 1.1f; time = .8f; if (d.ammo > 0) d.ammo++; } else if (tank) cost = 1.12f; break;
-                    case "rocket": if (art) { cost = .85f; d.w.rg = (float)Math.Round(d.w.rg * 1.1f); d.w.rate *= .9f; } else if (tank) cost = 1.1f; break;
-                    case "inf": if (inf) { cost = .8f; hp = 1.25f; d.sp *= 1.1f; } else if (d.hero) d.hcd *= .7f; else if (d.id == "apc") cost = .75f; else if (tank) cost = 1.1f; break;
+                    case "armor": if (tank) { cost = .92f; hp = 1.07f; time = .9f; } else if (plane) cost = 1.25f; break;
+                    case "air": if (plane && d.w != null) { cost = .8f; hp = 1.1f; time = .8f; if (d.ammo > 0) d.ammo++; } else if (tank) cost = 1.06f; break;
+                    case "rocket": if (art) { cost = .8f; d.w.rg = (float)Math.Round(d.w.rg * 1.1f); d.w.rate *= .9f; } else if (tank) cost = 1.05f; break;
+                    case "inf": if (inf) { cost = .9f; hp = 1.12f; d.sp *= 1.1f; } else if (d.hero) d.hcd *= .7f; else if (d.id == "apc") cost = .75f; else if (tank) cost = 1.1f; break;
                     case "def": if (d.id == "aegis" || d.id == "cdrone" || d.id == "flaktrack") { cost = .85f; if (d.id == "aegis") { d.w.rga = (float)Math.Round(d.w.rga * 1.25f); d.icept *= 1.3f; } } else if (!d.fly && !d.sup) d.sp *= .93f; break;
-                    case "drone": if (d.drone && !d.sup) { cost = .72f; hp = 1.3f; time = .8f; } else if (d.id == "radar" || d.id == "cdrone" || d.id == "ewar") cost = .75f; else if (tank) hp = .92f; break;
+                    case "drone": if (d.drone && !d.sup) { cost = .72f; hp = 1.3f; time = .8f; } else if (d.id == "radar" || d.id == "cdrone" || d.id == "ewar") cost = .75f; else if (tank) hp = .96f; break;
                     case "eco": if (d.id == "itruck") d.carry *= 1.25f; if (d.w != null && !d.sup) { cost = .95f; hp = .94f; } break;
                 }
                 d.cost = Rd(d.cost * cost); d.hp = (float)Math.Round(d.hp * hp); d.t *= time;

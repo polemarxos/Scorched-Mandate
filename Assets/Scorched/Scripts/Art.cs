@@ -99,14 +99,16 @@ namespace Scorched
                 case "atruck": if (nat == "us") k = "atruck_us"; return 1;
                 case "guntruck": if (nat == "tr" || nat == "ir") k = "guntruck_" + nat; return 1;
                 case "recon": if (nat != "ru" && nat != "gr" && nat != "tr") { k = "falcon"; return .8f; } return 1;
-                case "destroyer": if (nat == "us" || nat == "cn") k = "destroyer_us"; else if (nat == "ru") k = "destroyer_ru"; else if (nat == "gr" || nat == "il") k = "destroyer_gr"; return 1;
-                case "frigate": if (nat == "us" || nat == "gr") k = "frigate_" + nat; return 1;
-                case "boat": if (nat == "cn") k = "boat_cn"; return 1;
-                case "lander": if (nat == "gr" || nat == "cn") k = "lander_gr"; return 1;
+                case "destroyer": if (nat != "tr") k = "destroyer_" + nat; return 1;
+                case "frigate": if (nat != "tr") k = "frigate_" + nat; return 1;
+                case "boat": if (nat != "tr" && nat != "us") k = "boat_" + nat; return 1;
+                case "lander": if (nat == "gr" || nat == "cn") k = "lander_gr"; else if (nat == "us" || nat == "ru" || nat == "il") k = "lander_" + nat; return 1;
+                case "radar": if (nat != "us" && nat != "tr") k = "radar_" + nat; return 1;
+                case "dozer": if (nat == "ru" || nat == "tr" || nat == "il") k = "dozer_" + nat; return 1;
                 case "cdrone": if (nat == "gr" || nat == "tr") k = "cdrone_jam"; else if (nat == "cn" || nat == "il") k = "cdrone_las"; return 1;
                 case "wildt": if (nat == "ir") k = "longbow"; return 1;
                 case "wildj": if (nat == "gr" || nat == "tr") k = "jet_tr"; else if (nat == "ru") k = "jet_ru"; else if (nat == "cn") { k = "jet_ru"; return .97f; } return 1;
-                case "skylift": if (nat == "ru" || nat == "cn" || nat == "il") k = "skylift_ru"; return 1;
+                case "skylift": if (nat == "ru" || nat == "cn" || nat == "il") k = "skylift_" + nat; return 1;
             }
             return 1;
         }
