@@ -1,7 +1,7 @@
 Shader "Scorched/Model"
 {
     // every model has colours and a kind of material per corner; the photographed surface is laid on from the sides, in the space of the model
-    Properties { _Nz ("noise", 2D) = "gray" {} _MatC ("", 2DArray) = "" {} _MatN ("", 2DArray) = "" {} _IA ("hit burn clip side", Vector) = (0,0,99,0) }
+    Properties { _Nz ("noise", 2D) = "gray" {} _MatC ("", 2DArray) = "" {} _MatN ("", 2DArray) = "" {} _IA ("hit burn clip side", Vector) = (0,0,99,0) _IB ("movement", Vector) = (0,0,0,0) _Sk ("1 soldier, 2 wheels", Float) = 0 _BoneT ("", 2D) = "black" {} _BoneN ("", Vector) = (0,0,0,0) }
     SubShader
     {
         Tags { "RenderType"="Opaque" } LOD 200 Cull Off
@@ -20,12 +20,42 @@ Shader "Scorched/Model"
         #endif
         UNITY_INSTANCING_BUFFER_START(P)
             UNITY_DEFINE_INSTANCED_PROP(float4, _IA)
+            UNITY_DEFINE_INSTANCED_PROP(float4, _IB)
         UNITY_INSTANCING_BUFFER_END(P)
-        struct ad { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float4 color : COLOR; float4 texcoord : TEXCOORD0; float4 texcoord1 : TEXCOORD1; float4 texcoord2 : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct ad { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float4 color : COLOR; float4 texcoord : TEXCOORD0; float4 texcoord1 : TEXCOORD1; float4 texcoord2 : TEXCOORD2; float4 texcoord3 : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Input { float3 worldPos; float3 op; float3 on; float4 col; float4 mx; float3 ty; float3 worldNormal; float side : VFACE; INTERNAL_DATA };
+        float _Sk;
+        #if !defined(SHADER_TARGET_SURFACE_ANALYSIS)
+        Texture2D _BoneT; SamplerState sampler_BoneT; float4 _BoneN;
+        // where the bones of this point are in one frame. The texture itself mixes two frames that follow each other
+        void Skin(float4 b, float4 w, float fr, float3 p, float3 n, out float3 P, out float3 N)
+        {
+            float y = (fr + .5) * _BoneN.y; float4 a0 = 0, a1 = 0, a2 = 0;
+            [loop] for (int i = 0; i < 4; i++) { if (w[i] < .004) break; float x = b[i] * 3 + .5; a0 += w[i] * _BoneT.SampleLevel(sampler_BoneT, float2(x * _BoneN.x, y), 0); a1 += w[i] * _BoneT.SampleLevel(sampler_BoneT, float2((x + 1) * _BoneN.x, y), 0); a2 += w[i] * _BoneT.SampleLevel(sampler_BoneT, float2((x + 2) * _BoneN.x, y), 0); }
+            float4 q = float4(p, 1); P = float3(dot(a0, q), dot(a1, q), dot(a2, q)); N = float3(dot(a0.xyz, n), dot(a1.xyz, n), dot(a2.xyz, n));
+        }
+        float2 Turn(float2 v, float r) { float s, c; sincos(r, s, c); return float2(v.x * c + v.y * s, v.y * c - v.x * s); }
+        // soldiers bend, wheels turn, tracks run and barrels slide back
+        void Move(inout float3 p, inout float3 n, float4 a, float4 b, float4 d)
+        {
+            if (_Sk > 1.5)
+            {
+                if (a.x > 3.5) { p.z += d.w; p.y -= d.w * b.y; }
+                else if (a.x > .5)
+                {
+                    float s = a.y < 0 ? d.x : d.y, r = -s / max(.05, b.x); float2 t = 0; if (a.x > 2.5) { float f = frac(-s / b.w); r = f * b.z; t = f * b.xy; }
+                    float3 q = (p - a.yzw) * float3(1, 1, -1), m = n * float3(1, 1, -1); q.yz = Turn(q.yz, r) + t; m.yz = Turn(m.yz, r); if (a.x > 1.5 && a.x < 2.5) { q.xz = Turn(q.xz, d.z); m.xz = Turn(m.xz, d.z); } p = q * float3(1, 1, -1) + a.yzw; n = m * float3(1, 1, -1);
+                }
+            }
+            else if (_Sk > .5) { float3 P, N, P2, N2; Skin(a, b, d.y, p, n, P, N); if (d.z < .999) { Skin(a, b, d.x, p, n, P2, N2); P = lerp(P2, P, d.z); N = lerp(N2, N, d.z); } p = P; n = normalize(N + float3(0, 1e-5, 0)); }
+        }
+        #endif
         void vert(inout ad v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; o.col = v.color; o.mx = v.texcoord; o.ty = float3(v.texcoord1.xy * float2(255, 1), 0);
+            #if !defined(SHADER_TARGET_SURFACE_ANALYSIS)
+            Move(v.vertex.xyz, v.normal, v.texcoord2, v.texcoord3, UNITY_ACCESS_INSTANCED_PROP(P, _IB));
+            #endif
             v.tangent = float4(normalize(cross(v.normal, abs(v.normal.y) < .9 ? float3(0, 1, 0) : float3(1, 0, 0))), -1);
             if (o.ty.x > 10.5 && o.ty.x < 11.5) { float3 w = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz; float g = .5 + .5 * sin(_MapN.w * .7 + w.x * .05 + w.z * .04); v.vertex.xyz += float3(sin(_MapN.w * 1.9 + w.x * .8 + w.y), sin(_MapN.w * 3.1 + w.z * 2.3) * .3, cos(_MapN.w * 1.6 + w.z * .7 + w.y)) * .014 * (.4 + g) * min(v.vertex.y, 5); }
             #if !defined(SHADER_TARGET_SURFACE_ANALYSIS)
@@ -39,7 +69,7 @@ Shader "Scorched/Model"
         void surf(Input i, inout SurfaceOutputStandard o)
         {
             float4 ia = UNITY_ACCESS_INSTANCED_PROP(P, _IA); float lamp = ia.x > 2 ? 1 : ia.x < -2 ? -1 : 0; ia.x -= lamp * 4; float3 w = i.worldPos; w.y -= i.ty.z; float dmg = saturate(ia.z - 99); clip(ia.z < 90 ? ia.z - w.y : 1);
-            float3 L = i.op, on = normalize(i.on) * (i.side < 0 && i.ty.x < 10.5 ? -1 : 1), wn0 = UnityObjectToWorldNormal(on); int ty = (int)(i.ty.x + .5); float edge = i.ty.y; bool rock = ty == 12, leaf = ty == 11;
+            float flip = i.side < 0 && i.ty.x < 10.5 ? -1 : 1; float3 L = i.op, on = normalize(i.on) * flip, wT = WorldNormalVector(i, float3(1, 0, 0)), wB = WorldNormalVector(i, float3(0, 1, 0)), wN = WorldNormalVector(i, float3(0, 0, 1)), wn0 = normalize(wN) * flip; int ty = (int)(i.ty.x + .5); float edge = i.ty.y; bool rock = ty == 12, leaf = ty == 11;
             float3 an = abs(on), an1 = an / (an.x + an.y + an.z); float3 q = tex2D(_Nz, L.zy * .55).rgb * an1.x + tex2D(_Nz, L.xz * .55).rgb * an1.y + tex2D(_Nz, L.xy * .55).rgb * an1.z; float3 dLx = ddx(L), dLy = ddy(L), dWx = ddx(w), dWy = ddy(w); float stk = tex2D(_Nz, float2(L.x + L.z, L.y * .12) * .9).g; float3 q2 = tex2D(_Nz, L.xz * .13 + L.y * .09).rgb;
             float nt = floor(ia.w * .5 + .01), fire = ia.w - nt * 2, role = i.mx.w, em = i.mx.z; float3 c = GammaToLinearSpace(i.col.rgb); float rough = i.mx.x, metal = i.mx.y, ao = lerp(1, i.col.a, .95), burn = saturate(ia.y); float4 pal = 0; int part = role < .2 ? 0 : role < .375 ? 1 : role < .625 ? 2 : role < .8 ? 3 : 0;
             if (nt > .5 && part > 0) { pal = _Pal[(int)(nt - .5) * 3 + part - 1]; c = pal.rgb; }
@@ -59,7 +89,10 @@ Shader "Scorched/Model"
                 float3 tint = _Theme > 1.5 ? float3(.62, .68, .76) : _Theme > .5 ? float3(.78, .76, .68) : float3(1.18, .93, .66); c = c * 1.25 * tint * lerp(1, t * 2.5, .85); rough = .93; metal = 0;
                 float moss = _Theme > .5 && _Theme < 1.5 ? smoothstep(.6, .9, wn0.y + (q2.r - .5) * .9) : 0; c = lerp(c, float3(.13, .16, .045) * (.6 + t.g), moss * .8); float sand = _Theme < .5 ? smoothstep(.75, .95, wn0.y + (q2.g - .5)) * .45 : 0; c = lerp(c, float3(.47, .36, .22), sand);
             }
-            else if (leaf) { rough = .75; metal = 0; c *= 1.15; o.Emission = c * float3(1.1, 1.2, .5) * .10 * ao; }
+            else if (leaf)
+            { // leaves: no two plants the same green, dry tips, light through the edges
+                float2 at = float2(unity_ObjectToWorld._m03, unity_ObjectToWorld._m23); float h1 = frac(sin(dot(at, float2(12.99, 78.23))) * 43758.5), h2 = frac(h1 * 17.31); float gy = dot(c, float3(.3, .59, .11)); c = lerp(gy, c, .74) * lerp(float3(.98, .84, .66), float3(.80, .92, .84), h1) * lerp(.70, 1.08, h2); c = lerp(c, gy * float3(1.35, 1.02, .55), smoothstep(.55, .75, q.r * .5 + q2.g * .5) * .55); rough = .78; metal = 0; o.Emission = c * float3(1.1, 1.15, .45) * .10 * ao;
+            }
             else if (ty != 10 && ty != 8)
             {
                 float id = ty == 9 ? 0 : ty; float s = ty == 0 ? .5 : ty == 9 ? .3 : ty == 1 ? .4 : ty == 2 ? 1.4 : ty == 3 ? .3 : ty == 4 ? .55 : ty == 5 ? 1.1 : ty == 6 ? .32 : .6;
@@ -74,11 +107,13 @@ Shader "Scorched/Model"
             c *= lerp(1, ao, rock || leaf ? .55 : .6); { float gone = smoothstep(.86, 1, burn); float3 soot = lerp(float3(.014, .012, .011) * (.6 + q.r), lerp(float3(.085, .036, .016), float3(.13, .12, .11), smoothstep(.55, .62, q2.g)), gone * smoothstep(.5, .66, q.r * .5 + q2.r * .5) * .75); c = lerp(c, soot, burn * lerp(.7 + .3 * q.r, 1, gone)); }
             // damage: cracks first, then broken patches with bare, burnt insides
             if (dmg > .01) { float br = q2.r * .55 + q.b * .45, th = lerp(.80, .47, dmg), ho = smoothstep(th - .02, th + .02, br); if (dmg > .4 && L.y > .5) clip(dmg > .975 ? .475 + .10 * smoothstep(1.2, .5, L.y) - br : th + .055 - br); float rim = smoothstep(th - .07, th - .02, br) * (1 - ho); float cr = smoothstep(.022 * dmg, .004, abs(q.r - .5)) * smoothstep(.05, .3, dmg); float3 raw = float3(.055, .048, .042) * (.5 + q.g); c = lerp(c, raw, ho * .92); c = lerp(c, c * 1.5 + .03, rim * .5); c *= 1 - cr * .7; c = lerp(c, c * .45, dmg * smoothstep(.35, .7, q2.g)); rough = lerp(rough, .97, ho); metal *= 1 - ho; em *= 1 - ho; o.Emission += float3(1, .28, .05) * ho * smoothstep(.55, .9, dmg) * smoothstep(.6, .72, q.r) * (.5 + .5 * sin(_MapN.w * 5 + L.x * 2)) * 1.3; }
+            // where the builders are right now: bare concrete, bricks without plaster
+            if (ia.z < 90) { float raw = smoothstep(1.5, .5, ia.z - w.y + (q2.g - .5) * 1.4); float2 bk = float2(L.x + L.z, L.y) * float2(2.6, 5.2); bk.x += .5 * fmod(floor(bk.y), 2); float2 bf = abs(frac(bk) - .5); float joint = smoothstep(.40, .47, max(bf.x * 1.0, bf.y)); float3 brick = lerp(float3(.30, .125, .075) * (.7 + .6 * q.g), float3(.34, .32, .29), joint); c = lerp(c, lerp(brick, float3(.36, .35, .33) * (.7 + .5 * q.r), smoothstep(.4, .7, abs(wn0.y))), raw * (1 - em)); rough = lerp(rough, .95, raw); metal *= 1 - raw; em *= 1 - raw; }
             float up = wn0.y + (q.g - .5) * .5, sn = _MapN.z * smoothstep(.45, .8, up) * (nt < .5 ? 1 : .55 * smoothstep(.42, .6, q2.r + q.b * .15)) * (1 - burn) * (1 - em) * (leaf ? .8 : 1); c = lerp(c, .8, sn); rough = lerp(rough, .82, sn); metal *= 1 - sn;
-            float glow = em * (1.05 + 2.2 * _Night) * (1 - burn) * (lamp < -.5 ? .02 : 1); o.Emission += GammaToLinearSpace(i.col.rgb) * glow + float3(1, .5, .25) * ia.x * .12 + float3(1, .25, .04) * burn * smoothstep(.62, .75, q.b) * (.5 + .5 * sin(_MapN.w * 7 + L.x * 3)) * fire * 2.6; if (ia.z < 90) o.Emission += float3(1, .6, .15) * smoothstep(.22, 0, ia.z - w.y) * 2;
+            float glow = em * (1.05 + 2.2 * _Night) * (1 - burn) * (lamp < -.5 ? .02 : 1); o.Emission += GammaToLinearSpace(i.col.rgb) * glow + float3(1, .5, .25) * ia.x * .12 + float3(1, .25, .04) * burn * smoothstep(.62, .75, q.b) * (.5 + .5 * sin(_MapN.w * 7 + L.x * 3)) * fire * 2.6;
             // surface normal: bent in the space of the model, then into the frame that the light uses
-            float3 wn = rock ? normalize(wn0 + tn * .9) : leaf ? wn0 : normalize(UnityObjectToWorldNormal(normalize(on + tn * .75 * (1 - sn))));
-            float3 wT = WorldNormalVector(i, float3(1, 0, 0)), wB = WorldNormalVector(i, float3(0, 1, 0)), wN = WorldNormalVector(i, float3(0, 0, 1)); o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), dot(wn, wN)));
+            float3 wn = rock ? normalize(wn0 + tn * .9) : leaf ? wn0 : normalize(wn0 + UnityObjectToWorldDir(tn + float3(0, 1e-6, 0)) * length(tn) * .75 * (1 - sn));
+            o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), dot(wn, wN)));
             o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao;
         }
         void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + (o.Albedo + .01) * LitAt(p, i.worldPos.y - i.ty.z)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); }

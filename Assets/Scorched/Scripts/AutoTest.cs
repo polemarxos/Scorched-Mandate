@@ -52,7 +52,7 @@ namespace Scorched
                 yield return Burnt();
                 Set("cross", (9, 4, 0), (2, 3, 1), (3, 2, 0), (1, 6, 1)); g.StartBattle(5); Skip(700, new AI(g.S, 0, 300)); g.won = true; g.mode = Mode.End; yield return Shot("graph"); g.Demo(); g.H.page = 2; g.Scan(); yield return Shot("menu_saves"); g.H.page = 0; foreach (var f in g.saves.ToArray()) g.Forget(f); yield return Menus();
             }
-            if (sc == "tips") yield return Tips(); if (sc == "land") yield return Lands(); if (sc == "menus") yield return Menus(); if (sc == "online") yield return Online(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers(); if (sc == "films") yield return Films();
+            if (sc == "tips") yield return Tips(); if (sc == "land") yield return Lands(); if (sc == "menus") yield return Menus(); if (sc == "online") yield return Online(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers(); if (sc == "films") yield return Films(); if (sc == "moves") yield return Moves();
             if (sc == "all" || sc == "maps") foreach (var (m, n) in new[] { ("pass", 0), ("river", 1), ("cross", 3), ("ring", 5), ("isles", 6), ("ice6", 1), ("great8", 0), ("strait12", 4), ("giants16", 2) })
                 {
                     var d = MapDef.Of(m); var s = Enumerable.Range(0, d.Players).Select(i => (i == 0 ? 9 : 2, (n + i) % 7, i % 2)).ToArray(); Set(m, s); g.StartBattle(9); var me = new AI(g.S, 0, 300); Skip(40, me); yield return Run(1); yield return Shot("map_" + m + "_0"); Skip(m == "ring" ? 330 : 420, me); FindFight(); yield return Run(1.5f); yield return Shot("map_" + m + "_1"); if (d.bridges != null) { var b = d.Fold(d.bridges[1].x, d.bridges[1].z)[0]; Reveal(); g.GoTo(b.x, b.z); g.V.dist = 60; yield return Run(.6f); yield return Shot("map_" + m + "_2"); } Debug.Log($"[Test] {m} t {g.S.t:0} units {g.S.units.Count} houses held {g.S.blds.Count(b => b.d.neutral && b.inside != null)} errors {errors}");
@@ -206,6 +206,29 @@ namespace Scorched
                 var S = New(4, 84, 92, 20); var l = new System.Collections.Generic.List<int>(); for (int i = 0; i < 4; i++) { var u = S.AddU(i == 3 ? "irocket" : "conscript", 0, 78, 88 + i * 2); u.h = 1.57f; l.Add(u.id); } S.Move(0, l, 100, 92); yield return Run(.8f); yield return Strip("walk", .1f);
                 S = New(4, 84, 92, 30); var m = S.AddU("mauler", 0, 80, 92); m.h = -1.57f; S.Move(0, new[] { m.id }, 98, 92); yield return Strip("turn", .4f); var h = S.AddU("hornet", 0, 88, 92); h.y = h.d.alt; yield return Run(.2f); S.Kill(h, null); S.Kill(m, null); yield return Strip("fall", .25f);
             }
+            Hud.Off = false;
+        }
+        /// <summary>Close pictures of how everything moves: soldiers, wheels and tracks, barrels, the fallen, smoke and building sites.</summary>
+        IEnumerator Moves()
+        {
+            string only = Arg("-only", ""); bool Do(string n) => only == "" || only.Split(',').Contains(n);
+            IEnumerator Strip(string n, float gap, int c = 6) { for (int i = 0; i < c; i++) { yield return Run(gap, 1 / 60f); yield return Shot("mv_" + n + "_" + i); } }
+            Sim New(int a, float x, float z, float dist, string map = "basin") { Set(map, (9, a, 0), (2, 3, 1)); g.StartBattle(5); Reveal(); g.ai.Clear(); var S = g.S; foreach (var b in S.blds.Where(b => b.d.neutral).ToList()) S.Kill(b, null, true); S.props.RemoveAll(p => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < 500); S.ev.Clear(); g.sel.Clear(); Hud.Off = true; g.V.dist = dist; g.GoTo(x, z - dist * .16f - 1); return S; }
+            Ent Foe(Sim S, string k, float x, float z) { var u = S.AddU(k, 1, x, z); u.mhp = u.hp = 1e5f; u.emp = 1e9f; if (u.d.hover) u.y = u.d.alt; return u; }
+            if (Do("men"))
+            {
+                var S = New(4, 80, 92, 13); var l = new System.Collections.Generic.List<int>(); for (int i = 0; i < 6; i++) { var u = S.AddU(i == 2 ? "irocket" : i == 5 ? "commando" : "conscript", 0, 75.5f + i % 3 * 1.7f, 90.5f + i / 3 * 2.4f); u.h = 1.57f; l.Add(u.id); } yield return Run(1); yield return Shot("mv_wait"); S.Move(0, l, 96, 92); yield return Run(.9f); yield return Strip("run", .08f);
+                S.Stop(0, l); for (int i = 0; i < 6; i++) { var u = S.Get(l[i]); u.x = u.px = 77 + i % 3 * 2; u.z = u.pz = 90.5f + i / 3 * 2.4f; u.h = 1.57f; } Foe(S, "goliath", 90, 92); yield return Run(1.6f); yield return Strip("shoot", .13f, 12);
+                for (int i = 0; i < 6; i++) if (i != 1 && i != 3) S.Kill(S.Get(l[i]), null); yield return Strip("die", .14f); S = New(4, 80, 92, 15); for (int i = 0; i < 8; i++) { float a = i * .785f; S.AddU("conscript", 0, 80 + Mathf.Cos(a) * 2, 92 + Mathf.Sin(a) * 2); } yield return Run(.4f); foreach (var u in S.units.Where(u => u.d.ar == Ar.Inf).ToList()) S.Kill(u, null); g.V.Boom(80, 92, .8f); yield return Strip("thrown", .13f);
+            }
+            if (Do("cars"))
+            {
+                var S = New(4, 80, 92, 15); int k = 0; foreach (var n in new[] { "mauler", "apc", "atruck", "dozer" }) { var u = S.AddU(n, 0, 74, 86.5f + k++ * 3.4f); u.h = 1.57f; S.Move(0, new[] { u.id }, 94, 86.5f + (k - 1) * 3.4f); } yield return Run(1); yield return Strip("drive", .06f); S = New(0, 80, 92, 15); k = 0; foreach (var n in new[] { "mauler", "guntruck", "rockettruck" }) { var u = S.AddU(n, 0, 76, 88 + k++ * 4); u.h = 1.57f; S.Move(0, new[] { u.id }, 80, 110); } yield return Run(.5f); yield return Strip("steer", .15f);
+                S = New(4, 80, 92, 15); var m = S.AddU("mauler", 0, 78, 92); m.h = m.th = 1.57f; Foe(S, "goliath", 91, 92); while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 60f, 1 / 60f); yield return Shot("mv_gun_0"); for (int i = 1; i < 12; i++) { yield return Run(.05f, 1 / 60f); yield return Shot("mv_gun_" + i); }
+                S = New(4, 80, 92, 24); for (int i = 0; i < 6; i++) S.AddU("mauler", i % 2, 74 + i % 3 * 6, 88 + i / 3 * 7); yield return Run(.3f); foreach (var u in S.units.Where(u => u.k == "mauler").ToList()) S.Kill(u, null); yield return Strip("blown", .22f, 9); yield return Run(6, 1 / 20f); yield return Shot("mv_blown_end");
+            }
+            if (Do("site")) { var S = New(4, 80, 92, 30); var b = S.AddB("ifactory", 0, 76, 90, true); var c = S.AddB("ipower", 0, 88, 90, true); foreach (float q in new[] { .08f, .3f, .55f, .8f, .96f }) { b.prog = c.prog = q; for (int i = 0; i < 8; i++) { yield return Run(.05f); b.prog = c.prog = q; } yield return Shot("mv_site_" + Mathf.RoundToInt(q * 100)); } }
+            if (Do("smoke")) { var S = New(4, 88, 92, 40); for (int i = 0; i < 2; i++) { var u = S.AddU("rockettruck", 0, 72, 88 + i * 6); u.h = 1.57f; } var t = Foe(S, "goliath", 106, 92); S.Attack(0, S.units.Where(u => u.k == "rockettruck").Select(u => u.id).ToArray(), t.id); while (S.shots.Count == 0 && S.t < 12) yield return Run(1 / 30f); yield return Strip("smoke", .3f); }
             Hud.Off = false;
         }
         /// <summary>The powers of every country: the panel with all of them, the buttons on the right, and the new ones on an enemy base.</summary>
