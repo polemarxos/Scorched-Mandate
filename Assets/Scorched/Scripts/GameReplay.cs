@@ -17,7 +17,7 @@ namespace Scorched
         {
             var r = Rec; if (r == null || show != null || S == null || demo || r.end > 0 || S.tick < 15 * 60 || me < 0) return; try
             {
-                r.end = S.tick; r.me = me; r.won = S.winner >= 0 && S.P[me].team == S.winner; r.version = Application.version; r.when = DateTime.Now; Directory.CreateDirectory(RepFolder); string f = Path.Combine(RepFolder, r.when.ToString("yyyyMMdd-HHmmss") + ".replay"); File.WriteAllBytes(f, r.Save()); foreach (var o in Directory.GetFiles(RepFolder, "*.replay").OrderByDescending(q => q).Skip(20)) File.Delete(o);
+                r.end = S.tick; r.me = me; r.res = endAt < 0 && S.winner < 0 ? 0 : won ? 1 : 2; r.version = Application.version; r.when = DateTime.Now; Directory.CreateDirectory(RepFolder); string f = Path.Combine(RepFolder, r.when.ToString("yyyyMMdd-HHmmss") + ".replay"); File.WriteAllBytes(f, r.Save()); foreach (var o in Directory.GetFiles(RepFolder, "*.replay").OrderByDescending(q => q).Skip(20)) File.Delete(o);
             }
             catch (Exception e) { Debug.LogWarning("replay: " + e.Message); }
         }

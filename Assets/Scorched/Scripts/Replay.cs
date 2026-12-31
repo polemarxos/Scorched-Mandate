@@ -25,7 +25,7 @@ namespace Scorched
     /// </summary>
     public class Replay
     {
-        const int Magic = 0x31524d53; public Plan plan; public string version = ""; public int me, end; public bool won; public DateTime when = DateTime.Now; public readonly List<(int t, Order o)> orders = new List<(int, Order)>(); readonly List<(int t, uint h)> marks = new List<(int, uint)>(); public int at, mk; public bool off; /* the battle runs differently from the first time */
+        const int Magic = 0x31524d53; public Plan plan; public string version = ""; public int me, end, res; /* 0 left early, 1 won, 2 lost */ public DateTime when = DateTime.Now; public readonly List<(int t, Order o)> orders = new List<(int, Order)>(); readonly List<(int t, uint h)> marks = new List<(int, uint)>(); public int at, mk; public bool off; /* the battle runs differently from the first time */
         public const int Every = 450;
         // ---- writing it down
         /// <summary>An order that is carried out before the next step.</summary>
@@ -44,12 +44,12 @@ namespace Scorched
         }
         public byte[] Save()
         {
-            var m = new MemoryStream(); var h = new BinaryWriter(m); h.Write(Magic); h.Write(version); h.Write(Snap.Format()); h.Write(when.Ticks); h.Write(me); h.Write(end); h.Write(won); plan.Put(h); h.Flush(); using (var z = new DeflateStream(m, CompressionLevel.Fastest, true)) using (var w = new BinaryWriter(z)) { w.Write(orders.Count); foreach (var (t, o) in orders) { w.Write(t); o.Put(w); } w.Write(marks.Count); foreach (var (t, q) in marks) { w.Write(t); w.Write(q); } } return m.ToArray();
+            var m = new MemoryStream(); var h = new BinaryWriter(m); h.Write(Magic); h.Write(version); h.Write(Snap.Format()); h.Write(when.Ticks); h.Write(me); h.Write(end); h.Write(res); plan.Put(h); h.Flush(); using (var z = new DeflateStream(m, CompressionLevel.Fastest, true)) using (var w = new BinaryWriter(z)) { w.Write(orders.Count); foreach (var (t, o) in orders) { w.Write(t); o.Put(w); } w.Write(marks.Count); foreach (var (t, q) in marks) { w.Write(t); w.Write(q); } } return m.ToArray();
         }
         /// <summary>head: only what the list needs. Answers null when it is no replay. ok says whether this version of the game can play it.</summary>
         public static Replay Load(byte[] b, string version, bool head, out bool ok)
         {
-            ok = false; var m = new MemoryStream(b); var r = new BinaryReader(m); if (r.ReadInt32() != Magic) return null; var q = new Replay { version = r.ReadString() }; int f = r.ReadInt32(); q.when = new DateTime(r.ReadInt64()); q.me = r.ReadInt32(); q.end = r.ReadInt32(); q.won = r.ReadBoolean(); q.plan = Plan.Get(r); ok = q.version == version && f == Snap.Format(); if (head || !ok) return q;
+            ok = false; var m = new MemoryStream(b); var r = new BinaryReader(m); if (r.ReadInt32() != Magic) return null; var q = new Replay { version = r.ReadString() }; int f = r.ReadInt32(); q.when = new DateTime(r.ReadInt64()); q.me = r.ReadInt32(); q.end = r.ReadInt32(); q.res = r.ReadInt32(); q.plan = Plan.Get(r); ok = q.version == version && f == Snap.Format(); if (head || !ok) return q;
             using (var z = new BinaryReader(new DeflateStream(m, CompressionMode.Decompress))) { int n = z.ReadInt32(); for (int i = 0; i < n; i++) { int t = z.ReadInt32(); q.orders.Add((t, Order.Get(z))); } n = z.ReadInt32(); for (int i = 0; i < n; i++) { int t = z.ReadInt32(); q.marks.Add((t, z.ReadUInt32())); } } return q;
         }
     }
