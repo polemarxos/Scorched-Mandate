@@ -99,9 +99,28 @@ def rig(k):
                 rep[2]+=len(cen)
         if len(T)>1:out[q]=(idx.astype('<u2'),np.array(T,'<f4'))
     return out,rep
+BLD='ihq ipower isupply ibarracks ifactory iair iflak isilo iuplink rtunnel iammo idock'.split()
+def house(k):
+    out={};rep=[0,0,0]
+    for q,p in M[k]['p'].items():
+        P,l,n=comps(p,M[k]['s']);Y=np.frombuffer(base64.b64decode(p['Y']),'u1').reshape(-1,4);T=[[0]*8];idx=np.zeros(len(P),int);o=np.argsort(l,kind='stable');cut=np.searchsorted(l[o],np.arange(n+1));I=[o[cut[c]:cut[c+1]]for c in range(n)];lo=np.array([P[i].min(0)for i in I]);hi=np.array([P[i].max(0)for i in I]);ce=(lo+hi)/2;ex=hi-lo;ty=np.array([Y[i[0],0]for i in I])
+        def give(cs,row):T.append(row);[idx.__setitem__(I[c],len(T)-1)for c in cs]
+        for c in range(n):
+            if ty[c]==10 and len(I[c])>=60 and ex[c,1]<.07 and .25<ex[c,0]<1.2 and abs(ex[c,0]-ex[c,2])<.03: # a fan: thin blades on a dark round hole
+                b=[a for a in range(n)if a!=c and ty[a]==1 and np.hypot(ce[a,0]-ce[c,0],ce[a,2]-ce[c,2])<.04 and abs(ce[a,1]-ce[c,1])<.08 and ex[a,1]<.05 and max(ex[a,0],ex[a,2])<=ex[c,0]+.02]
+                if b:give(b,[6,ce[c,0],ce[c,1],ce[c,2],0,0,0,0]);rep[0]+=1
+        if k=='ihq'and q=='b':
+            d=[a for a in range(n)if np.hypot(ce[a,0]+2.16,ce[a,2]+1.62)<.22 and 3.7<ce[a,1]<4.3 and len(I[a])in(247,16,10)];assert len(d)==3,d;give(d,[5,-2.24,3.7,-1.77,0,0,0,0]);rep[1]+=1
+        if k=='ifactory'and q=='b':
+            d=[a for a in range(n)if abs(ce[a,0]-.215)<.08 and abs(ce[a,2]-2.38)<.05 and ex[a,0]<.4 and ce[a,1]>.9];assert len(d)==4,d;give(d,[7,0,0,0,0,0,0,0]);rep[2]+=1
+        if len(T)>1:out[q]=(idx.astype('<u2'),np.array(T,'<f4'))
+    return out,rep
 if __name__=='__main__':
     import pickle;R={}
     for k in dict.fromkeys(VEH):
         if k not in M:print('no',k);continue
         o,rep=rig(k);R[k]=o;print(k,'wheels',rep[0],'tracks',rep[1],'barrels',rep[2],{q:int((a[0]>0).sum())for q,a in o.items()},'steer',sum(1 for a in o.values()for t in a[1]if t[0]==2))
+    for k in BLD:
+        o,rep=house(k);print(k,'fans, dish, crane',rep)
+        if o:R[k]=o
     pickle.dump(R,open('page/rig.pkl','wb'))

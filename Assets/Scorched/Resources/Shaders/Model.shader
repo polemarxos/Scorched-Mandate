@@ -40,7 +40,9 @@ Shader "Scorched/Model"
         {
             if (_Sk > 1.5)
             {
-                if (a.x > 3.5) { p.z += d.w; p.y -= d.w * b.y; }
+                if (a.x > 6.5) p.x += d.z; // the crane of the factory
+                else if (a.x > 4.5) { float g = a.x > 5.5 ? d.y : d.x; p.xz = Turn(p.xz - a.yw, g) + a.yw; n.xz = Turn(n.xz, g); } // the dish on the headquarters, the fans
+                else if (a.x > 3.5) { p.z += d.w; p.y -= d.w * b.y; }
                 else if (a.x > .5)
                 {
                     float s = a.y < 0 ? d.x : d.y, r = -s / max(.05, b.x); float2 t = 0; if (a.x > 2.5) { float f = frac(-s / b.w); r = f * b.z; t = f * b.xy; }

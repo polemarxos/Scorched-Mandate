@@ -64,7 +64,7 @@ namespace Scorched
         // ---- roads and the shore, in one finer picture: asphalt, its broken line, ruts, distance to the coast
         void Roads(int N, float[] wd, bool wet)
         {
-            int R = N > 130 ? 4096 : 2048; float k = R / (float)N; var c = new Color32[R * R]; void Max(int i, int ch, float v) { byte b = (byte)(Mathf.Clamp01(v) * 255); if (ch == 0) { if (c[i].r < b) c[i].r = b; } else if (ch == 1) { if (c[i].g < b) c[i].g = b; } else if (c[i].b < b) c[i].b = b; }
+            int R = N > 130 && quality > 0 ? 4096 : 2048; float k = R / (float)N; var c = new Color32[R * R]; void Max(int i, int ch, float v) { byte b = (byte)(Mathf.Clamp01(v) * 255); if (ch == 0) { if (c[i].r < b) c[i].r = b; } else if (ch == 1) { if (c[i].g < b) c[i].g = b; } else if (c[i].b < b) c[i].b = b; }
             // from the water outwards, inside the sea
             if (wet) { var sd = new float[N * N]; for (int i = 0; i < sd.Length; i++) sd[i] = S.water[i] ? 99 : 0; Spread(sd, N); float D(int x, int z) => sd[Mathf.Clamp(z, 0, N - 1) * N + Mathf.Clamp(x, 0, N - 1)]; System.Threading.Tasks.Parallel.For(0, R, j => { for (int i = 0; i < R; i++) { float u = (i + .5f) / k - .5f, v = (j + .5f) / k - .5f; int x = Mathf.FloorToInt(u), z = Mathf.FloorToInt(v); float f = u - x, g = v - z, d = Mathf.Lerp(Mathf.Lerp(D(x, z), D(x + 1, z), f), Mathf.Lerp(D(x, z + 1), D(x + 1, z + 1), f), g); c[j * R + i].a = (byte)Mathf.Clamp(d / 16 * 255, 0, 255); } }); }
             void Way(List<Vector2> p, bool hard)
