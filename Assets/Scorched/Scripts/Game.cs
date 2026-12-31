@@ -198,7 +198,7 @@ namespace Scorched
         /// <summary>Do groups keep together? One switch for all of them, remembered.</summary>
         public static bool Pace { get => PlayerPrefs.GetInt("pace", 1) == 1; set => PlayerPrefs.SetInt("pace", value ? 1 : 0); }
         /// <summary>Whose the derricks were when we last looked.</summary>
-        public readonly Dictionary<int, int> oil = new Dictionary<int, int>();
+        public Dictionary<int, int> Oil { get { if (oilS != S) { oilS = S; oil.Clear(); } return oil; } } readonly Dictionary<int, int> oil = new Dictionary<int, int>(); Sim oilS;
         public List<Ent> Units() { var l = new List<Ent>(); foreach (int i in sel) { var e = S.Get(i); if (e != null && e.U && e.pl == me) l.Add(e); } return l; } static int[] Ids(List<Ent> l) => l.Select(e => e.id).ToArray();
         bool HasArm() { foreach (int i in sel) { var u = S.Get(i); if (u != null && u.U && u.d.w != null && u.d.w.arm) return true; } return false; }
         public Ent At(Vector2 m)
