@@ -13,11 +13,11 @@ namespace Scorched
         public Replay rec, show; public bool halt; public int seek = -1; readonly List<(int t, byte[] b, int at, int mk)> keep = new List<(int, byte[], int, int)>(); public class RepFile { public string path; public Replay r; public bool ok; } public List<RepFile> reps; bool mute => demo || me < 0;
         static string RepFolder => Path.Combine(Application.persistentDataPath, "replays"); public Replay Rec => net != null && net.S == S && net.S != null ? net.rec : rec;
         /// <summary>Puts the battle on the disk, at its end or when the player leaves it. The last twenty are kept.</summary>
-        public void Keep()
+        public void Keep(bool over = false)
         {
             var r = Rec; if (r == null || show != null || S == null || demo || r.end > 0 || S.tick < 15 * 60 || me < 0) return; try
             {
-                r.end = S.tick; r.me = me; r.res = endAt < 0 && S.winner < 0 ? 0 : won ? 1 : 2; r.version = Application.version; r.when = DateTime.Now; Directory.CreateDirectory(RepFolder); string f = Path.Combine(RepFolder, r.when.ToString("yyyyMMdd-HHmmss") + ".replay"); File.WriteAllBytes(f, r.Save()); foreach (var o in Directory.GetFiles(RepFolder, "*.replay").OrderByDescending(q => q).Skip(20)) File.Delete(o);
+                r.end = S.tick; r.me = me; r.res = over ? won ? 1 : 2 : S.winner < 0 ? 0 : S.P[me].team == S.winner ? 1 : 2; r.version = Application.version; r.when = DateTime.Now; Directory.CreateDirectory(RepFolder); string f = Path.Combine(RepFolder, r.when.ToString("yyyyMMdd-HHmmss") + ".replay"); File.WriteAllBytes(f, r.Save()); foreach (var o in Directory.GetFiles(RepFolder, "*.replay").OrderByDescending(q => q).Skip(20)) File.Delete(o);
             }
             catch (Exception e) { Debug.LogWarning("replay: " + e.Message); }
         }
