@@ -40,7 +40,7 @@ namespace Scorched
                 case "armor": Sooner("goliath", "behemoth", "rampart"); More(n.aiFac, 1.4f, "mauler", "goliath", "behemoth", "rampart"); break;
                 case "air": Sooner("hornet"); More(n.aiAir, 1.5f, "hornet", "jet"); n.pilot *= 1.1f; break;
                 case "rocket": Sooner("rockettruck", "stormrack", "longbow", "siege"); More(n.aiFac, 1.5f, "rockettruck", "stormrack", "longbow", "siege"); n.swCd *= .8f; break;
-                case "inf": More(n.aiBar, 1.5f, "conscript", "irocket", "commando"); break;
+                case "inf": More(n.aiBar, 1.5f, "conscript", "irocket", "commando", "sniper"); break;
                 case "def": Sooner("aegis"); n.gunRg += 3; n.bldHp *= 1.25f; break;
                 case "drone": Sooner("falcon"); break;
                 case "eco": n.fast *= .86f; n.stock *= 1.3f; break;
@@ -55,12 +55,12 @@ namespace Scorched
         {
             if (n.doc == 0) return; float Rd(float v) => (float)Math.Round(v / 10) * 10; foreach (var d in u.Values)
             {
-                bool tank = d.ar == Ar.Tank && !d.sup && !d.ship, plane = d.fly && !d.sup, inf = d.ar == Ar.Inf && !d.hero, art = d.w != null && !d.sup && !d.ship && (d.w.fx == Fx.Arc || d.w.arm); float cost = 1, hp = 1, time = 1; switch (n.dt)
+                bool tank = d.ar == Ar.Tank && !d.sup && !d.ship, plane = d.fly && !d.sup, inf = d.ar == Ar.Inf, art = d.w != null && !d.sup && !d.ship && (d.w.fx == Fx.Arc || d.w.arm); float cost = 1, hp = 1, time = 1; switch (n.dt)
                 {
                     case "armor": if (tank) { cost = .92f; hp = 1.07f; time = .9f; } else if (plane) cost = 1.25f; break;
                     case "air": if (plane && d.w != null) { cost = .8f; hp = 1.1f; time = .8f; if (d.ammo > 0) d.ammo++; } else if (tank) cost = 1.06f; break;
                     case "rocket": if (art) { cost = .8f; d.w.rg = (float)Math.Round(d.w.rg * 1.1f); d.w.rate *= .9f; } else if (tank) cost = 1.05f; break;
-                    case "inf": if (inf) { cost = .9f; hp = 1.12f; d.sp *= 1.1f; } else if (d.hero) d.hcd *= .7f; else if (d.id == "apc") cost = .75f; else if (tank) cost = 1.1f; break;
+                    case "inf": if (inf) { cost = .9f; hp = 1.12f; d.sp *= 1.1f; } else if (d.id == "apc") cost = .75f; else if (tank) cost = 1.1f; break;
                     case "def": if (d.id == "aegis" || d.id == "cdrone" || d.id == "flaktrack") { cost = .85f; if (d.id == "aegis") { d.w.rga = (float)Math.Round(d.w.rga * 1.25f); d.icept *= 1.3f; } } else if (!d.fly && !d.sup) d.sp *= .93f; break;
                     case "drone": if (d.drone && !d.sup) { cost = .72f; hp = 1.3f; time = .8f; } else if (d.id == "radar" || d.id == "cdrone" || d.id == "ewar") cost = .75f; else if (tank) hp = .96f; break;
                     case "eco": if (d.id == "itruck") d.carry *= 1.25f; if (d.w != null && !d.sup) { cost = .95f; hp = .94f; } break;

@@ -33,7 +33,7 @@ namespace Scorched
         {
             var u = scout != 0 ? S.Get(scout) : null; if (found) { scout = 0; return; } if (u == null || u.hp <= 0 || u.box != 0)
             {
-                scout = 0; if (t < 30 || t < scT) return; u = null; foreach (var q in mu) if (q.d.w != null && !q.d.fly && !q.d.ship && !q.d.hero && !q.d.sup && q.box == 0 && !q.cp && q.d.w.min <= 0 && q.d.cost / q.d.num < 900 && !duty.ContainsKey(q.id) && !hurt.ContainsKey(q.id) && (q.ord.k == O.Idle || q.ord.k == O.AMove) && (u == null || q.d.sp > u.d.sp)) u = q; if (u == null) return; scout = u.id; scT = t + 40;
+                scout = 0; if (t < 30 || t < scT) return; u = null; foreach (var q in mu) if (q.d.w != null && !q.d.fly && !q.d.ship && !q.d.sup && q.box == 0 && !q.cp && q.d.w.min <= 0 && q.d.cost / q.d.num < 900 && !duty.ContainsKey(q.id) && !hurt.ContainsKey(q.id) && (q.ord.k == O.Idle || q.ord.k == O.AMove) && (u == null || q.d.sp > u.d.sp)) u = q; if (u == null) return; scout = u.id; scT = t + 40;
             }
             if (u.ord.k == O.Idle || Hy(u.ord.gx - ex, u.ord.gz - ez) > 8 && Hy(u.ord.x - ex, u.ord.z - ez) > 8) S.Move(pl, One(u), ex, ez);
         }

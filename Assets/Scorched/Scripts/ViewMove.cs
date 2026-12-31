@@ -13,18 +13,18 @@ namespace Scorched
         {
             if (r.clip != clip) { r.from = r.frame; r.mix = r.clip < 0 ? 0 : 1; r.clip = clip; } r.mix = Mathf.Max(0, r.mix - dt / .16f); r.frame = clip + frame; float k = 1 - r.mix; return new Vector4(r.from, r.frame, k * k * (3 - 2 * k), 1);
         }
-        static bool Tube(string k) => k == "irocket" || k == "shade";
+        static bool Tube(string k) => k == "irocket";
         /// <summary>What a soldier is doing right now, as a frame of his skeleton.</summary>
         void Man(Ent u, Rec r, ref Art.Look o, float dt)
         {
-            bool mv = u.mv > .4f; r.shot += dt; r.still = mv ? 0 : r.still + dt; r.aim = u.tg != 0 || u.hold > S.t || r.shot < .4f ? 1.4f : Mathf.Max(0, r.aim - dt); r.knee = false;
-            if (u.para > 0) { o.mv = Blend(r, Clip.Hang, Mathf.Repeat(T * .32f + u.id * .37f, 1) * 16, dt); return; } if (u.jt > 0) { o.mv = Blend(r, Clip.Jump, 0, dt); return; }
+            bool mv = u.mv > .4f; r.shot += dt; r.still = mv ? 0 : r.still + dt; r.aim = u.tg != 0 || r.shot < .4f ? 1.4f : Mathf.Max(0, r.aim - dt); r.knee = false;
+            if (u.para > 0) { o.mv = Blend(r, Clip.Hang, Mathf.Repeat(T * .32f + u.id * .37f, 1) * 16, dt); return; }
             if (mv) { bool run = u.mv > 1.5f; r.w += u.mv * dt / (run ? 2f : 1f); o.mv = Blend(r, run ? Clip.Run : Clip.Walk, Mathf.Repeat(r.w, 1) * 16, dt); r.load = 0; return; }
             if (r.aim > 0)
             {
                 bool tube = Tube(u.k); if (tube && r.load <= 0 && r.shot > .4f && r.shot < 1 && u.cd > 1) { r.load = Mathf.Min(2.2f, u.cd - .2f); r.loadT = 0; }
                 if (r.load > 0) { r.loadT += dt; if (r.loadT < r.load) { o.mv = Blend(r, Clip.Load, r.loadT / r.load * 24, dt); return; } r.load = 0; }
-                r.knee = !tube && !u.d.hero && r.still > .7f && u.id * 7 % 10 < 5; o.mv = Blend(r, r.knee ? Clip.Kneel : Clip.Fire, Mathf.Min(8, r.shot * (tube ? 13 : 28)), dt); return;
+                r.knee = !tube && r.still > .7f && u.id * 7 % 10 < 5; o.mv = Blend(r, r.knee ? Clip.Kneel : Clip.Fire, Mathf.Min(8, r.shot * (tube ? 13 : 28)), dt); return;
             }
             o.mv = Blend(r, Clip.Idle, Mathf.Repeat((T + u.id * 1.73f) / (6 + u.id % 5 * .9f), 1) * 32, dt);
         }

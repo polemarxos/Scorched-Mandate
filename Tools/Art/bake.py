@@ -47,7 +47,7 @@ def worker(p,M):
     f.on('chest',lambda:(rbox((0,-.115,1.24),(.33,.045,.42),vm,.02),rbox((0,.125,1.24),(.33,.045,.42),vm,.02),rbox((0,-.142,1.20),(.33,.008,.045),wm,.003),rbox((0,.152,1.20),(.33,.008,.045),wm,.003)))
     f.on('head',lambda:(lathe([(.15,-.012),(.132,.0),(.128,.05),(.09,.10),(0,.125)],hm,(0,-.01,1.615),(.05,0,0),24),rbox((0,-.145,1.605),(.18,.08,.012),hm,.004)))
     place(lambda:(rbox((0,0,0),(.46,.34,.30),M['wood'],.012),[rbox((q,0,0),(.035,.355,.315),p.b,.004)for q in(-.17,.17)]),(-.001,-.40,1.10),(0,0,0));f.clear()
-H2=dict(worker=(worker,'gr',6000),conscript=(rifleman,'gr',4200),irocket=(rocketeer,'gr',4200),commando=(commando2,'gr',4400),nightjar=(nightjar,'us',6500),lotus=(lotus,'cn',6500),bear=(bear,'ru',7000),kara=(kara,'tr',6500),hermes=(hermes,'gr',7000),shade=(shade,'ir',6500),raven=(raven,'il',7000))
+H2=dict(worker=(worker,'gr',6000),conscript=(rifleman,'gr',4200),irocket=(rocketeer,'gr',4200),commando=(commando2,'gr',4400),sniper=(nightjar,'us',6500))
 GLOBAL_SCALE=1.05
 
 # the pose of a skeleton without moving the thousands of points of the body, and with feet that can point down
@@ -70,9 +70,9 @@ def full(p):
 CL=dict(run=(0,17),walk=(17,17),idle=(34,33),fire=(67,9),kfire=(76,9),load=(85,25),die=(110,14),die2=(124,14),die3=(138,14),hang=(152,17),jump=(169,1))
 def clips(key):
     """(pose, place of the weapon, the whole body) for every frame. The order is CL, the game knows the same numbers"""
-    a=full(AIMP);rif=key in('conscript','commando','nightjar','kara','raven');low=full(LOW);gl=Matrix.Translation((-.15,-.27,1.05))@Euler((-.32,0,.72)).to_matrix().to_4x4();gun=GUN['aim'];I4=Matrix();F=[]
+    a=full(AIMP);rif=key in('conscript','commando','sniper');low=full(LOW);gl=Matrix.Translation((-.15,-.27,1.05))@Euler((-.32,0,.72)).to_matrix().to_4x4();gun=GUN['aim'];I4=Matrix();F=[]
     T=lambda x,y,z:Matrix.Translation((x,y,z))
-    ag=T(-.115,-.27,1.27)@Matrix.Rotation(.18,4,'Z');aim,am=(full(AIM),ag)if key in('commando','raven','kara')else(a,gun);rest,rm=(low,gl)if rif else(a,gun);work=key=='worker'
+    ag=T(-.115,-.27,1.27)@Matrix.Rotation(.18,4,'Z');aim,am=(full(AIM),ag)if key in('commando',)else(a,gun);rest,rm=(low,gl)if rif else(a,gun);work=key=='worker'
     def leg(s,stance,front,back,lift,z0=.09):
         s%=1
         if s<stance:
@@ -88,7 +88,7 @@ def clips(key):
     for i in range(33): # waiting: breathes, shifts its weight, looks around
         t=i/32;ph=2*pi*t;br=sin(ph*2);sh=sin(ph);look=0 if work else .55*(ez(min(1,max(0,(t-.12)/.1)))-ez(min(1,max(0,(t-.36)/.1))))-.6*(ez(min(1,max(0,(t-.55)/.12)))-ez(min(1,max(0,(t-.84)/.1))))
         m=T(.010*sh,0,.007*br)@Matrix.Rotation(.02*sh,4,'Z');p=mix(rest,rest,0);p['hands']=mv(rest['hands'],m);p['lean']=rest['lean']-.012*br;p['twist']=rest['twist']+.05*look;p['head']=(rest['head'][0]+.03*sin(ph*2+1),rest['head'][1]+look);d=rest['dirs']['hip'];p['dirs']={'hip':(d[0]+.018*sh,d[1],d[2]-.004*abs(sh))};F.append((p,m@rm,I4))
-    tube=key in('irocket','shade','bear')
+    tube=key in('irocket',)
     def shot(base,bm):
         for i in range(9):
             q=(0,1,.72,.46,.27,.14,.06,.02,0)[i]*(1.7 if tube else 1);pv=Vector(base['hands']['R'][0])+Vector((0,.2,.05));m=Matrix.Translation(pv)@Matrix.Rotation(-.055*q,4,'X')@Matrix.Translation(-pv)@T(0,.032*q,.006*q);p=mix(base,base,0);p['hands']=mv(base['hands'],m);p['lean']=base['lean']-.05*q;d=base['dirs']['hip'];p['dirs']={'hip':(d[0],d[1]+.012*q,d[2]-.008*q)};F.append((p,m@bm,I4))
@@ -127,7 +127,7 @@ def bake(key):
     R={p.a.name:(.25,5),p.b.name:(.5,5),p.acc.name:(.75,5),M['shell'].name:(.5,0),p.k.name:(0,10),p.s.name:(0,1),p.lens.name:(0,8),p.g.name:(0,10)}
     if key=='lotus':R[p.a.name]=(0,5)
     if key=='shade':R[M['net'].name]=(.75,5)
-    if key=='nightjar':R[M['net'].name]=(.5,5)
+    if key=='sniper':R[M['net'].name]=(.5,5)
     bpy.context.view_layer.update();obs=[o for o in S.objects if o.type in('MESH','CURVE')and o not in(f.body,f.arm)and'bone'in o]
     dg=bpy.context.evaluated_depsgraph_get();E=[]
     for o in obs:me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world);E.append((o,me,sum(len(q.vertices)-2 for q in me.polygons)))

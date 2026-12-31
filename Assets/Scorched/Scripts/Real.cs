@@ -19,6 +19,7 @@ namespace Scorched
         {
             ["us"] = new[]
             {
+                new Fact("sniper", "Sniper Team", 0, 0, 2, "Mk 22 PSR", 1.5f),
                 new Fact("wildj", "EA-18G Growler", 15, 1900, 2, "2 × AGM-88E AARGM", 130), new Fact("cdrone", "M-LIDS", 0, 0, 0, "Coyote Block 2", 0),
                 new Fact("recon", "MQ-1C Gray Eagle", 1.6f, 280, 0, null), new Fact("atruck", "HEMTT Ammunition", 17.6f, 100, 2, null),
                 new Fact("irocket", "Javelin Team", 0, 0, 2, "FGM-148 Javelin", 2.5f, 1.05f), new Fact("dozer", "D7R Bulldozer", 0, 0, 1, null), new Fact("itruck", "HEMTT", 17.6f, 100, 2, null), new Fact("apc", "M1126 Stryker", 16.5f, 97, 11, "12.7 mm M2", 2),
@@ -29,6 +30,7 @@ namespace Scorched
             },
             ["cn"] = new[]
             {
+                new Fact("sniper", "Sniper Team", 0, 0, 2, "QBU-202", 1.2f),
                 new Fact("wildj", "J-16D", 0, 0, 2, "2 × YJ-91", 110), new Fact("cdrone", "LW-30", 0, 0, 0, "30 kW laser", 0),
                 new Fact("recon", "BZK-005", 1.3f, 210, 0, null),
                 new Fact("irocket", "HJ-12 Team", 0, 0, 2, "HJ-12", 4, 1.02f), new Fact("apc", "ZBL-08", 21, 100, 10, "30 mm", 4), new Fact("mauler", "Type 96A", 42.8f, 65, 3, "125 mm ZPT-98", 3, .98f), new Fact("goliath", "Type 99A", 55, 76, 3, "125 mm ZPT-98A", 5, 1.03f),
@@ -38,6 +40,7 @@ namespace Scorched
             },
             ["ru"] = new[]
             {
+                new Fact("sniper", "Sniper Team", 0, 0, 2, "SV-98", 1),
                 new Fact("wildj", "Su-35S", 19, 2500, 1, "2 × Kh-31P", 110), new Fact("ewar", "Krasukha-4", 0, 0, 0, null, 0), new Fact("cdrone", "Tigr with Yolka", 0, 0, 0, "Yolka interceptor drones", 0),
                 new Fact("recon", "Orlan-10", 0, 150, 0, null), new Fact("atruck", "KamAZ Ammunition", 0, 95, 2, null),
                 new Fact("irocket", "Kornet Team", 0, 0, 2, "9M133 Kornet", 5.5f, 1.05f), new Fact("dozer", "BAT-2", 39.7f, 60, 2, null), new Fact("itruck", "KamAZ-6350", 0, 95, 2, null), new Fact("apc", "BTR-82A", 15.4f, 80, 10, "30 mm 2A72", 4), new Fact("mauler", "T-72B3M", 46.5f, 65, 3, "125 mm 2A46M-5", 5, 1), new Fact("goliath", "T-90M", 48, 60, 3, "125 mm 2A46M-5", 5, 1.03f), new Fact("behemoth", "BMPT Terminator", 48, 60, 5, "2 × 30 mm 2A42, 4 × Ataka", 6, 1),
@@ -47,6 +50,7 @@ namespace Scorched
             },
             ["tr"] = new[]
             {
+                new Fact("sniper", "Sniper Team", 0, 0, 2, "JNG-90 Bora", 1.2f),
                 new Fact("wildj", "F-16C with HARM", 8.9f, 2120, 1, "2 × AGM-88 HARM", 110), new Fact("ewar", "Koral", 0, 0, 0, null, 0), new Fact("cdrone", "İHTAR", 0, 0, 0, null, 0),
                 new Fact("recon", "Bayraktar Gözcü", 0, 0, 0, null),
                 new Fact("irocket", "OMTAS Team", 0, 0, 2, "OMTAS", 4, 1.02f), new Fact("dozer", "TOSUN", 0, 0, 2, null), new Fact("apc", "ACV-15", 14, 65, 11, "12.7 mm", 2), new Fact("guntruck", "Otokar Cobra II", 13, 110, 10, "12.7 mm", 2), new Fact("mauler", "Leopard 2A4", 55.2f, 72, 4, "120 mm L/44", 4, 1), new Fact("goliath", "Altay T1", 65, 65, 4, "120 mm L/55", 4, 1.05f),
@@ -56,6 +60,7 @@ namespace Scorched
             },
             ["gr"] = new[]
             {
+                new Fact("sniper", "Sniper Team", 0, 0, 2, "Kefefs", 0.8f),
                 new Fact("wildj", "F-16C Block 52+", 8.9f, 2120, 1, "2 × AGM-88 HARM, ASPIS II", 110), new Fact("cdrone", "Kentavros", 0, 0, 0, null, 0),
                 new Fact("recon", "Orbiter 3", 0, 130, 0, null),
                 new Fact("irocket", "Kornet-E Team", 0, 0, 2, "9M133 Kornet-E", 5.5f, 1.05f), new Fact("apc", "Leonidas II", 14.8f, 70, 10, "12.7 mm M2", 2), new Fact("mauler", "Leopard 2A4 GR", 55.2f, 72, 4, "120 mm L/44", 4, 1), new Fact("goliath", "Leopard 2A6 HEL", 62.3f, 70, 4, "120 mm L/55", 5, 1.06f),
@@ -65,6 +70,7 @@ namespace Scorched
             },
             ["ir"] = new[]
             {
+                new Fact("sniper", "Sniper Team", 0, 0, 2, "AM-50 Sayyad", 1.5f),
                 new Fact("wildt", "Hormuz-1 Launcher", 0, 0, 0, "Hormuz-1", 300), new Fact("ewar", "Cobra V8", 0, 0, 0, null, 0), new Fact("cdrone", "Majid AD-08", 0, 0, 0, "8 × AD-08", 8),
                 new Fact("recon", "Mohajer-6", .7f, 200, 0, null),
                 new Fact("irocket", "Toophan Team", 0, 0, 3, "Toophan", 3.8f, 1), new Fact("apc", "Boragh", 13, 65, 11, "12.7 mm DShK", 2), new Fact("guntruck", "Safir Jeep", 2, 100, 3, "12.7 mm", 2), new Fact("mauler", "T-72S", 44.5f, 60, 3, "125 mm 2A46M", 4, .98f), new Fact("goliath", "Karrar", 51, 70, 3, "125 mm 2A46M", 5, 1.02f),
@@ -73,6 +79,7 @@ namespace Scorched
             },
             ["il"] = new[]
             {
+                new Fact("sniper", "Sniper Team", 0, 0, 2, "HTR 2000", 1.2f),
                 new Fact("wildt", "Harpy Launcher", 0, 0, 0, "IAI Harpy", 200), new Fact("ewar", "Scorpius-G", 0, 0, 0, null, 0), new Fact("cdrone", "Drone Dome", 0, 0, 0, "laser", 0),
                 new Fact("recon", "Hermes 900", 1.1f, 220, 0, null),
                 new Fact("irocket", "Spike Team", 0, 0, 2, "Spike LR2", 5.5f, 1.06f), new Fact("dozer", "Caterpillar D9R", 62, 11, 2, null), new Fact("apc", "Eitan", 35, 90, 12, "12.7 mm / 30 mm", 2), new Fact("mauler", "Merkava Mk 4", 65, 64, 4, "120 mm MG253", 4, 1.02f), new Fact("goliath", "Namer", 60, 60, 3, "30 mm Mk 44, 2 × Spike", 5.5f, .96f), new Fact("rampart", "Merkava Mk 4M Trophy", 65, 64, 4, "120 mm MG253, LAHAT", 6, 1.02f),

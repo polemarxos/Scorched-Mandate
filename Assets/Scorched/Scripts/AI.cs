@@ -53,12 +53,12 @@ namespace Scorched
             float navy = 0; int ships = 0; foreach (var u in mu) if (u.d.ship) { navy += u.d.cost; ships++; }
             // the fleet: first other ships and shipyards, then whatever stands near the coast
             if (ships > 0 && t > navT) { navT = t + 12; foreach (var u in mu) if (u.d.ship && u.d.w != null && u.ord.k == O.Idle) { Ent q = null; float bd = 1e9f; void Look(Ent e, float w) { float d = Hy(e.x - u.x, e.z - u.z) * w; if (d < bd) { bd = d; q = e; } } foreach (var e in S.units) if (e.d.ship && S.Foe(e.pl, pl) && S.Sees(pl, e)) Look(e, .5f); if (ships >= 2 || go) foreach (var b in S.blds) if (S.Foe(b.pl, pl) && !b.d.neutral && Kn(b)) Look(b, b.k == "idock" ? .4f : 1); if (q != null) S.Move(pl, One(u), q.x, q.z, true); else if (ships >= 2 || go) S.Move(pl, One(u), ex, ez, true); } }
-            bool makes = false; foreach (var b in me) if (b.prog >= 1 && Array.IndexOf(b.d.mk, P.nat.sup) >= 0) makes = true; bool sv = P.rank >= 5 && makes && !S.SupAlive(pl, false);
+            bool makes = false; foreach (var b in me) if (b.prog >= 1 && Array.IndexOf(b.d.mk, P.nat.sup) >= 0) makes = true; bool sv = P.rank >= 5 && makes && !S.SupAlive(pl);
             // radar hunters, jammers and the vehicle against drones: one at a time, and the money for it is put aside
             if (t > spec && val > 3000) foreach (var b in me) { if (b.prog < 1 || b.make.Count > 1 || (b.k == "iair") != (Array.IndexOf(P.nat.air, "wildj") >= 0 && All("wildj") < 1 && t > 400 && P.rank >= 2)) continue; string x = Special(b, t); if (x == null || P.rank < Sim.RankOf(P, x)) continue; float c = P.U[x].cost; if (Spare() >= c) { if (S.Train(pl, b.id, x)) spec = t + 80; } else save += c * .7f; break; }
             foreach (var b in me)
             {
-                if (b.prog < 1 || b.d.mk.Length == 0 || b.make.Count >= (P.money > 6000 ? 3 : 1)) continue; if (b.k == "ibarracks" && P.rank >= Sim.RankOf(P, P.nat.hero) && !S.SupAlive(pl, true) && t > 240 && Spare() >= P.U[P.nat.hero].cost) { S.Train(pl, b.id, P.nat.hero); continue; } if (b.k == "ifactory" && t > 200 && All("radar") < (t > 420 ? 2 : 1) && Spare() >= P.U["radar"].cost + 600) { S.Train(pl, b.id, "radar"); continue; }
+                if (b.prog < 1 || b.d.mk.Length == 0 || b.make.Count >= (P.money > 6000 ? 3 : 1)) continue; if (b.k == "ifactory" && t > 200 && All("radar") < (t > 420 ? 2 : 1) && Spare() >= P.U["radar"].cost + 600) { S.Train(pl, b.id, "radar"); continue; }
  string k = b.k == "ibarracks" ? Roll(P.nat.aiBar, late) : b.k == "ifactory" ? Roll(P.nat.aiFac, late) : b.k == "iair" ? Roll(P.nat.aiAir, late) : b.k == "idock" ? navy < 9000 ? P.rank >= 3 && S.R() < .35f ? "destroyer" : P.rank >= 2 && S.R() < .6f ? "frigate" : "boat" : null : null; if (k == "aegis" && All(k) >= 4) k = "mauler"; if (k == "apc" && All(k) >= 2) k = "mauler";
                 if (sv) { float c = P.U[P.nat.sup].cost; if (Array.IndexOf(b.d.mk, P.nat.sup) >= 0 && P.money >= c) { S.Train(pl, b.id, P.nat.sup); continue; } if (P.money < c + 1200 && mv > 4500) continue; } if (k != null && Spare() >= P.U[k].cost && !(S.surv != null && mv > 13000 + 1300 * S.surv.wave)) S.Train(pl, b.id, k); // in survival nobody marches off, so the army needs a limit
             }
@@ -78,23 +78,15 @@ namespace Scorched
             // planes against radar: two at the nearest one that transmits
             { var W = mu.FindAll(u => u.k == "wildj" && u.air == 0 && u.ammo >= 2 && u.ord.k == O.Idle); if (W.Count > 0) { Ent q = null; float bd = S.N * .8f; foreach (var e in S.units) if (S.Hears(pl, e)) { float d = Hy(e.x - hx, e.z - hz); if (d < bd) { bd = d; q = e; } } if (q != null) S.Attack(pl, Ids(W), q.id); } }
             var J = mu.FindAll(u => u.d.fly && !u.d.hover && !u.d.w.arm && u.air == 0 && u.ammo >= 2 && u.ord.k == O.Idle); if (J.Count >= 2) { Ent q = null; foreach (var u in S.units) if (S.Foe(u.pl, pl) && !u.d.fly && u.d.ar != Ar.Inf && S.Sees(pl, u) && Hy(u.x - hx, u.z - hz) < S.N * .8f && (q == null || u.d.cost > q.d.cost)) q = u; if (q == null) foreach (var b in S.blds) if (b.pl == target && !b.d.neutral && b.d.gun == null && Kn(b)) { q = b; break; } if (q != null) S.Attack(pl, Ids(J), q.id); }
-            // the hero
-            foreach (var h in mu) if (h.d.hero && h.hc <= 0)
-                {
-                    Ent q = null; float qs = 0; bool seen = h.d.hab == "mark" || h.d.hab == "hack" || h.d.hab == "hive"; if (seen) { foreach (var u in S.units) if (S.Foe(u.pl, pl) && !u.d.fly && u.d.ar != Ar.Inf && !(h.d.hab == "hack" && u.d.sup) && S.Sees(pl, u) && S.Dist(h, u) < h.d.hrg - 1 && u.d.cost > qs) { qs = u.d.cost; q = u; } if (q == null && h.d.hab == "hive") foreach (var b in S.blds) if (S.Foe(b.pl, pl) && S.Vis(pl, b.x, b.z) && S.Dist(h, b) < 28) q = b; if (q != null) S.HeroAb(pl, h.id, q.x, q.z); continue; }
-                    if (h.d.hself) { int foes = 0; foreach (var u in S.units) if (S.Foe(u.pl, pl) && S.Sees(pl, u) && Hy(u.x - h.x, u.z - h.z) < 18) foes++; if (foes > 2 && t - h.hitT < 4 || foes > 5) S.HeroAb(pl, h.id, h.x, h.z); continue; }
-                    if (h.d.hab == "jump") { if (go) foreach (var b in S.blds) if (S.Foe(b.pl, pl) && !b.d.neutral && S.Dist(h, b) < 22 && S.Dist(h, b) > 5 && Kn(b)) { q = b; break; } if (q != null) S.HeroAb(pl, h.id, q.x, q.z); }
-                    else if (go) { var u = army.Find(a => !a.d.fly && a != h && Hy(a.x - fx, a.z - fz) < 45 && Hy(a.x - h.x, a.z - h.z) > 30); if (u != null) S.HeroAb(pl, h.id, u.x + 2, u.z + 2); }
-                }
             // big weapons and powers
             Ent sw = null; foreach (var b in me) if (b.d.sw != null && b.prog >= 1 && b.sw <= 0) sw = b; if (sw != null && !P.low && P.ammo >= P.nat.swCost) { var q = Best(9, false); if (q != null) S.Super(pl, sw.id, q.x, q.z); }
             if (P.pts > 0) { var L = new List<Pw>(); foreach (var a in P.nat.pw) if (P.rank >= a.rank && P.Ab(a.id) < a.lv) L.Add(a); L.Sort((a, b) => b.rank.CompareTo(a.rank)); if (L.Count > 0 && (P.rank >= 5 || L[0].rank >= 3 || P.rank < 3 || P.pts > 1)) S.Learn(pl, (L[0].rank == 5 ? L[0] : L[(int)(S.R() * Math.Min(3, L.Count))]).id); }
             foreach (var a in P.nat.pw)
             {
-                if (P.Ab(a.id) == 0 || P.Cd(a.id) > 0 || t < nab || P.ammo < a.Cost + (t - P.alarm < 5 ? 200 : K[8]) || launch && a.rank > 2 && P.ammo < P.nat.swCost + a.Cost) continue; bool g = false; float X = 0, Z = 0; void To(Ent e) { if (e == null) return; g = true; X = e.x; Z = e.z; }
+                if (P.Ab(a.id) == 0 || P.Cd(a.id) > 0 || t < nab || P.ammo < a.Cost + (t - P.alarm < 5 ? 200 : K[8]) || launch && a.rank > 2 && P.ammo < P.nat.swCost + a.Cost) continue; bool g = false; float X = 0, Z = 0; void To(Ent e) { if (e == null || !S.Vis(pl, e.x, e.z)) return; g = true; X = e.x; Z = e.z; }
                 switch (a.ty)
                 {
-                    case "arty": case "strike": case "carpet": case "storm": case "heavy": case "prec": case "raid": case "ball": case "line": case "cruise": case "isk": case "hyps": case "mop": To(Best(8, true)); break; case "cyber": if (go) To(Best(14, true)); break; case "jam": if (go || t - P.alarm < 4) To(Best(10, true)); break; case "guns": To(Best(8, false)); break; case "cash": g = true; break; case "fort": g = t - P.alarm < 3; break; case "scan": if (go) { g = true; X = fx; Z = fz; } break;
+                    case "arty": case "strike": case "carpet": case "storm": case "heavy": case "prec": case "raid": case "ball": case "line": case "cruise": case "isk": case "hyps": case "mop": To(Best(8, true, true)); break; case "cyber": if (go) To(Best(14, true, true)); break; case "jam": if (go || t - P.alarm < 4) To(Best(10, true, true)); break; case "guns": To(Best(8, false, true)); break; case "cash": g = true; break; case "fort": g = t - P.alarm < 3; break; case "scan": if (go) { g = true; X = fx; Z = fz; } break;
                     case "boost": case "fix": case "dome": { var F = army.FindAll(u => t - u.hitT < 3); if (F.Count > 4) To(F[F.Count / 2]); break; } case "mines": if (t - P.alarm < 5) { g = true; X = P.ax + (fx - hx) * .06f; Z = P.az + (fz - hz) * .06f; } break; case "drop": case "hole": if (go) { var u = army.Find(q => !q.d.fly && Hy(q.x - fx, q.z - fz) < 48); if (u != null) { g = true; X = u.x + 2; Z = u.z + 2; } } break;
                 }
                 if (g && S.Ability(pl, a.id, X, Z)) { nab = t + 9; break; }
@@ -108,9 +100,9 @@ namespace Scorched
             if (t < 400) return null; int n = 0; if (Mk("aegis") && All("aegis") < 1 && t > 420 && P.rank >= Sim.RankOf(P, "aegis") && !((int)(t / 90) % 2 == 0 && Mk("ewar"))) return "aegis"; foreach (var u in S.units) if (S.Foe(pl, u.pl) && S.Hears(pl, u)) n++; if (n > 0) { if (Mk("wildj") && All("wildj") < (t > 700 ? 2 : 1)) return "wildj"; if (Mk("wildt") && All("wildt") < 1) return "wildt"; if (Mk("ewar") && All("ewar") < 1 && t > 500) return "ewar"; } return null;
         }
         /// <summary>The enemy spot with the most value around it and few of ours.</summary>
-        Ent Best(float r, bool un)
+        Ent Best(float r, bool un, bool now = false)
         {
-            Ent q = null; float qs = 0; void Try(Ent b) { if (!S.Foe(b.pl, pl) || b.d.neutral || b.d.fly) return; if (b.U ? !S.Sees(pl, b) : un ? !S.Sees(pl, b) : !Kn(b)) return; float s = 0; foreach (var c in S.blds) if (S.Foe(c.pl, pl) && !c.d.neutral && Kn(c) && Hy(c.x - b.x, c.z - b.z) < r) s += c.d.cost; foreach (var c in S.units) if (Hy(c.x - b.x, c.z - b.z) < r && (!S.Foe(c.pl, pl) || S.Sees(pl, c))) s += S.Foe(c.pl, pl) ? c.d.cost * .8f : -c.d.cost * 1.5f; if (s > qs) { qs = s; q = b; } }
+            Ent q = null; float qs = 0; void Try(Ent b) { if (!S.Foe(b.pl, pl) || b.d.neutral || b.d.fly || now && !S.Vis(pl, b.x, b.z)) return; if (b.U ? !S.Sees(pl, b) : un ? !S.Sees(pl, b) : !Kn(b)) return; float s = 0; foreach (var c in S.blds) if (S.Foe(c.pl, pl) && !c.d.neutral && Kn(c) && Hy(c.x - b.x, c.z - b.z) < r) s += c.d.cost; foreach (var c in S.units) if (Hy(c.x - b.x, c.z - b.z) < r && (!S.Foe(c.pl, pl) || S.Sees(pl, c))) s += S.Foe(c.pl, pl) ? c.d.cost * .8f : -c.d.cost * 1.5f; if (s > qs) { qs = s; q = b; } }
             foreach (var b in S.blds) Try(b); if (un) foreach (var u in S.units) Try(u); return qs > 1500 ? q : null;
         }
     }

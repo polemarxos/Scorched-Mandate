@@ -14,7 +14,7 @@ namespace Scorched
         {
             A('a', "left", KeyCode.LeftArrow); A('a', "right", KeyCode.RightArrow); A('a', "up", KeyCode.UpArrow); A('a', "down", KeyCode.DownArrow); A('a', "alarm", KeyCode.Space); A('a', "home", KeyCode.H); A('a', "army", KeyCode.C); A('a', "dozer", KeyCode.B); A('a', "ranks", KeyCode.N); A('a', "super", KeyCode.M);
             A('a', "pw1", KeyCode.Y); A('a', "pw2", KeyCode.U); A('a', "pw3", KeyCode.I); A('a', "pw4", KeyCode.O); A('a', "pw5", KeyCode.P); A('a', "save", KeyCode.F5); A('a', "load", KeyCode.F9);
-            A('u', "amove", KeyCode.A); A('u', "stop", KeyCode.S); A('u', "guard", KeyCode.G); A('u', "radar", KeyCode.R); A('u', "rauto", KeyCode.T); A('u', "hero", KeyCode.F); A('u', "out", KeyCode.E); A('u', "unload", KeyCode.D); A('u', "sell", KeyCode.Delete); A('t', "turn", KeyCode.R);
+            A('u', "amove", KeyCode.A); A('u', "stop", KeyCode.S); A('u', "guard", KeyCode.G); A('u', "radar", KeyCode.R); A('u', "rauto", KeyCode.T); A('u', "pace", KeyCode.F); A('u', "out", KeyCode.E); A('u', "unload", KeyCode.D); A('u', "sell", KeyCode.Delete); A('t', "turn", KeyCode.R);
             var g = new[] { KeyCode.Q, KeyCode.W, KeyCode.E, KeyCode.R, KeyCode.T, KeyCode.D, KeyCode.F, KeyCode.G, KeyCode.Z, KeyCode.X, KeyCode.V, KeyCode.J, KeyCode.K, KeyCode.L }; for (int i = 0; i < g.Length; i++) A('b', "b" + (i + 1), g[i]);
         }
         public static KeyCode Code(string id) => of[id].now; public static bool Down(string id) => of[id].now != KeyCode.None && Input.GetKeyDown(of[id].now); public static bool Held(string id) => of[id].now != KeyCode.None && Input.GetKey(of[id].now);
