@@ -9,18 +9,17 @@ using System.Threading;
 namespace Scorched
 {
     /// <summary>One place in the battle room. type 0 empty, 1 to 3 computer easy to hard, 9 a person. nat, color and spot -1: any.</summary>
-    public class Slot { public int type, nat = -1, team, color = -1, spot = -1, ping; public string pid = "", name = ""; public bool ready; }
+    public class Slot { public int type, nat = -1, doc, team, color = -1, spot = -1, ping; /* doc: the doctrine, 0 none, -1 any */ public string pid = "", name = ""; public bool ready; }
     /// <summary>What is chosen before a battle.</summary>
     public class Setup
     {
-        public string map = "basin"; public int money = 8000, sky; public bool sup = true; public readonly Slot[] slots = new Slot[16]; public Setup() { for (int i = 0; i < 16; i++) slots[i] = new Slot { team = i }; }
-        public void Put(BinaryWriter w) { w.Write(map); w.Write(money); w.Write((byte)sky); w.Write(sup); foreach (var s in slots) { w.Write((byte)s.type); w.Write((sbyte)s.nat); w.Write((byte)s.team); w.Write((sbyte)s.color); w.Write((sbyte)s.spot); w.Write((ushort)Math.Max(0, Math.Min(9999, s.ping))); w.Write(s.pid); w.Write(s.name); w.Write(s.ready); } }
-        public void Get(BinaryReader r) { map = MapDef.Of(r.ReadString()).id; money = r.ReadInt32(); sky = r.ReadByte(); sup = r.ReadBoolean(); foreach (var s in slots) { s.type = r.ReadByte(); s.nat = r.ReadSByte(); s.team = r.ReadByte(); s.color = r.ReadSByte(); s.spot = r.ReadSByte(); s.ping = r.ReadUInt16(); s.pid = r.ReadString(); s.name = r.ReadString(); s.ready = r.ReadBoolean(); } }
+        public string map = "basin"; public int money = 8000, sky, mode /* 0 battle, 1 survival */, lvl = 2; public bool sup = true; public readonly Slot[] slots = new Slot[16]; public Setup() { for (int i = 0; i < 16; i++) slots[i] = new Slot { team = i }; }
+        public void Put(BinaryWriter w) { w.Write(map); w.Write(money); w.Write((byte)sky); w.Write(sup); w.Write((byte)mode); w.Write((byte)lvl); foreach (var s in slots) { w.Write((byte)s.type); w.Write((sbyte)s.nat); w.Write((sbyte)s.doc); w.Write((byte)s.team); w.Write((sbyte)s.color); w.Write((sbyte)s.spot); w.Write((ushort)Math.Max(0, Math.Min(9999, s.ping))); w.Write(s.pid); w.Write(s.name); w.Write(s.ready); } }
+        public void Get(BinaryReader r) { map = MapDef.Of(r.ReadString()).id; money = r.ReadInt32(); sky = r.ReadByte(); sup = r.ReadBoolean(); mode = Math.Min(1, (int)r.ReadByte()); lvl = Math.Max(1, Math.Min(3, (int)r.ReadByte())); foreach (var s in slots) { s.type = r.ReadByte(); s.nat = r.ReadSByte(); s.doc = r.ReadSByte(); s.team = r.ReadByte(); s.color = r.ReadSByte(); s.spot = r.ReadSByte(); s.ping = r.ReadUInt16(); s.pid = r.ReadString(); s.name = r.ReadString(); s.ready = r.ReadBoolean(); } }
         public int Places => MapDef.Of(map).Players;
-        public bool CanStart() { var t = new HashSet<int>(); int n = Places; for (int i = 0; i < n; i++) if (slots[i].type != 0) t.Add(slots[i].team); return t.Count >= 2; }
+        public bool CanStart() { var t = new HashSet<int>(); int n = Places; if (mode == 1) return true; for (int i = 0; i < n; i++) if (slots[i].type != 0) t.Add(slots[i].team); return t.Count >= 2; }
         /// <summary>The seats of the battle. Chance decides here what was left open, so everybody gets the same.</summary>
-        public List<Seat> Seats(int seed) { var r = new Random(seed); var l = new List<Seat>(); int n = Places; for (int i = 0; i < n; i++) { var s = slots[i]; if (s.type == 0) continue; int na = s.nat < 0 ? r.Next(7) : s.nat; bool h = s.type == 9; l.Add(new Seat { nat = Data.Nats[na].id, team = s.team, human = h, diff = h ? 1 : s.type - 1, inc = h ? 1 : AI.Level[s.type - 1].inc, spot = s.spot >= 0 && s.spot < n && !l.Exists(q => q.spot == s.spot) ? s.spot : -1, color = s.color, name = h ? s.name : "", pid = h ? s.pid : "" }); } return l; }
-        public static void MakeAI(Sim S, Seat[] seats, List<AI> ai) { ai.Clear(); for (int i = 0; i < seats.Length; i++) if (!seats[i].human) { var l = AI.Level[Math.Max(0, Math.Min(2, seats[i].diff))]; ai.Add(new AI(S, i, l.first, l.grow, l.every, l.wits)); } }
+        public List<Seat> Seats(int seed) { var r = new Random(seed); var l = new List<Seat>(); int n = Places; for (int i = 0; i < n; i++) { var s = slots[i]; if (s.type == 0) continue; int na = s.nat < 0 ? r.Next(7) : s.nat, dc = r.Next(4); if (s.nat >= 0 && s.doc >= 0) dc = s.doc; bool h = s.type == 9; l.Add(new Seat { nat = Data.Nats[na].id, doc = dc, team = mode == 1 ? 0 : s.team, human = h, diff = h ? 1 : s.type - 1, inc = h ? 1 : AI.Level[s.type - 1].inc, spot = s.spot >= 0 && s.spot < n && !l.Exists(q => q.spot == s.spot) ? s.spot : -1, color = s.color, name = h ? s.name : "", pid = h ? s.pid : "" }); } if (mode == 1) l.Add(new Seat { nat = Data.Nats[r.Next(7)].id, team = 1, wild = true }); return l; }
     }
 
     /// <summary>The line to the server. Everything slow happens on its own thread, and a broken line is mended by itself.</summary>
@@ -51,7 +50,7 @@ namespace Scorched
     /// </summary>
     public class Net : IDisposable
     {
-        public const byte Proto = 1; public const int Max = 8, CodeLen = 4, Per = 3; const string Root = "bg/scorched/v1/r/", Abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        public const byte Proto = 2; public const int Max = 8, CodeLen = 4, Per = 3; const string Root = "bg/scorched/v1/r/", Abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         const byte Lobby = 1, Start = 2, Turn = 3, Copy = 4, Talk = 5, Bye = 6, NewHost = 7, Pong = 8, Full = 9, Join = 11, Want = 12, Ack = 13, Orders = 14, Again = 15, Chat = 16, Leave = 17;
         float up0; public enum St { Opening, Looking, Lobby, Battle, Closed } public St state; public bool host; public string code, why = "", pid, name, version; public readonly Setup set; Link link; byte epoch = 1; string hostPid = ""; static readonly Random rnd = new Random();
         public class Mate { public string pid; public int seat; public float quiet, waited; public int ack; public bool gone, me; public string name = ""; } public readonly List<Mate> mates = new List<Mate>();
@@ -103,7 +102,7 @@ namespace Scorched
         public Slot Mine => set.slots.FirstOrDefault(s => s.type == 9 && s.pid == pid); public static void Clear(Slot s) { s.type = 0; s.pid = ""; s.name = ""; s.ready = false; s.ping = 0; }
         /// <summary>Something was changed in the room: the host tells everybody, a guest asks the host.</summary>
         public void Changed() { beat = 9; }
-        void SendWant() { var s = Mine; if (s != null) Up(Want, w => { w.Write((sbyte)s.nat); w.Write((byte)s.team); w.Write((sbyte)s.color); w.Write((sbyte)s.spot); w.Write(s.ready); w.Write((ushort)Math.Min(9999, Rtt)); w.Write(now); }); }
+        void SendWant() { var s = Mine; if (s != null) Up(Want, w => { w.Write((sbyte)s.nat); w.Write((sbyte)s.doc); w.Write((byte)s.team); w.Write((sbyte)s.color); w.Write((sbyte)s.spot); w.Write(s.ready); w.Write((ushort)Math.Min(9999, Rtt)); w.Write(now); }); }
         public bool AllReady { get { int n = set.Places; for (int i = 0; i < n; i++) if (set.slots[i].type == 9 && set.slots[i].pid != pid && !set.slots[i].ready) return false; return true; } }
         public void Say(string text) { text = Text(text); if (text == "" || state != St.Lobby && state != St.Battle) return; if (host) Tell(pid, text); else Up(Chat, w => w.Write(text)); }
         void Tell(string who, string text) { Down(Talk, w => { w.Write(who); w.Write(text); }); Heard(who, text); }
@@ -122,7 +121,7 @@ namespace Scorched
             }
             if (m == null) return;
             if (k == Leave) { if (state == St.Lobby) { var s = set.slots.FirstOrDefault(q => q.pid == p); if (s != null) { News("netleft", s.name); Clear(s); } mates.Remove(m); beat = 9; } else Lost(m); return; }
-            if (k == Want) { var s = set.slots.FirstOrDefault(q => q.type == 9 && q.pid == p); if (s == null) return; int na = r.ReadSByte(), te = r.ReadByte(), co = r.ReadSByte(), sp = r.ReadSByte(); bool re = r.ReadBoolean(); int pi = r.ReadUInt16(); float at = r.ReadSingle(); Down(Pong, w => { w.Write(p); w.Write(at); }); bool ch = s.nat != na || s.team != te || s.color != co || s.spot != sp || s.ready != re; s.nat = Math.Max(-1, Math.Min(6, na)); s.team = Math.Min(15, te); if (co < 0 || !set.slots.Any(q => q != s && q.type != 0 && q.color == co)) s.color = Math.Min(15, co); if (sp < 0 || !set.slots.Any(q => q != s && q.type != 0 && q.spot == sp)) s.spot = sp; s.ready = re; s.ping = pi; if (ch) beat = 9; return; }
+            if (k == Want) { var s = set.slots.FirstOrDefault(q => q.type == 9 && q.pid == p); if (s == null) return; int na = r.ReadSByte(), dc = r.ReadSByte(), te = r.ReadByte(), co = r.ReadSByte(), sp = r.ReadSByte(); bool re = r.ReadBoolean(); int pi = r.ReadUInt16(); float at = r.ReadSingle(); Down(Pong, w => { w.Write(p); w.Write(at); }); bool ch = s.nat != na || s.doc != dc || s.team != te || s.color != co || s.spot != sp || s.ready != re; s.nat = Math.Max(-1, Math.Min(6, na)); s.doc = Math.Max(-1, Math.Min(3, dc)); s.team = Math.Min(15, te); if (co < 0 || !set.slots.Any(q => q != s && q.type != 0 && q.color == co)) s.color = Math.Min(15, co); if (sp < 0 || !set.slots.Any(q => q != s && q.type != 0 && q.spot == sp)) s.spot = sp; s.ready = re; s.ping = pi; if (ch) beat = 9; return; }
             if (k == Chat) { Tell(p, r.ReadString()); return; } if (state != St.Battle) return;
             if (k == Orders) { int n = r.ReadByte(); for (int i = 0; i < n; i++) { var o = Order.Get(r); if (o.k >= Od.Gone || m.gone) continue; o.pl = m.seat; if (pend.Count < 400) pend.Add(o); } return; }
             if (k == Ack) { m.ack = r.ReadInt32(); int ht = r.ReadInt32(); uint h = r.ReadUInt32(); float at = r.ReadSingle(); Down(Pong, w => { w.Write(p); w.Write(at); }); if (m.gone) { Return(m); renew.Add(p); } else if (hashes.TryGetValue(ht, out var mine) && mine != h && ht > lastRenew) { desyncs++; renew.Add(p); } return; }
@@ -147,21 +146,22 @@ namespace Scorched
             if (k == Copy) { int n = r.ReadInt32(), i = r.ReadUInt16(), c = r.ReadUInt16(); int len = r.ReadInt32(); if (c == 0 || i >= c) return; if (copyParts == null || copyTurn != n || copyParts.Length != c) { if (copyParts != null && copyTurn > n) return; copyTurn = n; copyParts = new byte[c][]; } copyParts[i] = r.ReadBytes(len); }
         }
         /// <summary>The state of the room, but what I have just chosen myself stays until the host knows it.</summary>
-        void Read(BinaryReader r) { var m = Mine; int na = 0, te = 0, co = 0, sp = 0; bool re = false; bool keep = m != null && beat > 5; if (keep) { na = m.nat; te = m.team; co = m.color; sp = m.spot; re = m.ready; } set.Get(r); m = Mine; if (keep && m != null) { m.nat = na; m.team = te; m.color = co; m.spot = sp; m.ready = re; } }
+        void Read(BinaryReader r) { var m = Mine; int na = 0, dc = 0, te = 0, co = 0, sp = 0; bool re = false; bool keep = m != null && beat > 5; if (keep) { na = m.nat; dc = m.doc; te = m.team; co = m.color; sp = m.spot; re = m.ready; } set.Get(r); m = Mine; if (keep && m != null) { m.nat = na; m.doc = dc; m.team = te; m.color = co; m.spot = sp; m.ready = re; } }
 
         // ---------- the battle ----------
-        public Sim S; public readonly List<AI> ai = new List<AI>(); public Seat[] seats; public int seat; public int turn; int sub, newest, lastRenew = -1; readonly Dictionary<int, byte[]> log = new Dictionary<int, byte[]>(), turns = new Dictionary<int, byte[]>(); readonly Dictionary<int, uint> hashes = new Dictionary<int, uint>(); readonly List<Order> pend = new List<Order>(), mineO = new List<Order>(); readonly HashSet<string> renew = new HashSet<string>(); bool waitCopy; byte[][] copyParts; int copyTurn; float stall, ackT, sendT, startT; uint myHash; int myHashT; public string Waiting = ""; public bool hostBack; const float Silence = 9; byte[] startMsg;
+        /// <summary>The battle written down, null when this computer was not there the whole time.</summary>
+        public Replay rec; public Sim S; public readonly List<AI> ai = new List<AI>(); public Seat[] seats; public int seat; public int turn; int sub, newest, lastRenew = -1; readonly Dictionary<int, byte[]> log = new Dictionary<int, byte[]>(), turns = new Dictionary<int, byte[]>(); readonly Dictionary<int, uint> hashes = new Dictionary<int, uint>(); readonly List<Order> pend = new List<Order>(), mineO = new List<Order>(); readonly HashSet<string> renew = new HashSet<string>(); bool waitCopy; byte[][] copyParts; int copyTurn; float stall, ackT, sendT, startT; uint myHash; int myHashT; public string Waiting = ""; public bool hostBack; const float Silence = 9; byte[] startMsg;
         /// <summary>The host starts the battle for everybody.</summary>
         public bool Go(int seed)
         {
-            if (!host || state != St.Lobby || !set.CanStart() || !AllReady) return false; var l = set.Seats(seed); var m = new MemoryStream(); var w = new BinaryWriter(m); w.Write(seed); w.Write(set.map); w.Write(set.money); w.Write((byte)set.sky); w.Write(set.sup); w.Write((byte)l.Count); foreach (var s in l) { w.Write(s.nat); w.Write((byte)s.team); w.Write((byte)s.diff); w.Write((sbyte)s.spot); w.Write(s.human); w.Write(s.inc); w.Write((sbyte)s.color); w.Write(s.name); w.Write(s.pid); } w.Flush(); startMsg = m.ToArray();
+            if (!host || state != St.Lobby || !set.CanStart() || !AllReady) return false; var m = new MemoryStream(); var w = new BinaryWriter(m); Plan.Of(set, seed).Put(w); w.Flush(); startMsg = m.ToArray();
             Down(Start, PutStart); using (var r = new BinaryReader(new MemoryStream(startMsg))) Begun(r, false); Notice(); return true;
         }
         void PutStart(BinaryWriter w) => w.Write(startMsg);
         void Begun(BinaryReader r, bool late)
         {
-            var rest = new MemoryStream(); r.BaseStream.CopyTo(rest); startMsg = rest.ToArray(); r = new BinaryReader(new MemoryStream(startMsg)); int seed = r.ReadInt32(); set.map = r.ReadString(); set.money = r.ReadInt32(); set.sky = r.ReadByte(); set.sup = r.ReadBoolean(); int n = r.ReadByte(); seats = new Seat[n]; for (int i = 0; i < n; i++) seats[i] = new Seat { nat = r.ReadString(), team = r.ReadByte(), diff = r.ReadByte(), spot = r.ReadSByte(), human = r.ReadBoolean(), inc = r.ReadSingle(), color = r.ReadSByte(), name = r.ReadString(), pid = r.ReadString() };
-            S = new Sim(MapDef.Of(set.map), seats, (uint)seed, set.money) { sky = set.sky, noSup = !set.sup }; Setup.MakeAI(S, seats, ai); seat = Array.FindIndex(seats, q => q.pid == pid); if (seat < 0) { Close("netkick"); return; } mates.Clear(); for (int i = 0; i < n; i++) if (seats[i].human) mates.Add(new Mate { pid = seats[i].pid, seat = i, name = seats[i].name, me = seats[i].pid == pid });
+            var rest = new MemoryStream(); r.BaseStream.CopyTo(rest); startMsg = rest.ToArray(); r = new BinaryReader(new MemoryStream(startMsg)); var plan = Plan.Get(r); set.map = plan.map; set.money = plan.money; set.sky = plan.sky; set.sup = plan.sup; set.mode = plan.mode; set.lvl = plan.lvl; seats = plan.seats; int n = seats.Length;
+            S = plan.Make(ai); rec = late ? null : new Replay { plan = plan }; seat = Array.FindIndex(seats, q => q.pid == pid); if (seat < 0) { Close("netkick"); return; } mates.Clear(); for (int i = 0; i < n; i++) if (seats[i].human) mates.Add(new Mate { pid = seats[i].pid, seat = i, name = seats[i].name, me = seats[i].pid == pid });
             turn = 0; sub = 0; newest = -1; lastRenew = -1; log.Clear(); turns.Clear(); hashes.Clear(); pend.Clear(); mineO.Clear(); renew.Clear(); waitCopy = late; copyParts = null; stall = 0; startT = 1.2f; hostBack = false; quiet = 0; Waiting = ""; state = St.Battle; onStart?.Invoke(); if (late) AskAgain(true);
         }
         void AskAgain(bool copy) { stall = 0; Up(Again, w => { w.Write(turn); w.Write(copy || waitCopy); }); }
@@ -195,9 +195,9 @@ namespace Scorched
             if (host)
             {
                 if (Waiting != "") return false; bool rn = renew.Count > 0 && turn - lastRenew > 15; string who = rn ? string.Join(",", renew) : ""; if (rn) renew.Clear(); var os = new List<Order>(pend); pend.Clear(); int n = turn; var d = Msg(Turn, w => { w.Write(epoch); w.Write(pid); w.Write(n); w.Write(rn); w.Write(who); w.Write((ushort)os.Count); foreach (var o in os) o.Put(w); }); log[n] = d; log.Remove(n - 400); link.Send(T("d"), d);
-                if (n % 50 == 0) { hashes[n] = S.Hash(); hashes.Remove(n - 1500); } if (rn) { lastRenew = n; var raw = Again2(); SendCopy(n, raw); } foreach (var o in os) o.Do(S, ai); turn++; sub = Per - 1; return true;
+                if (n % 50 == 0) { hashes[n] = S.Hash(); hashes.Remove(n - 1500); } if (rn) { lastRenew = n; var raw = Again2(); SendCopy(n, raw); } foreach (var o in os) { rec?.Add(S, o); o.Do(S, ai); } turn++; sub = Per - 1; return true;
             }
-            if (waitCopy) { if (copyParts == null || copyParts.Any(q => q == null) || !turns.ContainsKey(copyTurn)) return false; try { var raw = Unpack(copyParts); S = Snap.Load(raw, out var a); ai.Clear(); ai.AddRange(a); } catch (Exception) { copyParts = null; AskAgain(true); return false; } copies++; turn = copyTurn; copyParts = null; waitCopy = false; stall = 0; foreach (int i in turns.Keys.Where(q => q < turn).ToList()) turns.Remove(i); Carry(turns[turn], true); return true; }
+            if (waitCopy) { if (copyParts == null || copyParts.Any(q => q == null) || !turns.ContainsKey(copyTurn)) return false; try { var raw = Unpack(copyParts); S = Snap.Load(raw, out var a); ai.Clear(); ai.AddRange(a); rec = null; } catch (Exception) { copyParts = null; AskAgain(true); return false; } copies++; turn = copyTurn; copyParts = null; waitCopy = false; stall = 0; foreach (int i in turns.Keys.Where(q => q < turn).ToList()) turns.Remove(i); Carry(turns[turn], true); return true; }
             if (!turns.TryGetValue(turn, out var t)) return false; return Carry(t, false);
         }
         bool Carry(byte[] d, bool copied)
@@ -206,12 +206,12 @@ namespace Scorched
             {
                 r.ReadByte(); r.ReadByte(); r.ReadString(); r.ReadInt32(); bool rn = r.ReadBoolean(); string who = r.ReadString(); if (turn % 50 == 0) { myHash = S.Hash(); myHashT = turn; }
                 if (rn && !copied) { var l = who.Split(','); if (l.Contains("*") || l.Contains(pid)) { waitCopy = true; stall = 0; return false; } Again2(); }
-                int n = r.ReadUInt16(); for (int i = 0; i < n; i++) { var o = Order.Get(r); if (o.k == Od.Gone || o.k == Od.Back) { var m = mates.Find(q => q.seat == o.pl); if (m != null) m.gone = o.k == Od.Gone; } o.Do(S, ai); }
+                int n = r.ReadUInt16(); for (int i = 0; i < n; i++) { var o = Order.Get(r); if (o.k == Od.Gone || o.k == Od.Back) { var m = mates.Find(q => q.seat == o.pl); if (m != null) m.gone = o.k == Od.Gone; } rec?.Add(S, o); o.Do(S, ai); }
             }
             turns.Remove(turn); turn++; sub = Per - 1; return true;
         }
         /// <summary>Everybody packs the battle up and unpacks it at the same moment, also those who need no copy: after that all are alike down to the order of their lists.</summary>
-        byte[] Again2() { var raw = Snap.Save(S, ai); S = Snap.Load(raw, out var a); ai.Clear(); ai.AddRange(a); return raw; }
+        byte[] Again2() { rec?.Again(S); var raw = Snap.Save(S, ai); S = Snap.Load(raw, out var a); ai.Clear(); ai.AddRange(a); return raw; }
         void SendCopy(int n, byte[] raw) { var m = new MemoryStream(); using (var z = new DeflateStream(m, CompressionLevel.Fastest, true)) z.Write(raw, 0, raw.Length); var b = m.ToArray(); const int P = 24000; int c = (b.Length + P - 1) / P; for (int i = 0; i < c; i++) { int at = i * P, len = Math.Min(P, b.Length - at); int q = i; Down(Copy, w => { w.Write(n); w.Write((ushort)q); w.Write((ushort)c); w.Write(len); w.Write(b, at, len); }); } }
         static byte[] Unpack(byte[][] p) { var m = new MemoryStream(); foreach (var q in p) m.Write(q, 0, q.Length); m.Position = 0; var o = new MemoryStream(); using (var z = new DeflateStream(m, CompressionMode.Decompress)) z.CopyTo(o); return o.ToArray(); }
         /// <summary>After the battle everybody meets in the room again.</summary>

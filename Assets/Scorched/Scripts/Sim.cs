@@ -34,11 +34,11 @@ namespace Scorched
 
     public class Player
     {
-        public int i, team; public Nat nat; public Dictionary<string, Def> U, B; public float money, ammo, ammo0, spent, use, pw, xp, inc = 1, alarm = -99, ax, az, fort; public float broke = -99; public bool low, dead, human; public int color = -1; public string name = ""; public int rank = 1, pts = 1;
+        public int i, team; public Nat nat; public Dictionary<string, Def> U, B; public float money, ammo, ammo0, spent, use, pw, xp, inc = 1, alarm = -99, ax, az, fort; public float broke = -99; public bool low, dead, human, wild; public int color = -1; public string name = ""; public int rank = 1, pts = 1;
         public readonly Dictionary<string, float> ups = new Dictionary<string, float>(), cds = new Dictionary<string, float>(); public readonly Dictionary<string, int> ab = new Dictionary<string, int>(); public byte[] vis, seen; public List<Ent> tunnel = new List<Ent>(); public int made, killed, lost; public List<float[]> hist = new List<float[]>(); public float mined, sx, sz; public bool flip;
         public bool Has(string up) => ups.TryGetValue(up, out var v) && v >= 1; public int Ab(string id) => ab.TryGetValue(id, out var v) ? v : 0; public float Cd(string id) => cds.TryGetValue(id, out var v) ? v : 0;
     }
-    public class Seat { public string nat = "us"; public int team, diff = 1, spot = -1; public bool human; public float inc = 1; public int color = -1; public string name = "", pid = ""; }
+    public class Seat { public Seat Copy() => (Seat)MemberwiseClone(); public Nat Nat => Docs.Get(Data.NatOf(nat), doc); public string nat = "us"; public int team, diff = 1, spot = -1, doc; /* wild: the enemy without a base in a survival battle, always the last seat */ public bool human, wild; public float inc = 1; public int color = -1; public string name = "", pid = ""; }
 
     /// <summary>All the rules of the game. No Unity in here, so it also runs alone for balance tests.</summary>
     public partial class Sim
@@ -60,20 +60,29 @@ namespace Scorched
         {
             map = m; N = m.N; F = N / 2; seed = sd * 7919 + 13; block = new byte[N * N]; pen = new byte[N * N]; wblock = new byte[N * N]; wpen = new byte[N * N]; bown = new int[N * N]; water = new bool[N * N];
             var rs = seed; seed = m.seed; Land(); seed = rs;
-            int n = seats.Length; P = new Player[n]; tVis = new byte[n + 25][]; tSeen = new byte[n + 25][]; var spots = new List<(float x, float z)>(); foreach (var s in m.start) foreach (var q in m.Fold(s.x, s.z)) spots.Add((q.x, q.z));
+            int all = seats.Length, n = all > 0 && seats[all - 1].wild ? all - 1 : all; bool coop = n < all; P = new Player[all]; tVis = new byte[n + 25][]; tSeen = new byte[n + 25][]; var spots = new List<(float x, float z)>(); foreach (var s in m.start) foreach (var q in m.Fold(s.x, s.z)) spots.Add((q.x, q.z));
             // free starting places are handed out so that team mates sit next to each other
             var left = new List<int>(); for (int i = 0; i < spots.Count; i++) left.Add(i); left.Sort((a, b) => At(spots[a].x - N / 2f, spots[a].z - N / 2f).CompareTo(At(spots[b].x - N / 2f, spots[b].z - N / 2f))); foreach (var s in seats) left.Remove(s.spot); int turn = left.Count > 0 ? (int)(R() * left.Count) : 0; var ordr = new List<int>(); for (int i = 0; i < n; i++) ordr.Add(i); if (n == 2 && spots.Count > 2 && seats[0].spot < 0 && seats[1].spot < 0) { int a = left[turn], b = left[(turn + left.Count / 2) % left.Count]; seats[0].spot = a; seats[1].spot = b; left.Remove(a); left.Remove(b); }
             ordr.Sort((a, b) => seats[a].team != seats[b].team ? seats[a].team.CompareTo(seats[b].team) : a.CompareTo(b)); int step = left.Count > 0 && n > 0 ? Math.Max(1, left.Count / n) : 1; int used = 0;
             // two sides on a full map: cut the ring of bases where the armies are furthest from each other
-            { int t0 = seats.Length > 0 ? seats[ordr[0]].team : 0, a = 0; var tms = new HashSet<int>(); foreach (var s in seats) { tms.Add(s.team); if (s.team == t0) a++; } if (left.Count == n && n > 3 && tms.Count == 2) { float best = -1; var ok = new List<int>(); for (int r = 0; r < n; r++) { float d = 0; for (int i = 0; i < a; i++) { float nr = 1e9f; for (int j = a; j < n; j++) { var p = spots[left[(r + i) % n]]; var q = spots[left[(r + j) % n]]; nr = Math.Min(nr, Hyp(p.x - q.x, p.z - q.z)); } d += nr; } if (d > best + 1) { best = d; ok.Clear(); } if (d > best - 1) ok.Add(r); } turn = ok[turn % ok.Count]; } }
-            foreach (int i in ordr)
+            { int t0 = seats.Length > 0 ? seats[ordr[0]].team : 0, a = 0; var tms = new HashSet<int>(); foreach (int i in ordr) { tms.Add(seats[i].team); if (seats[i].team == t0) a++; } if (left.Count == n && n > 3 && tms.Count == 2) { float best = -1; var ok = new List<int>(); for (int r = 0; r < n; r++) { float d = 0; for (int i = 0; i < a; i++) { float nr = 1e9f; for (int j = a; j < n; j++) { var p = spots[left[(r + i) % n]]; var q = spots[left[(r + j) % n]]; nr = Math.Min(nr, Hyp(p.x - q.x, p.z - q.z)); } d += nr; } if (d > best + 1) { best = d; ok.Clear(); } if (d > best - 1) ok.Add(r); } turn = ok[turn % ok.Count]; } }
+            if (coop) ordr.Add(n); int hub = -1; foreach (int i in ordr)
             {
-                var s = seats[i]; Data.Build(Data.NatOf(s.nat), out var u, out var b); int sp = s.spot >= 0 ? s.spot : left[(turn + used++ * step) % left.Count]; int tm = s.team; if (tVis[tm] == null) { tVis[tm] = new byte[F * F]; tSeen[tm] = new byte[F * F]; }
-                P[i] = new Player { i = i, team = tm, nat = Data.NatOf(s.nat), U = u, B = b, money = money, ammo = money * Real.Store * Data.NatOf(s.nat).stock, ammo0 = money * Real.Store * Data.NatOf(s.nat).stock, inc = s.inc * Data.NatOf(s.nat).eco, human = s.human, color = s.color, name = s.name ?? "", vis = tVis[tm], seen = tSeen[tm], sx = spots[sp].x, sz = spots[sp].z, flip = spots[sp].z < N / 2f };
+                var s = seats[i]; var na = s.Nat; Data.Build(na, out var u, out var b); int sp = coop && hub >= 0 ? hub : s.spot >= 0 ? s.spot : left[(turn + used++ * step) % left.Count]; if (hub < 0) hub = sp; int tm = s.team; if (tVis[tm] == null) { tVis[tm] = new byte[F * F]; tSeen[tm] = new byte[F * F]; }
+                P[i] = new Player { i = i, team = tm, nat = na, U = u, B = b, money = money, ammo = money * Real.Store * na.stock, ammo0 = money * Real.Store * na.stock, inc = s.inc * na.eco, human = s.human, wild = s.wild, color = s.color, name = s.name ?? "", vis = tVis[tm], seen = tSeen[tm], sx = spots[sp].x, sz = spots[sp].z, flip = spots[sp].z < N / 2f };
             }
             foreach (var q in m.derricks) foreach (var f in m.Fold(q.x, q.z)) AddB("derrick", -1, f.x, f.z, true); foreach (var q in m.houses) foreach (var f in m.Fold(q.x, q.z)) { var hb = AddB(q.v == 2 ? "tower" : q.v == 1 ? "house1" : "house0", -1, f.x, f.z, true); if (hb != null) hb.h = f.a; }
-            foreach (var p in P) { AddB("ihq", p.i, p.sx, p.sz, true); float f = p.flip ? -1 : 1; var d = AddU("dozer", p.i, p.sx + 7 * f, p.sz - 5 * f); if (!Free(d.x, d.z)) Unstick(d); }
-            Vision(); foreach (var p in P) Depot(p);
+            foreach (var p in P) { if (p.wild) { p.sx = Cl(N - p.sx, 4, N - 4); p.sz = Cl(N - p.sz, 4, N - 4); p.rank = 5; continue; } if (coop && p.i > 0) Beside(p); AddB("ihq", p.i, p.sx, p.sz, true); float f = p.flip ? -1 : 1; var d = AddU("dozer", p.i, p.sx + 7 * f, p.sz - 5 * f); if (!Free(d.x, d.z)) Unstick(d); }
+            if (coop) { var h = P[0]; var near = new List<Pile>(piles); near.Sort((a, b) => Hyp(a.x - h.sx, a.z - h.sz).CompareTo(Hyp(b.x - h.sx, b.z - h.sz))); for (int i = 0; i < near.Count && i < 3; i++) { near[i].amt *= 1 + .8f * n; near[i].max = near[i].amt; } }
+            Vision(); foreach (var p in P) if (!p.wild) Depot(p);
+        }
+        /// <summary>Survival: all headquarters stand together round the first one, with room for the buildings between them.</summary>
+        void Beside(Player p)
+        {
+            var h = P[0]; float a0 = At(N / 2f - h.sx, N / 2f - h.sz); for (int gap = 17; gap > 8; gap -= 4) for (float r = gap; r < 70; r += 2) for (int i = 0; i < 24; i++)
+                    {
+                        float a = a0 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .262f, x = h.sx + Sin(a) * r, z = h.sz + Cos(a) * r; if (x < 9 || z < 9 || x > N - 9 || z > N - 9) continue; bool ok = true; for (int j = 0; j < p.i && ok; j++) if (Hyp(P[j].sx - x, P[j].sz - z) < gap) ok = false; for (int c = -6; c <= 6 && ok; c++) for (int d = -6; d <= 6; d++) if (!Free(x + c, z + d)) { ok = false; break; } if (!ok || Field(h.sx + 7, h.sz, (int)z * N + (int)x, true)[(int)z * N + (int)x] == ushort.MaxValue) continue; p.sx = x; p.sz = z; p.flip = z < N / 2f; return;
+                    }
         }
         /// <summary>Every base starts with an ammunition depot a little behind the headquarters.</summary>
         void Depot(Player p)
@@ -247,13 +256,13 @@ float off = u.d.ar == Ar.Inf ? 1.6f : Math.Max(1.6f, Body(u.d).l + .3f), a0 = b.
         {
             tick++; t += DT; foreach (var l in hash.Values) { l.Clear(); spare.Push(l); } hash.Clear(); foreach (var u in units) { if (u.d.fly) continue; int k = ((int)u.z >> 2) * 1024 + ((int)u.x >> 2); if (!hash.TryGetValue(k, out var a)) hash[k] = a = spare.Count > 0 ? spare.Pop() : new List<Ent>(); a.Add(u); }
             if (tick % 6 == 0) Vision(); if (tick % 15 == 0) Slow(); tmp.Clear(); tmp.AddRange(blds); foreach (var b in tmp) if (b.hp > 0) StepB(b); tmp.Clear(); tmp.AddRange(units); for (int i = 0; i < tmp.Count; i++) { var u = tmp[i]; if (u.hp > 0 && u.box == 0) StepU(u); }
-            for (int i = 0; i < zap.Count; i++) { var q = zap[i]; ev.Add(new Ev { k = "boom", x = q.x, z = q.z, r = q.r, big = true }); Boom(q.x, q.z, q.r, q.d, Dt.Blast, null, true, null, -1); } zap.Clear(); Separate(); StepShots(); StepZones(); StepStrikes(); foreach (var p in P) foreach (var a in p.nat.pw) if (p.cds.TryGetValue(a.id, out var c) && c > 0) p.cds[a.id] = c - DT; if (tick % 15 == 3 && winner < 0) Judge();
+            for (int i = 0; i < zap.Count; i++) { var q = zap[i]; ev.Add(new Ev { k = "boom", x = q.x, z = q.z, r = q.r, big = true }); Boom(q.x, q.z, q.r, q.d, Dt.Blast, null, true, null, -1); } zap.Clear(); Separate(); StepShots(); StepZones(); StepStrikes(); foreach (var p in P) foreach (var a in p.nat.pw) if (p.cds.TryGetValue(a.id, out var c) && c > 0) p.cds[a.id] = c - DT; if (tick % 15 == 3 && winner < 0) { if (surv != null) StepSurv(); Judge(); }
         }
         /// <summary>Whoever has no base left is out. The last team standing wins.</summary>
         [NonSerialized] List<(float x, float z, float r, float d)> zap = new List<(float, float, float, float)>();
         void Judge()
         {
-            foreach (var p in P) { if (p.dead) continue; bool any = false; foreach (var b in blds) if (b.pl == p.i && !b.d.neutral && !b.d.tunnel && b.k != "iammo") { any = true; break; } if (any) continue; p.dead = true; ev.Add(new Ev { k = "out", pl = p.i }); if (P.Length > 2) { tmp.Clear(); foreach (var e in units) if (e.pl == p.i) tmp.Add(e); foreach (var e in blds) if (e.pl == p.i) tmp.Add(e); foreach (var e in tmp.ToArray()) { if (e.hp <= 0) continue; if (!e.U && e.d.neutral) { Empty(e); e.pl = -1; } else Kill(e, null); } } }
+            foreach (var p in P) { if (p.dead || p.wild) continue; bool any = false; foreach (var b in blds) if (b.pl == p.i && !b.d.neutral && !b.d.tunnel && b.k != "iammo") { any = true; break; } if (any) continue; p.dead = true; ev.Add(new Ev { k = "out", pl = p.i }); if (P.Length > 2) { tmp.Clear(); foreach (var e in units) if (e.pl == p.i) tmp.Add(e); foreach (var e in blds) if (e.pl == p.i) tmp.Add(e); foreach (var e in tmp.ToArray()) { if (e.hp <= 0) continue; if (!e.U && e.d.neutral) { Empty(e); e.pl = -1; } else Kill(e, null); } } }
             int team = -1; bool more = false; foreach (var p in P) if (!p.dead) { if (team < 0) team = p.team; else if (team != p.team) more = true; } if (!more) { winner = Math.Max(0, team); ev.Add(new Ev { k = "over", n = winner }); }
         }
         void Near(float x, float z, float r, Action<Ent> fn) { int a = Math.Max(0, (int)(x - r) >> 2), b = (int)(x + r) >> 2, c = Math.Max(0, (int)(z - r) >> 2), d = (int)(z + r) >> 2; for (int j = c; j <= d; j++) for (int i = a; i <= b; i++) if (hash.TryGetValue(j * 1024 + i, out var L)) for (int q = 0; q < L.Count; q++) fn(L[q]); }
@@ -282,7 +291,7 @@ float off = u.d.ar == Ar.Inf ? 1.6f : Math.Max(1.6f, Body(u.d).l + .3f), a0 = b.
             foreach (var v in tVis) if (v != null) Array.Clear(v, 0, v.Length);
             void Mark(Player p, float x, float z, float r) { float R = r / 2, cx = x / 2, cz = z / 2; int a = Math.Max(0, (int)Math.Ceiling(cz - R)), b = Math.Min(F - 1, (int)Math.Floor(cz + R)); var V = p.vis; var S = p.seen; for (int j = a; j <= b; j++) { float w = (float)Math.Sqrt(Math.Max(0, R * R - (j - cz) * (j - cz))); int x0 = Math.Max(0, (int)Math.Ceiling(cx - w)), x1 = Math.Min(F - 1, (int)Math.Floor(cx + w)); for (int i = x0; i <= x1; i++) { V[j * F + i] = 1; S[j * F + i] = 1; } } }
             foreach (var u in units) Mark(P[u.pl], u.x, u.z, Eye(u)); foreach (var b in blds) if (b.pl >= 0) Mark(P[b.pl], b.x, b.z, b.prog < 1 ? 8 : b.d.sight);
-            foreach (var q in P) if (q.nat.known && !q.dead) foreach (var o in P) if (o.team != q.team) Mark(o, q.sx, q.sz, 12);
+            foreach (var q in P) if (q.nat.known && !q.dead && !q.wild) foreach (var o in P) if (o.team != q.team) Mark(o, q.sx, q.sz, 12);
             foreach (var z in zones) if (z.k == "scan") { Mark(P[z.pl], z.x, z.z, z.r); foreach (var u in units) if (u.d.stealth && Foe(u.pl, z.pl) && Hyp(u.x - z.x, u.z - z.z) < z.r) u.spot = t + 1; }
             foreach (var q in units) if (q.d.detect && q.emp <= t && !(q.d.emit && q.roff)) foreach (var u in units) if (u.d.stealth && Foe(u.pl, q.pl) && Hyp(u.x - q.x, u.z - q.z) < (u.d.drone ? Radar(q, u) : q.d.kind != null ? 0 : 26)) u.spot = t + 1;
             // the radar of an air defence tower finds drones too

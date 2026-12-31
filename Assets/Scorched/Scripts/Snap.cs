@@ -37,7 +37,7 @@ namespace Scorched
         {
             if (t.IsPrimitive) { Prim(o, t); return; } if (t.IsEnum) { w.Write(Convert.ToInt32(o)); return; }
             if (t == typeof(string)) { w.Write(o != null); if (o != null) w.Write((string)o); return; }
-            if (t == typeof(MapDef)) { w.Write(((MapDef)o).id); return; } if (t == typeof(Nat)) { w.Write(((Nat)o).id); return; }
+            if (t == typeof(MapDef)) { w.Write(((MapDef)o).id); return; } if (t == typeof(Nat)) { w.Write(((Nat)o).id); w.Write((byte)((Nat)o).doc); return; }
             if (t.IsValueType) { foreach (var f in F(t)) Put(f.GetValue(o), f.FieldType); return; }
             if (o == null) { w.Write(0); return; } if (ids.TryGetValue(o, out int id)) { w.Write(id); return; } id = ids.Count + 1; ids[o] = id; w.Write(id);
             if (t.IsArray)
@@ -51,7 +51,7 @@ namespace Scorched
         object Get(Type t)
         {
             if (t.IsPrimitive) return Prim(t); if (t.IsEnum) return Enum.ToObject(t, r.ReadInt32()); if (t == typeof(string)) return r.ReadBoolean() ? r.ReadString() : null;
-            if (t == typeof(MapDef)) return MapDef.Of(r.ReadString()); if (t == typeof(Nat)) return Data.NatOf(r.ReadString());
+            if (t == typeof(MapDef)) return MapDef.Of(r.ReadString()); if (t == typeof(Nat)) { var n = Data.NatOf(r.ReadString()); return Docs.Get(n, r.ReadByte()); }
             if (t.IsValueType) { var v = FormatterServices.GetUninitializedObject(t); foreach (var f in F(t)) f.SetValue(v, Get(f.FieldType)); return v; }
             int id = r.ReadInt32(); if (id == 0) return null; if (id <= objs.Count) return objs[id - 1];
             if (t.IsArray)

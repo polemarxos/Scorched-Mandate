@@ -106,9 +106,9 @@ namespace Scorched
         }
         static float C(float v, float p) => (float)Math.Max(.85, Math.Min(1.15, Dm.Pow(v, p)));
         /// <summary>Gives a unit its real name and turns the true figures into battle figures.</summary>
-        public static void Apply(string nat, Def d)
+        public static void Apply(string nat, Def d, Fact own = null)
         {
-            var f = Of(nat, d.id); if (f == null) return; d.n = f.n; d.fact = f; float hp = 1, sp = 1; if (Ref.TryGetValue(d.id, out var r)) { if (f.ton > 0) hp = C(f.ton / r.t, d.fly ? .25f : .4f); if (f.kmh > 0) sp = C(f.kmh / r.v, .6f); }
+            var f = own ?? Of(nat, d.id); if (f == null) return; d.n = f.n; d.fact = f; float hp = 1, sp = 1; if (Ref.TryGetValue(d.id, out var r)) { if (f.ton > 0) hp = C(f.ton / r.t, d.fly ? .25f : .4f); if (f.kmh > 0) sp = C(f.kmh / r.v, .6f); }
             d.hp = (float)Math.Round(d.hp * hp); d.sp *= sp; if (d.w != null) d.w.d *= f.g; if (d.w2 != null) d.w2.d *= f.g; Radio(nat, d); if (d.w != null && d.w.fx == Fx.Arc && f.km > 0) Reach(d.w, f.km); if (d.w != null) d.cost = (float)Math.Round(d.cost * hp * f.g * Dm.Pow(sp, .3) / 10) * 10;
         }
         /// <summary>Artillery and rockets: the true range decides the range in battle, and whoever reaches further has the larger explosion, the longer wait and the dearer shot.</summary>
