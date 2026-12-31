@@ -93,7 +93,7 @@ Shader "Scorched/Model"
             }
             else if (leaf)
             { // leaves: no two plants the same green, dry tips, light through the edges
-                float2 at = float2(unity_ObjectToWorld._m03, unity_ObjectToWorld._m23); float h1 = frac(sin(dot(at, float2(12.99, 78.23))) * 43758.5), h2 = frac(h1 * 17.31); float gy = dot(c, float3(.3, .59, .11)); c = lerp(gy, c, .74) * lerp(float3(.98, .84, .66), float3(.80, .92, .84), h1) * lerp(.70, 1.08, h2); c = lerp(c, gy * float3(1.35, 1.02, .55), smoothstep(.55, .75, q.r * .5 + q2.g * .5) * .55); rough = .78; metal = 0; o.Emission = c * float3(1.1, 1.15, .45) * .10 * ao;
+                float2 at = float2(unity_ObjectToWorld._m03, unity_ObjectToWorld._m23); float h1 = frac(sin(dot(at, float2(12.99, 78.23))) * 43758.5), h2 = frac(h1 * 17.31); float gy = dot(c, float3(.3, .59, .11)); c = lerp(gy, c, .74) * lerp(float3(1.02, .88, .66), float3(.90, .94, .72), h1) * lerp(.70, 1.08, h2); c = lerp(c, gy * float3(1.35, 1.02, .55), smoothstep(.55, .75, q.r * .5 + q2.g * .5) * .55); rough = .78; metal = 0; o.Emission = c * float3(1.1, 1.15, .45) * .10 * ao;
             }
             else if (ty != 10 && ty != 8)
             {
