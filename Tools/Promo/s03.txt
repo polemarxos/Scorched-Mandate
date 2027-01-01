@@ -1,0 +1,13 @@
+map cross 0 4:0 2:1 0:0 1:1
+row m conscript 0 84 109 60 5 -1.6 1
+row n irocket 0 82 113 60 4 -1.6 1
+u s sniper 0 86 105.5 60
+u t mauler 0 74 114 60
+at 0 move m* 16 -9 rel
+at 0 move n* 16 -9 rel
+at 0 move s 16 -9 rel
+at 0 move t 99 101
+pre .7
+film 5
+cam 0 86 110 13 20 0
+cam 5 95 104 11 -10 0

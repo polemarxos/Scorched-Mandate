@@ -14,7 +14,7 @@ namespace Scorched
     {
         IEnumerator Film()
         {
-            var inv = CultureInfo.InvariantCulture; float F(string s) => float.Parse(s, inv); var name = new Dictionary<string, Ent>(); var keys = new List<float[]>(); var todo = new List<(float t, string[] a)>(); float dur = 3, pre = 0, skip = 0, slow = 1; string follow = null; float fx = 0, fz = 0; Sim S = null; bool ais = false;
+            var inv = CultureInfo.InvariantCulture; float F(string s) => float.Parse(s, inv); var name = new Dictionary<string, Ent>(); var keys = new List<float[]>(); var todo = new List<(float t, string[] a)>(); float dur = 3, pre = 0, skip = 0, slow = 1; string follow = null; float fx = 0, fz = 0; Sim S = null; bool ais = false; var grow = new List<(string n, float a, float b)>();
             List<int> Ids(string s) { var l = new List<int>(); foreach (var q in s.Split(',')) { if (q.EndsWith("*")) { foreach (var kv in name) if (kv.Key.StartsWith(q.Substring(0, q.Length - 1)) && S.Get(kv.Value.id) != null) l.Add(kv.Value.id); } else if (q.StartsWith("@")) { int pl = int.Parse(q.Substring(1)); foreach (var u in S.units) if (u.pl == pl && u.d.w != null) l.Add(u.id); } else if (name.TryGetValue(q, out var e) && S.Get(e.id) != null) l.Add(e.id); } return l; }
             void Do(string[] a)
             {
@@ -61,24 +61,25 @@ namespace Scorched
                     case "at": todo.Add((F(a[1]), a.Skip(2).ToArray())); break;
                     case "follow": follow = a[1]; break;
                     case "cam": keys.Add(a.Skip(1).Select(F).ToArray()); break; // cam T X Z DISTANCE TURN TILT
+                    case "grow": grow.Add((a[1], F(a[2]), F(a[3]))); break;
                     case "film": dur = F(a[1]); break;
                     default: throw new Exception("film: " + raw);
                 }
             }
             if (skip > 0) { var me = ais ? null : new AI(S, 0, 300); Skip(skip, null); foreach (var p in S.P) Debug.Log($"[Film] {p.nat.id}: {S.units.Count(u => u.pl >= 0 && S.P[u.pl] == p)} units"); }
-            float end = pre + dur; var snd = new StringBuilder(); float now = 0; Sfx.Tap = (k, v, p) => { if (now >= pre - .2f) snd.AppendLine(string.Format(inv, "{0:0.000} {1} {2:0.000} {3:0.00}", now - pre, k, v, p)); };
-            var st = Arg("-still", ""); var stills = st == "" ? null : st.Split(',').Select(F).ToList(); const float dt = 1 / 30f; int sub = 1, frame = 0, tick = 0; Time.captureDeltaTime = dt; yield return null; var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); todo = todo.OrderBy(q => q.t).ToList();
+            float end = pre + dur; var snd = new StringBuilder(); float now = 0; Sfx.Tap = (k, v, p) => { snd.AppendLine(string.Format(inv, "{0:0.000} {1} {2:0.000} {3:0.00}", now - pre, k, v, p)); };
+            void Save() => File.WriteAllText(Path.Combine(dir, "sound.txt"), snd.ToString()); var st = Arg("-still", ""); var stills = st == "" ? null : st.Split(',').Select(F).ToList(); const float dt = 1 / 30f; int sub = 1, frame = 0, tick = 0; Time.captureDeltaTime = dt; yield return null; var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); todo = todo.OrderBy(q => q.t).ToList();
             void Cam(float t)
             {
                 if (keys.Count == 0) return; int i = 0; while (i < keys.Count - 2 && t > keys[i + 1][0]) i++; var b = keys[i]; var c = keys[Mathf.Min(i + 1, keys.Count - 1)]; var p0 = keys[Mathf.Max(0, i - 1)]; var p3 = keys[Mathf.Min(keys.Count - 1, i + 2)]; float w = c[0] - b[0], f = w < .001f ? 0 : Mathf.Clamp01((t - b[0]) / w);
                 float V(int q) { if (w < .001f) return b[q]; float m0 = i == 0 ? (c[q] - b[q]) : (c[q] - p0[q]) / (c[0] - p0[0]) * w, m1 = i >= keys.Count - 2 ? (c[q] - b[q]) : (p3[q] - b[q]) / (p3[0] - b[0]) * w, f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * b[q] + (f3 - 2 * f2 + f) * m0 + (-2 * f3 + 3 * f2) * c[q] + (f3 - f2) * m1; }
-                if (follow != null && name.TryGetValue(follow, out var e)) { if (g.V.rec.TryGetValue(e.id, out var r) && S.Get(e.id) != null) { fx = r.x; fz = r.z; } else if (fx == 0) { fx = e.x; fz = e.z; } }
+                if (follow != null && name.TryGetValue(follow, out var e)) { if (g.V.rec.TryGetValue(e.id, out var r) && S.Get(e.id) != null) { fx = r.x; fz = r.z; } if (!e.U || fx == 0) { fx = e.x; fz = e.z; } }
                 g.V.tx = fx + V(1); g.V.tz = fz + V(2); g.V.dist = V(3); g.V.yaw = V(4) * Mathf.Deg2Rad; g.V.tilt = V(5) * Mathf.Deg2Rad;
             }
             while (now < end - .001f)
             {
                 while (todo.Count > 0 && todo[0].t <= now - pre + .0001f) { Do(todo[0].a); todo.RemoveAt(0); }
-                float ft = now - pre; bool want = ft >= -.0001f && (stills == null || stills.Count > 0 && ft >= stills[0] - .0001f); Cam(Mathf.Max(0, ft)); Art.Mute = !want; if (want) g.V.Draw(true); g.Tick(dt * slow); now += dt;
+                float ft = now - pre; bool want = ft >= -.0001f && (stills == null || stills.Count > 0 && ft >= stills[0] - .0001f); Cam(Mathf.Max(0, ft)); Art.Mute = !want; if (want) g.V.Draw(true); foreach (var q in grow) { var e = name[q.n]; e.prog = Mathf.Lerp(q.a, q.b, Mathf.Clamp01(ft / dur)); e.hp = e.mhp; } g.Tick(dt * slow); now += dt;
                 if (want)
                 {
                     yield return new WaitForEndOfFrame(); tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(); File.WriteAllBytes(Path.Combine(dir, stills == null ? $"f{frame:0000}.jpg" : $"s{ft:00.00}.jpg"), tex.EncodeToJPG(stills == null ? 96 : 88)); frame++; if (stills != null) { stills.RemoveAt(0); if (stills.Count == 0) break; } if (frame % 10 == 1) Debug.Log($"[Film] picture {frame}, {Time.realtimeSinceStartup:0} s, {S.units.Count} units");
@@ -86,7 +87,7 @@ namespace Scorched
                 }
                 else if (++tick % 30 == 0) yield return null;
             }
-            File.WriteAllText(Path.Combine(dir, "sound.txt"), snd.ToString()); Sfx.Tap = null; Art.Mute = true; g.V.Draw(false); _ = sub;
+            Save(); Sfx.Tap = null; Art.Mute = true; g.V.Draw(false); _ = sub;
         }
     }
 }

@@ -1,0 +1,10 @@
+map cross 0 4:0 2:1 0:0 1:1
+row r rockettruck 0 52 132 60 3 4.5 4.5 4
+u f0 goliath 1 84 104 200 40
+u f1 goliath 1 90 110 200 40
+u f2 mauler 1 80 98 200 40
+at -2 attack r* f*
+pre 2
+film 5
+cam 0 57 136 17 20 -3
+cam 5 59 135 20 34 -3

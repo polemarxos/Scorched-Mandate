@@ -33,7 +33,7 @@ namespace Scorched
         public static string Clock(float s) { int q = Mathf.Max(0, Mathf.CeilToInt(s)); return q / 60 + ":" + (q % 60).ToString("00"); } /* the photograph of a power: of this country, of the power, or at least of its kind */ Texture PwI(Pw a, string nat = null) { nat ??= Me >= 0 ? S.P[Me].nat.id : "us"; return Gl("pw_" + a.id + "_" + nat) ?? Gl("pw_" + a.id) ?? Gl(a.ty); } Texture Ic(int pl, string k) { string n = pl >= 0 ? S.P[pl].nat.id : "us"; return Art.Icons.TryGetValue(n + "_" + k, out var t) ? t : Art.Icons.TryGetValue(k, out t) ? t : null; } Texture Gl(string k) => Art.Icons.TryGetValue("i_" + k, out var t) ? t : null;
 
         void OnGUI()
-        {
+        { if (View.Film) return;
             if (G == null || S == null) return; K = Screen.height / 1080f; W = Screen.width / K; H = 1080; GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(K, K, 1)); solid.Clear(); tipT = null; tipD = null; tipC = null; if (G.mode == Mode.Menu) Menu(); else { if (Event.current.type == EventType.Repaint) World(); Battle(); if (G.mode != Mode.Play) tipT = null; if (G.mode == Mode.Pause) Pause(); if (G.mode == Mode.End) End(); } if (tipT != null) Tip();  if (Event.current.type == EventType.Repaint) { solidB.Clear(); solidB.AddRange(solid); }
         }
 
@@ -65,7 +65,7 @@ namespace Scorched
         }
 
         // ---- battle: marks over the world
-        void Bar(float x, float y, float w, float f, Color? c = null) { Fill(new Rect(x - w / 2 - 1.5f, y - 1.5f, w + 3, 8), new Color(.04f, .035f, .025f, .8f)); Fill(new Rect(x - w / 2, y, w * Mathf.Clamp01(f), 5), c ?? (f > .55f ? Ok : f > .28f ? Col("#e8b23a") : Col("#e2462f"))); }
+        void Bar(float x, float y, float w, float f, Color? c = null) { if (View.Film) return; Fill(new Rect(x - w / 2 - 1.5f, y - 1.5f, w + 3, 8), new Color(.04f, .035f, .025f, .8f)); Fill(new Rect(x - w / 2, y, w * Mathf.Clamp01(f), 5), c ?? (f > .55f ? Ok : f > .28f ? Col("#e8b23a") : Col("#e2462f"))); }
         void World()
         {
             var V = G.V; float Z = H / V.dist; var ss = new HashSet<int>(G.sel); var foe = Col("#ff5a40"); foreach (var u in S.units)

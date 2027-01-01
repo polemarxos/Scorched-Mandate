@@ -1,0 +1,12 @@
+map cross 0 4:0 2:1 0:0 1:1
+b hq2 ifactory 0 42 158 .12
+b pw ipower 0 30 156 .55
+b pw2 ipower 0 22 160
+u d1 dozer 0 47 165 200
+u d2 dozer 0 35 161 200
+u tr itruck 0 52 168 270
+at 0 move tr 36 168
+pre .5
+film 5
+cam 0 42 161 22 -30 -4
+cam 5 40 161 18 -14 -4
