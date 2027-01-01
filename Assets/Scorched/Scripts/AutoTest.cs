@@ -14,7 +14,7 @@ namespace Scorched
         IEnumerator Run(float s, float dt = 1 / 30f) { int n = Mathf.CeilToInt(s / dt); for (int i = 0; i < n; i++) { g.Tick(dt); if (i > n - 3 || i % 40 == 0) yield return null; } }
         /// <summary>Skips ahead with the rules only.</summary>
         void Skip(float s, AI me = null) { int n = (int)(s * 15); for (int i = 0; i < n && g.S.winner < 0; i++) { g.S.Step(); foreach (var a in g.ai) a.Step(); me?.Step(); if (i < n - 1) g.S.ev.Clear(); } g.Events(); }
-        void Set(string map, params (int type, int nat, int team)[] s) { g.mapId = map; g.set.mode = 0; g.set.lvl = 2; foreach (var q in g.slots) q.doc = 0; for (int i = 0; i < 16; i++) { var q = i < s.Length ? s[i] : (0, -1, i); g.slots[i].type = q.Item1; g.slots[i].nat = q.Item2; g.slots[i].team = q.Item3; } }
+        void Set(string map, params (int type, int nat, int team)[] s) { g.mapId = map; g.set.mode = 0; g.set.lvl = 2; for (int i = 0; i < 16; i++) { var q = i < s.Length ? s[i] : (0, -1, i); g.slots[i].type = q.Item1; g.slots[i].nat = q.Item2; g.slots[i].team = q.Item3; } }
         void Is(string t, bool ok) { Debug.Log($"[Test] {t}: {(ok ? "ok" : "FAILED")}"); if (!ok) errors++; }
         IEnumerator Start()
         {
@@ -101,12 +101,11 @@ namespace Scorched
         }
         /// <summary>Plays on at full speed, with everything that belongs to a real battle.</summary>
         IEnumerator Fast(float s, float every = 0, Action act = null) { float end = g.S.t + s, nx = 0; g.speed = 4; Art.Mute = true; int n = 0; while (g.S.t < end && (g.mode == Mode.Play) && !(g.show != null && g.S.tick >= g.show.end)) { g.Tick(.1f); if (act != null && g.S.t > nx) { nx = g.S.t + every; act(); } if (n++ % 30 == 0) yield return null; } g.speed = 1; }
-        /// <summary>The page of the countries with doctrines, the keys, and a battle with one.</summary>
+        /// <summary>The page of the countries, the room and the keys.</summary>
         IEnumerator Doctrine()
         {
-            g.Demo(); g.H.page = 3; Set("cross", (9, 4, 0), (2, 0, 0), (3, 2, 1), (1, 6, 1)); g.slots[0].doc = 1; g.slots[1].doc = 2; g.slots[3].doc = 3; yield return Shot("doc_room"); for (int i = 0; i < 7; i++) { g.slots[0].nat = i; g.slots[0].doc = i % 4; g.H.page = 4; yield return Shot("doc_" + Data.Nats[i].id, 2); }
+            g.Demo(); g.H.page = 3; Set("cross", (9, 4, 0), (2, 0, 0), (3, 2, 1), (1, 6, 1)); yield return Shot("doc_room"); for (int i = 0; i < 7; i++) { g.slots[0].nat = i; g.H.page = 4; yield return Shot("doc_" + Data.Nats[i].id, 2); }
             Txt.Greek = false; g.slots[0].nat = 2; yield return Shot("doc_en", 2); Txt.Greek = true; var k = Keys.All.First(q => q.id == "army"); var o = Keys.Set(k, KeyCode.B); Is("a taken key changes places", o != null && o.id == "dozer" && Keys.Code("dozer") == KeyCode.C && Keys.Code("army") == KeyCode.B); g.H.page = 7; yield return Shot("keys"); Txt.Greek = false; yield return Shot("keys_en"); Txt.Greek = true; Keys.Reset(); Is("and back", Keys.Code("army") == KeyCode.C); g.H.page = 0; yield return Shot("doc_menu"); g.H.page = 1; yield return Shot("doc_settings");
-            Set("basin", (9, 0, 0), (2, 2, 1)); g.slots[0].doc = 2; g.H.page = 0; g.StartBattle(5); Is("the doctrine is there", g.S.P[0].nat.doc == 2 && g.S.P[0].nat.dt == "drone" && g.S.P[0].U["falcon"].n == "MQ-9 Reaper"); g.S.P[0].rank = 3; var af = g.S.AddB("iair", 0, g.S.P[0].sx + 14, g.S.P[0].sz - 2, true); g.S.AddB("ipower", 0, g.S.P[0].sx - 10, g.S.P[0].sz + 9, true); Reveal(); if (af != null) { g.sel.Clear(); g.sel.Add(af.id); } yield return Shot("doc_battle", 2);
         }
         IEnumerator Replays()
         {

@@ -38,7 +38,7 @@ namespace Scorched
         public readonly Dictionary<string, float> ups = new Dictionary<string, float>(), cds = new Dictionary<string, float>(); public readonly Dictionary<string, int> ab = new Dictionary<string, int>(); public byte[] vis, seen; public List<Ent> tunnel = new List<Ent>(); public int made, killed, lost; public List<float[]> hist = new List<float[]>(); public float mined, sx, sz; public bool flip;
         public bool Has(string up) => ups.TryGetValue(up, out var v) && v >= 1; public int Ab(string id) => ab.TryGetValue(id, out var v) ? v : 0; public float Cd(string id) => cds.TryGetValue(id, out var v) ? v : 0;
     }
-    public class Seat { public Seat Copy() => (Seat)MemberwiseClone(); public Nat Nat => Docs.Get(Data.NatOf(nat), doc); public string nat = "us"; public int team, diff = 1, spot = -1, doc; /* wild: the enemy without a base in a survival battle, always the last seat */ public bool human, wild; public float inc = 1; public int color = -1; public string name = "", pid = ""; }
+    public class Seat { public Seat Copy() => (Seat)MemberwiseClone(); public Nat Nat => Data.NatOf(nat); public string nat = "us"; public int team, diff = 1, spot = -1; /* wild: the enemy without a base in a survival battle, always the last seat */ public bool human, wild; public float inc = 1; public int color = -1; public string name = "", pid = ""; }
 
     /// <summary>All the rules of the game. No Unity in here, so it also runs alone for balance tests.</summary>
     public partial class Sim

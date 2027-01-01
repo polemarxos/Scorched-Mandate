@@ -107,8 +107,6 @@ namespace Scorched
         /// <summary>The model that a country really uses for this kind of vehicle, and how much larger it is drawn.</summary>
         public static float Own(ref string k, string nat)
         {
-            // the long-range batteries of two doctrines stand on trucks
-            if (nat.Length > 2) { if (k == "aegis" && (nat == "ru3" || nat == "ir2")) return 1.12f; nat = nat.Substring(0, 2); }
             switch (k)
             {
                 case "mauler": k = nat == "gr" || nat == "tr" ? "mauler_2a4" : "mauler_" + nat; return 1;
@@ -137,7 +135,7 @@ namespace Scorched
             }
             return 1;
         }
-        public static void Pal(int slot, Nat n, Color team) { if (slot < 32) Tank[slot] = n.doc > 0 ? n.id + n.doc : n.id; string a = n.pal[0], b = n.pal[1]; pal[slot * 3] = Hex(a).linear; pal[slot * 3].w = Camo(n.id); pal[slot * 3 + 1] = Hex(b).linear; pal[slot * 3 + 2] = team.linear; Shader.SetGlobalVectorArray(PAL, pal); }
+        public static void Pal(int slot, Nat n, Color team) { if (slot < 32) Tank[slot] = n.id; string a = n.pal[0], b = n.pal[1]; pal[slot * 3] = Hex(a).linear; pal[slot * 3].w = Camo(n.id); pal[slot * 3 + 1] = Hex(b).linear; pal[slot * 3 + 2] = team.linear; Shader.SetGlobalVectorArray(PAL, pal); }
         public static void World(float n, bool fog, float snow, float t) { Shader.SetGlobalVector(MAPN, new Vector4(n, fog ? 1 : 0, snow, t)); Shader.SetGlobalFloat("_GameT", t); }
 
         // ---- drawing

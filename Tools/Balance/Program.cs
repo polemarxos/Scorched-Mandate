@@ -7,7 +7,7 @@ static class Program
     static void Main(string[] A)
     {
         var K = Data.Nats.Select(q => q.id).ToArray(); { string x = Environment.GetEnvironmentVariable("SW"); if (x != null) foreach (var q in Data.Nats) q.swCost *= float.Parse(x); } { string x = Environment.GetEnvironmentVariable("STRIP"); if (x != null) foreach (var q in Data.Nats) q.pw = q.pw.Where(w => !x.Split(',').Any(z => z == w.ty || z == "r" + w.rank || z == w.id)).ToArray(); } { string x = Environment.GetEnvironmentVariable("BH"); if (x != null) Def.Solid = float.Parse(x); x = Environment.GetEnvironmentVariable("KX"); if (x != null) foreach (var y in x.Split(',')) AI.K[int.Parse(y.Split(':')[0])] = float.Parse(y.Split(':')[1]); } string mode = A.Length > 0 ? A[0] : "pairs"; int n = A.Length > 1 ? int.Parse(A[1]) : 2; uint sd = A.Length > 2 ? uint.Parse(A[2]) : 31;
-        if (mode == "doclist") More.List(); else if (mode == "docs") More.Doc(n, sd, A.Length > 3 ? A[3] : null); else if (mode == "surv") More.Surv(n, sd); else if (mode == "replay") More.Replays(n, sd);
+        if (mode == "surv") More.Surv(n, sd); else if (mode == "replay") More.Replays(n, sd);
         else if (mode == "air")
         {
             foreach (float bx in new[] { 90f, 30f })

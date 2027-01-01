@@ -39,7 +39,7 @@ namespace Scorched
         // what makes the country different: income, ammunition store, time to make things, how fast units learn, pilots, dodging missiles, depot, interceptors at the HQ, position known to all
         public float eco = 1, stock = 1, fast = 1, learn = 1, pilot = 1, dodge = 0, deep = 1, dome = 0; public bool known, elite; public float swKm, swR = 1, swCost = 2500, swCd = 300;
         public Dictionary<string, int> rk; public Wt[] aiBar, aiFac, aiAir; public Pw[] pw;
-        /* the doctrine: its number (0 none) and its kind */ public int doc; public string dt = ""; public Nat Copy() { var n = (Nat)MemberwiseClone(); n.rk = new Dictionary<string, int>(rk); return n; }
+        public Nat Copy() { var n = (Nat)MemberwiseClone(); n.rk = new Dictionary<string, int>(rk); return n; }
     }
     public class Up { public string id, n, at; public float cost, t; public Up(string i, string a, string n, float c, float t) { id = i; at = a; this.n = n; cost = c; this.t = t; } }
 
@@ -77,13 +77,13 @@ namespace Scorched
                 var d = o.Copy(); u[d.id] = d; if (d.w == null) continue; d.cost = q.id == "us" && d.id == "jet" ? 1150 : Rd(d.cost * q.cost); d.hp = (float)Math.Round(d.hp * q.hp); d.w.d *= q.dmg; if (d.w2 != null) d.w2.d *= q.dmg; if (d.w3 != null) d.w3.d *= q.dmg;
                 if (d.ar == Ar.Tank) { d.hp = (float)Math.Round(d.hp * q.tankHp); d.sp *= q.tankSp; } if (d.ar != Ar.Inf && !d.fly) d.sp *= q.vehSp;
             }
-            foreach (var d in u.Values) { Far(d); Real.Apply(q.id, d, Docs.Fact(q, d.id)); if (d.id == "jet" && (d.n.Contains("F-35") || d.n.Contains("J-20"))) d.stealth = d.veil = true; d.t *= q.fast; if (d.fly && !d.hover && !d.drone && d.w != null) d.w.d *= q.pilot; }
+            foreach (var d in u.Values) { Far(d); Real.Apply(q.id, d); if (d.id == "jet" && (d.n.Contains("F-35") || d.n.Contains("J-20"))) d.stealth = d.veil = true; d.t *= q.fast; if (d.fly && !d.hover && !d.drone && d.w != null) d.w.d *= q.pilot; }
             foreach (var o in Blds)
             {
                 var d = o.Copy(); b[d.id] = d; if (d.gun != null) Far(d); if (d.cost > 0) d.cost = Rd(d.cost * q.bc); if (q.nopw) d.pw = 0; var rq = new List<string>(); foreach (var r in d.req) if (Array.IndexOf(q.blds, r) >= 0) rq.Add(r); d.req = rq.ToArray();
                 if (!d.neutral) d.hp = (float)Math.Round(d.hp * q.bldHp * Def.Solid); if (d.gun != null && q.gunRg > 0) { d.gun.rg += q.gunRg; d.gun.rga += q.gunRg; }
             }
-            Docs.Defs(q, u, b); b["iammo"].hp *= q.deep; b["iammo"].mk = new[] { "atruck" }; foreach (var d in u.Values) if (d.sup) d.cost = Real.SupPrice(d); b["ihq"].icept = q.dome; b["ibarracks"].mk = q.bar; var f = new List<string>(q.fac) { "itruck" }; b["ifactory"].mk = f.ToArray(); b["iair"].mk = q.air; var s = b["isilo"]; s.sw = q.sw; s.n = q.sn; s.m = q.sm;
+            b["iammo"].hp *= q.deep; b["iammo"].mk = new[] { "atruck" }; foreach (var d in u.Values) if (d.sup) d.cost = Real.SupPrice(d); b["ihq"].icept = q.dome; b["ibarracks"].mk = q.bar; var f = new List<string>(q.fac) { "itruck" }; b["ifactory"].mk = f.ToArray(); b["iair"].mk = q.air; var s = b["isilo"]; s.sw = q.sw; s.n = q.sn; s.m = q.sm;
         }
         public static readonly Def[] Units={
             new Def{id="dozer",n="Dozer",cost=900,t=9,hp=320,sp=4.2f,ar=Ar.Light,r=1.3f,sight=14,builder=true},
