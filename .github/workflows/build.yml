@@ -89,3 +89,8 @@ jobs:
             ScorchedMandate-Windows.zip
           fail_on_unmatched_files: true
           make_latest: true
+
+  setup:
+    needs: [build, release]
+    uses: ./.github/workflows/setup.yml
+    with: { tag: "v${{ needs.build.outputs.v }}" }
