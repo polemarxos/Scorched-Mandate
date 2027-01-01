@@ -13,7 +13,11 @@ Shader "Scorched/Ground"
         void vert(inout appdata_full v) { v.tangent = float4(1, 0, 0, -1); v.vertex.y += Hgt(float2(v.vertex.x, -v.vertex.z)); }
         // one sampler for all the ground pictures: there are more of them than sampler places
         #if defined(SHADER_TARGET_SURFACE_ANALYSIS)
-        sampler2D _Map2, _Trail; sampler2D _Nz; sampler2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN, _As, _AsN, _St, _StN;
+        sampler2D _Map2, _Trail; sampler2D _Nz; sampler2D _A, _AN, _B, _BN, _R, _RN, _C, _CN, _M, _MN;
+        #define _As _A
+        #define _AsN _AN
+        #define _St _B
+        #define _StN _BN
         #define G2(t, u) tex2D(t, u)
         #define NZ(u) tex2D(_Nz, u)
         #define GL(t) tex2D(t, .5)
