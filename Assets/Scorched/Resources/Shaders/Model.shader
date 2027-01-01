@@ -78,7 +78,7 @@ Shader "Scorched/Model"
             // camouflage in the two colours of the army and a darker one
             if ((ty == 0 || ty == 5) && part == 1 && nt > .5)
             {
-                float st = pal.a; float3 B = _Pal[(int)(nt - .5) * 3 + 1].rgb; float fs = ty == 5 ? 2.6 : 1; float2 u = (L.xz * .21 + L.y * float2(.13, .17)) * fs; if (st > 1.5 && st < 2.5) u = floor(u * 34) / 34; if (st > 2.5) u = u * float2(1.9, .5) + L.y * .1;
+                float st = pal.a; float3 B = _Pal[(int)(nt - .5) * 3 + 1].rgb; bool man = _Sk > .5 && _Sk < 1.5; float fs = man ? 6.5 : ty == 5 ? 2.6 : 1; if (man) st = max(st, 1); float2 u = (L.xz * .21 + L.y * float2(.13, .17)) * fs; if (st > 1.5 && st < 2.5) u = floor(u * 34) / 34; if (st > 2.5) u = u * float2(1.9, .5) + L.y * .1;
                 float a = tex2Dlod(_Nz, float4(u, 0, 0)).r, b = tex2Dlod(_Nz, float4(u * 1.3 + .37, 0, 0)).g; float k = st > 1.5 && st < 2.5 ? .004 : .012; float m = st > .5 ? 1 : .25; c = lerp(c, B, smoothstep(.53 - k, .53 + k, a) * m); c = lerp(c, B * .55, smoothstep(.565 - k, .565 + k, b) * m); c = lerp(c, pal.rgb * 1.2 + .015, smoothstep(.40 + k, .40 - k, a) * m * .6);
             }
             if (nt > .5) { float gy = dot(c, float3(.3, .59, .11)); c = lerp(gy, c, part == 3 ? .80 : .86); if (part == 3) { float chip = smoothstep(.55, .63, q.r * .6 + q.b * .4 + edge * .10); c = lerp(c * (.55 + .45 * q2.b + .12 * q.g), _Pal[(int)(nt - .5) * 3 + 1].rgb * .8, chip * .8); } }
@@ -97,11 +97,15 @@ Shader "Scorched/Model"
             }
             else if (ty != 10 && ty != 8)
             {
-                float id = ty == 9 ? 0 : ty; float s = ty == 0 ? .5 : ty == 9 ? .3 : ty == 1 ? .4 : ty == 2 ? 1.4 : ty == 3 ? .3 : ty == 4 ? .55 : ty == 5 ? 1.1 : ty == 6 ? .32 : .6;
+                float id = ty == 9 ? 0 : ty; float s = ty == 0 ? .5 : ty == 9 ? .3 : ty == 1 ? .4 : ty == 2 ? 1.4 : ty == 3 ? .3 : ty == 4 ? .55 : ty == 5 ? (_Sk > .5 && _Sk < 1.5 ? 2.6 : 1.1) : ty == 6 ? .32 : .6;
                 float3 p = L * s, dx = dLx * s, dy = dLy * s; float2 u, ux, uy; float3 T, B; if (an.y >= an.x && an.y >= an.z) { u = p.xz; ux = dx.xz; uy = dy.xz; T = float3(1, 0, 0); B = float3(0, 0, 1); } else if (an.x >= an.z) { u = p.zy; ux = dx.zy; uy = dy.zy; T = float3(0, 0, 1); B = float3(0, 1, 0); } else { u = p.xy; ux = dx.xy; uy = dy.xy; T = float3(1, 0, 0); B = float3(0, 1, 0); }
                 u += float2(.13, .27); float3 t = SMP(_MatC, float3(u, id), ux, uy).rgb * 2.5; float3 n = SMP(_MatN, float3(u, id), ux, uy).rgb; n.xy = n.xy * 2 - 1; tn = (T * n.x + B * n.y) * (ty == 9 ? .8 : 1); c *= lerp(1, t, ty == 5 ? .7 : ty == 6 ? .5 : 1); rough = saturate(lerp(rough, n.z, .55));
-                float wear = saturate(edge * smoothstep(.36, .6, q.r) + smoothstep(.66, .74, q.b) * .35) * (ty == 0 || ty == 9 || ty == 1 ? 1 : 0) * (1 - em); c = lerp(c, max(c * 2.1, .16), wear * .6); rough = lerp(rough, .42, wear * .5); metal = lerp(metal, .7, wear * .35);
+                float wear = saturate(edge * smoothstep(.36, .6, q.r) + smoothstep(.66, .74, q.b) * .35) * (ty == 0 || ty == 9 || ty == 1 ? 1 : 0) * (1 - em); c = lerp(c, max(c * 2.1, .16), wear * .8); rough = lerp(rough, .38, wear * .6); metal = lerp(metal, .7, wear * .35);
                 if (edge > .5 && (ty == 3 || ty == 6 || ty == 7 || ty == 5)) c *= 1.18;
+                // welded plates: thin dark seams, and bolts beside them, on the flat sides of vehicles
+                if (ty == 0 && _Sk != 1) { float am = max(an.x, max(an.y, an.z)); float2 pu = (u - float2(.13, .27)) / s, cell = float2(1.15, .82); float row = floor(pu.y / cell.y); pu.x += frac(row * .37 + .11) * cell.x; float2 f = frac(pu / cell), e2 = min(f, 1 - f) * cell; float fw = max(fwidth(pu.x), fwidth(pu.y)), ln = smoothstep(.016 + fw, .006, min(e2.x, e2.y)) * saturate(1.6 - fw * 22), on2 = smoothstep(.86, .96, am); c *= 1 - ln * on2 * .5; rough = lerp(rough, .9, ln * on2); float2 bo = float2(frac(pu.x / .16) - .5, e2.y / .16 - .32) * .16; float b = smoothstep(.019, .012, length(bo)) * saturate(1.5 - fw * 60) * on2; c *= 1 + b * .35; tn += (T * bo.x + B * bo.y) * b * 26;
+                    // what has gathered where no rain reaches, and oil around it
+                    float cav = smoothstep(.75, .35, ao); c = lerp(c, c * float3(.62, .55, .46), cav * .7); rough = lerp(rough, rough * .72, smoothstep(.55, .7, q2.r * .6 + q.g * .4) * .6); }
                 // dust and mud from below, dirt running down the walls
                 float3 mud = _Theme > 1.5 ? float3(.3, .32, .35) : _Theme > .5 ? float3(.13, .10, .06) : float3(.40, .30, .18); float dirt = (ty == 5 ? .45 : 1) * (1 - smoothstep(0, 1.5, w.y + (q.g - .5) * 1.1)) * lerp(.66, .13, smoothstep(.5, .95, wn0.y)) + smoothstep(.45, .78, q2.g + q.b * .2) * wn0.y * (wn0.y > 0) * .22; c = lerp(c, mud, dirt * (1 - em)); rough = lerp(rough, .95, dirt); c *= lerp(1, .72, smoothstep(.46, .62, stk) * (1 - an.y) * (ty == 9 || ty == 3 || ty == 6 ? 1 : .4));
             }

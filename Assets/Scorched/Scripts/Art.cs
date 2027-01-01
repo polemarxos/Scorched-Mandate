@@ -25,7 +25,7 @@ namespace Scorched
         public static void Load()
         {
             if (Mat) return; Mat = M("Model"); Mat.enableInstancing = true; Ground = M("Ground"); Fx = M("Part"); Decal = M("Decal"); Glow = M("Glow"); Dome = M("Glow"); Dome.SetFloat("_Dome", 1); Post = M("Post"); Glass = M("Glass"); Lamp = M("Lamp"); Stamp = M("Stamp"); Motion = M("Motion"); Trail = M("Trail"); var n1 = Fbm(256, 4, 5, 5); var n2 = Fbm(256, 8, 5, 9); var n3 = Fbm(256, 16, 4, 13); Noise = Make(256, i => new Color(n1[i], n2[i], n3[i], 1), true); Mat.SetTexture("_Nz", Noise); Trail.SetTexture("_Nz", Noise); Ground.SetTexture("_Nz", Noise); Mat.SetTexture("_MatC", Layers("c", false)); Mat.SetTexture("_MatN", Layers("n", true)); Shader.SetGlobalTexture("_CloudT", Noise); Flag = M("Flag"); FlagMesh = Cloth(); foreach (var q in Data.Nats) { var t = Resources.Load<Texture2D>("Flags/" + q.id); Flags[q.id] = t; Icons["flag_" + q.id] = t; }
-            FxAtlas = Tex("fx"); Fx.mainTexture = FxAtlas; DecalAtlas = MakeDecals(); Decal.mainTexture = DecalAtlas; Read(Resources.Load<TextAsset>("Models/models").bytes); Scaffold();
+            FxAtlas = Tex("fx"); Fx.mainTexture = FxAtlas; Fx.SetTexture("_Sim", Tex("sim")); DecalAtlas = MakeDecals(); Decal.mainTexture = DecalAtlas; Read(Resources.Load<TextAsset>("Models/models").bytes); Scaffold();
         }
 
         // ---- noise and small textures
