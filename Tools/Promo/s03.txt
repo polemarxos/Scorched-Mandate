@@ -15,8 +15,8 @@ at 0 move m4 101 101
 at 0 move m5 100 100
 at 0 move m6 99 102
 at 0 move t 98 102
-pre 2.7
-film 4
+pre 6
+film 3.6
 
-cam 0 89 104.4 12 84 -4
-cam 4 92 102.6 11 96 -4
+cam 0 88.9 104.2 11 86 -4
+cam 3.6 91.6 102.5 9.6 97 -4
