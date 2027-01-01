@@ -14,6 +14,7 @@ namespace Scorched
         public struct Farm { public float x, z, a, w, l; }
         List<Way> ways; List<Farm> farms; float[] clr, rdist; readonly object key = new object();
         public List<Way> Ways { get { lock (key) { if (ways == null) Lay(); return ways; } } }
+        public List<Way> Again() { lock (key) { ways = null; } return Ways; }
         /// <summary>Ploughed land beside the houses. Only for the eye.</summary>
         public List<Farm> Farms { get { lock (key) { if (ways == null) Lay(); return farms; } } }
         /// <summary>How far the middle of the nearest road is, up to 14.</summary>

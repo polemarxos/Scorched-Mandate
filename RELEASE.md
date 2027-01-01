@@ -1,11 +1,10 @@
-# Scorched Mandate 0.16 (beta)
-The battlefield looks much closer to a photograph now.
-Explosions, smoke and thrown earth come from a real simulation of gas: fire rolls up, cools and turns into smoke that throws a shadow.
-Roads are cracked asphalt with crumbling edges and sand blown over them, and the ground is full of stones. Shadows are finer, paint is worn and dusty, and uniforms have a printed pattern.
-Oil derricks and supplies are on the minimap from the first second, also where you have not been yet.
-Powers (Y U I O P) only work where you can see right now. The circle turns red where they are not allowed. Reconnaissance still goes into the dark, and so does the superweapon. The computer follows the same rule.
-The infantry heroes are gone. The super vehicles stay.
-New for all countries: the sniper team, a shooter and a spotter with the rifle their army really uses. They stop infantry from far away, but they are weak against vehicles.
-Groups keep together: everybody you selected moves at the speed of the slowest and arrives together. The new button, or the F key, switches it off when you are in a hurry.
-The country page has new, photorealistic pictures.
+# Scorched Mandate 0.17 (beta)
+Powers are ordered from the Command HQ. When it is destroyed you cannot use them until you have built a new one. The superweapon works as before, and the computer follows the same rule.
+While you aim a power or the superweapon, the circle is green where it is possible and red where it is not.
+A new button above the minimap takes the camera to your next vehicle that builds. Press it again for the one after that, or use the B key.
+Drones are always invisible. Radar vehicles are invisible while they stand still, and so are stealth planes (F-35, J-20) while they fly. You see your own half transparent; the enemy does not see them at all, until another radar finds them: a radar vehicle, an air defence battery or tower with a radar, or a reconnaissance drone.
+A radar that transmits can still be heard by missiles against radar.
+Vehicles are stiff now: on a hill they tilt as one piece instead of bending with the ground.
+Better maps: roads go round houses, rocks and water, meet at proper junctions, and villages stand along a street with their doors towards it. There are fields beside the villages.
+Every power has its own photorealistic picture that shows what it really does.
 Everybody who plays online together needs the same version of the game. Saved battles and replays from older versions cannot be opened.
