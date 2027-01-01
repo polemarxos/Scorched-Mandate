@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Scorched
 {
     /// <summary>Plays by itself and saves pictures: -autotest [scenario] -shots [folder].</summary>
-    public class AutoTest : MonoBehaviour
+    public partial class AutoTest : MonoBehaviour
     {
         string dir; int errors; Game g; public static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length - 1; i++) if (a[i] == n) return a[i + 1]; return d; }
         IEnumerator Shot(string n, int warm = 1) { yield return null; float t0 = Time.realtimeSinceStartup; for (int i = 0; i < warm; i++) { Art.Mute = i < warm - 1; g.Tick(1 / 30f); } Art.Mute = true; g.V.Draw(true); yield return new WaitForEndOfFrame(); var t = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); t.Apply(); File.WriteAllBytes(Path.Combine(dir, n + ".jpg"), t.EncodeToJPG(90)); Destroy(t); g.V.Draw(false); Debug.Log($"[Test] {n}: {Time.realtimeSinceStartup - t0:0.0} s, t {g.S.t:0}, {g.S.units.Count} units"); }
@@ -53,6 +53,7 @@ namespace Scorched
                 yield return Burnt();
                 Set("cross", (9, 4, 0), (2, 3, 1), (3, 2, 0), (1, 6, 1)); g.StartBattle(5); Skip(700, new AI(g.S, 0, 300)); g.won = true; g.mode = Mode.End; yield return Shot("graph"); g.Demo(); g.H.page = 2; g.Scan(); yield return Shot("menu_saves"); g.H.page = 0; foreach (var f in g.saves.ToArray()) g.Forget(f); yield return Menus();
             }
+            if (sc == "all" || sc == "veil") yield return Veiled(); if (sc == "slope") yield return Slope(); if (sc == "roads") yield return RoadsOf();
             if (sc == "tips") yield return Tips(); if (sc == "land") yield return Lands(); if (sc == "menus") yield return Menus(); if (sc == "online") yield return Online(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers(); if (sc == "films") yield return Films(); if (sc == "moves") yield return Moves();
             if (sc == "all" || sc == "maps") foreach (var (m, n) in new[] { ("pass", 0), ("river", 1), ("cross", 3), ("ring", 5), ("isles", 6), ("ice6", 1), ("great8", 0), ("strait12", 4), ("giants16", 2) })
                 {

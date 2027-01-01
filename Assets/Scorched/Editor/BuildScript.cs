@@ -65,7 +65,7 @@ namespace Scorched.EditorTools
             {
                 var p = path.Replace('\\', '/'); AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate); var sh = AssetDatabase.LoadAssetAtPath<Shader>(p); string name = Path.GetFileNameWithoutExtension(p);
                 if (!sh || ShaderUtil.ShaderHasError(sh)) { Debug.LogError("[Build] shader error in " + name); foreach (var m in ShaderUtil.GetShaderMessages(sh)) Debug.LogError($"[Build] {name}:{m.line} {m.message} {m.messageDetails}"); }
-                AssetDatabase.CreateAsset(new Material(sh) { enableInstancing = name == "Model" }, $"{dir}/{name}.mat");
+                AssetDatabase.CreateAsset(new Material(sh) { enableInstancing = name == "Model" || name.StartsWith("Veil") }, $"{dir}/{name}.mat");
             }
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
         }

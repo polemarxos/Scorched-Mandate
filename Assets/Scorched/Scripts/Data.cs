@@ -19,7 +19,7 @@ namespace Scorched
     public class Def
     {
         public string id, n, kind; /* emit: has a radar that others can hear; jams: blinds enemy radars; mag, tgt, rel: missiles, targets at the same time, seconds to reload */ public bool emit, jams; public float mag, rel; public int tgt; public Ar ar; public float cost, t, hp, sp, r, sight, carry, alt, orbit, icept, laz, aps; public int num = 1, ammo, hold;
-        public bool ship; public bool builder, fly, hover, stealth, crush, tur, cap, sup, still, detect, drone, neutral, drop, tunnel, ports; public Wpn w, w2, w3, gun;
+        public bool ship; public bool builder, fly, hover, stealth, /* only a radar finds it, never the eye */ veil, crush, tur, cap, sup, still, detect, drone, neutral, drop, tunnel, ports; public Wpn w, w2, w3, gun;
         [NonSerialized] public Fact fact; public int bw, bh, pads; public float pw; public string[] mk = None, req = None; public string sw, m;
         /// <summary>How strong all buildings are.</summary>
         public static float Solid = 1.5f;
@@ -77,7 +77,7 @@ namespace Scorched
                 var d = o.Copy(); u[d.id] = d; if (d.w == null) continue; d.cost = q.id == "us" && d.id == "jet" ? 1150 : Rd(d.cost * q.cost); d.hp = (float)Math.Round(d.hp * q.hp); d.w.d *= q.dmg; if (d.w2 != null) d.w2.d *= q.dmg; if (d.w3 != null) d.w3.d *= q.dmg;
                 if (d.ar == Ar.Tank) { d.hp = (float)Math.Round(d.hp * q.tankHp); d.sp *= q.tankSp; } if (d.ar != Ar.Inf && !d.fly) d.sp *= q.vehSp;
             }
-            foreach (var d in u.Values) { Far(d); Real.Apply(q.id, d, Docs.Fact(q, d.id)); d.t *= q.fast; if (d.fly && !d.hover && !d.drone && d.w != null) d.w.d *= q.pilot; }
+            foreach (var d in u.Values) { Far(d); Real.Apply(q.id, d, Docs.Fact(q, d.id)); if (d.id == "jet" && (d.n.Contains("F-35") || d.n.Contains("J-20"))) d.stealth = d.veil = true; d.t *= q.fast; if (d.fly && !d.hover && !d.drone && d.w != null) d.w.d *= q.pilot; }
             foreach (var o in Blds)
             {
                 var d = o.Copy(); b[d.id] = d; if (d.gun != null) Far(d); if (d.cost > 0) d.cost = Rd(d.cost * q.bc); if (q.nopw) d.pw = 0; var rq = new List<string>(); foreach (var r in d.req) if (Array.IndexOf(q.blds, r) >= 0) rq.Add(r); d.req = rq.ToArray();
@@ -89,7 +89,7 @@ namespace Scorched
             new Def{id="dozer",n="Dozer",cost=900,t=9,hp=320,sp=4.2f,ar=Ar.Light,r=1.3f,sight=14,builder=true},
             new Def{id="itruck",n="Supply Truck",cost=600,t=8,hp=320,sp=5,ar=Ar.Light,r=1.1f,sight=12,carry=100},
             new Def{id="atruck",n="Ammo Truck",cost=1400,t=12,hp=340,sp=5,ar=Ar.Light,r=1.1f,sight=12},
-            new Def{id="recon",n="Recon Drone",drone=true,stealth=true,cost=500,t=9,hp=90,sp=9,ar=Ar.Air,r=1,sight=36,fly=true,hover=true,orbit=7,alt=13},
+            new Def{id="recon",n="Recon Drone",drone=true,stealth=true,veil=true,detect=true,cost=500,t=9,hp=90,sp=9,ar=Ar.Air,r=1,sight=36,fly=true,hover=true,orbit=7,alt=13},
             new Def{id="conscript",n="Riflemen",cost=300,t=6,hp=130,sp=2.9f,ar=Ar.Inf,r=.42f,sight=16,w=new Wpn{ty=Dt.Bullet,d=9,rate=.45f,rg=11,fx=Fx.Mg},num=2,cap=true},
             new Def{id="irocket",n="Rocket Trooper",cost=300,t=5,hp=115,sp=2.6f,ar=Ar.Inf,r=.42f,sight=17,w=new Wpn{ty=Dt.Rocket,d=112,rate=5,rg=15,air=true,fx=Fx.Rocket,v=26,rga=19},cap=true},
             new Def{id="apc",n="Troop Carrier",cost=800,t=8,hp=520,sp=5.8f,ar=Ar.Light,r=1.45f,sight=16,w=new Wpn{ty=Dt.Bullet,d=12,rate=.2f,rg=12,air=true,rga=16,fx=Fx.Mg2},tur=true,hold=8,ports=true},
@@ -97,13 +97,13 @@ namespace Scorched
             new Def{id="commando",n="Commando",cost=650,t=9,hp=220,sp=3.5f,ar=Ar.Inf,r=.42f,sight=20,w=new Wpn{ty=Dt.Cmd,d=26,rate=.5f,rg=14,fx=Fx.Mg},cap=true,stealth=true},
             new Def{id="mauler",n="Battle Tank",cost=900,t=10,hp=500,sp=4.4f,ar=Ar.Tank,r=1.5f,sight=16,w=new Wpn{ty=Dt.Shell,d=62,rate=2,rg=14,fx=Fx.Shell,v=60,aoe=1.3f},w2=new Wpn{ty=Dt.Bullet,d=8,rate=.2f,rg=11,fx=Fx.Mg},tur=true,crush=true},
             new Def{id="goliath",n="Goliath",cost=1800,t=18,hp=1150,sp=2.9f,ar=Ar.Tank,r=2,sight=16,w=new Wpn{ty=Dt.Shell,d=84,rate=2.2f,rg=15.5f,fx=Fx.Shell,v=60,aoe=1.6f,twin=true,burst=2},w2=new Wpn{ty=Dt.Bullet,d=9,rate=.2f,rg=11,fx=Fx.Mg},tur=true,crush=true},
-            new Def{id="radar",n="Radar Truck",cost=900,t=9,hp=360,sp=5.2f,ar=Ar.Light,r=1.25f,sight=46,tur=true,detect=true,emit=true},
+            new Def{id="radar",n="Radar Truck",cost=900,t=9,hp=360,sp=5.2f,ar=Ar.Light,r=1.25f,sight=46,tur=true,detect=true,emit=true,stealth=true,still=true,veil=true},
             new Def{id="flaktrack",n="Flak Truck",cost=800,t=8,hp=330,sp=5.4f,ar=Ar.Light,r=1.2f,sight=18,w=new Wpn{ty=Dt.Bullet,d=23,rate=.26f,rg=13,air=true,rga=21,fx=Fx.Flak},tur=true},
             new Def{id="guntruck",n="Strike Car",cost=700,t=7,hp=300,sp=7,ar=Ar.Light,r=1.2f,sight=18,w=new Wpn{ty=Dt.Bullet,d=14,rate=.17f,rg=13,air=true,rga=20,fx=Fx.Mg2},tur=true},
             new Def{id="rockettruck",n="Rocket Truck",cost=1200,t=13,hp=210,sp=5.2f,ar=Ar.Light,r=1.25f,sight=16,w=new Wpn{ty=Dt.Blast,d=48,rate=8,rg=58,min=18,fx=Fx.Arc,v=28,aoe=2.6f,burst=8,gap=.16f,spread=2.6f}},
             new Def{id="jet",n="Kestrel Jet",cost=1300,t=16,hp=230,sp=24,ar=Ar.Air,r=1.4f,sight=14,w=new Wpn{ty=Dt.Blast,d=165,rate=.35f,rg=15,fx=Fx.Rocket,v=38,aoe=2.2f},fly=true,ammo=2},
             new Def{id="hornet",n="Hornet",cost=1500,t=16,hp=420,sp=9,ar=Ar.Air,r=1.6f,sight=20,w=new Wpn{ty=Dt.Rocket,d=84,rate=2.6f,rg=15,fx=Fx.Rocket,v=34,burst=2,twin=true},w2=new Wpn{ty=Dt.Bullet,d=16,rate=.2f,rg=12,fx=Fx.Mg2},fly=true,hover=true,alt=7},
-            new Def{id="falcon",n="Falcon Drone",drone=true,stealth=true,cost=1100,t=10,hp=170,sp=10,ar=Ar.Air,r=1.2f,sight=24,w=new Wpn{ty=Dt.Blast,d=90,rate=3.4f,rg=17,fx=Fx.Rocket,v=32,aoe=1.6f},fly=true,hover=true,orbit=9,alt=10},
+            new Def{id="falcon",n="Falcon Drone",drone=true,stealth=true,veil=true,cost=1100,t=10,hp=170,sp=10,ar=Ar.Air,r=1.2f,sight=24,w=new Wpn{ty=Dt.Blast,d=90,rate=3.4f,rg=17,fx=Fx.Rocket,v=32,aoe=1.6f},fly=true,hover=true,orbit=9,alt=10},
             new Def{id="stormrack",n="Stormrack",cost=1500,t=16,hp=260,sp=4.4f,ar=Ar.Light,r=1.6f,sight=16,w=new Wpn{ty=Dt.Blast,d=36,rate=10,rg=60,min=18,fx=Fx.Arc,v=29,aoe=2.6f,burst=15,gap=.12f,spread=3.4f},tur=true},
             new Def{id="behemoth",n="Behemoth",cost=3000,t=28,hp=2100,sp=2.4f,ar=Ar.Tank,r=2.5f,sight=17,w=new Wpn{ty=Dt.Shell,d=80,rate=2.5f,rg=16,fx=Fx.Shell,v=60,aoe=1.6f,burst=3},w2=new Wpn{ty=Dt.Rocket,d=34,rate=1.6f,rg=15,air=true,rga=20,fx=Fx.Rocket,v=28,burst=2},tur=true,crush=true},
             new Def{id="aegis",detect=true,emit=true,n="Aegis Battery",cost=1400,t=14,hp=360,sp=4.6f,ar=Ar.Light,r=1.6f,sight=26,w=new Wpn{ty=Dt.Sam,d=120,rate=1.7f,rg=1,air=true,rga=30,fx=Fx.Rocket,v=46},tur=true,icept=15},
@@ -113,7 +113,7 @@ namespace Scorched
             new Def{id="valkyrie",n="Valkyrie",cost=5000,t=38,hp=4200,sp=5,ar=Ar.Air,r=3.4f,sight=26,w=new Wpn{ty=Dt.Rocket,d=80,rate=1.5f,rg=19,air=true,fx=Fx.Rocket,v=34,burst=4},w2=new Wpn{ty=Dt.Bullet,d=22,rate=.14f,rg=15,air=true,fx=Fx.Mg2},fly=true,hover=true,alt=9,sup=true},
             new Def{id="colossus",n="Colossus",cost=5000,t=38,hp=6500,sp=2.1f,ar=Ar.Tank,r=3.6f,sight=20,w=new Wpn{ty=Dt.Shell,d=150,rate=2.4f,rg=18,fx=Fx.Shell,v=60,aoe=2,twin=true,burst=2},w2=new Wpn{ty=Dt.Blast,d=42,rate=9,rg=64,min=18,fx=Fx.Arc,v=30,aoe=2.6f,burst=24,gap=.09f,spread=4},tur=true,crush=true,sup=true},
             new Def{id="leviathan",n="Leviathan",cost=5000,t=38,hp=7500,sp=1.9f,ar=Ar.Tank,r=3.6f,sight=20,w=new Wpn{ty=Dt.Shell,d=230,rate=3,rg=20,fx=Fx.Shell,v=60,aoe=3,burst=3},w2=new Wpn{ty=Dt.Bullet,d=20,rate=.13f,rg=14,air=true,rga=20,fx=Fx.Mg2},tur=true,crush=true,sup=true},
-            new Def{id="hive",n="Hive",drone=true,cost=5000,t=38,hp=3300,sp=7,ar=Ar.Air,r=3.4f,sight=30,w=new Wpn{ty=Dt.Blast,d=150,rate=2.4f,rg=24,fx=Fx.Drone,v=22,aoe=2.2f,burst=5,spread=1.4f},fly=true,hover=true,orbit=14,alt=12,sup=true},
+            new Def{id="hive",n="Hive",drone=true,stealth=true,veil=true,cost=5000,t=38,hp=3300,sp=7,ar=Ar.Air,r=3.4f,sight=30,w=new Wpn{ty=Dt.Blast,d=150,rate=2.4f,rg=24,fx=Fx.Drone,v=22,aoe=2.2f,burst=5,spread=1.4f},fly=true,hover=true,orbit=14,alt=12,sup=true},
             new Def{id="kerberos",n="Kerberos",cost=5000,t=38,hp=6200,sp=2.5f,ar=Ar.Tank,r=3.4f,sight=22,w=new Wpn{ty=Dt.Shell,d=210,rate=2.2f,rg=18,fx=Fx.Shell,v=62,aoe=2.2f},w2=new Wpn{ty=Dt.Shell,d=115,rate=1.7f,rg=16.5f,fx=Fx.Shell,v=62,aoe=1.4f},w3=new Wpn{ty=Dt.Shell,d=115,rate=1.7f,rg=16.5f,fx=Fx.Shell,v=62,aoe=1.4f},tur=true,crush=true,laz=15,sup=true},
             new Def{id="zagros",n="Zagros",cost=5000,t=38,hp=3600,sp=2.6f,ar=Ar.Light,r=3.4f,sight=18,w=new Wpn{ty=Dt.Blast,d=380,rate=17,rg=96,min=26,fx=Fx.Arc,v=38,aoe=5,burst=6,gap=.5f,spread=5},w2=new Wpn{ty=Dt.Bullet,d=20,rate=.16f,rg=15,air=true,rga=21,fx=Fx.Mg2},sup=true},
             new Def{id="sentinel",n="Sentinel",cost=5000,t=38,hp=5400,sp=3.2f,ar=Ar.Tank,r=3.2f,sight=22,w=new Wpn{ty=Dt.Laser,d=46,rate=.2f,rg=19,air=true,rga=22,fx=Fx.Laser},tur=true,crush=true,icept=16,aps=1,sup=true},

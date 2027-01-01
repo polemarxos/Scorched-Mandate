@@ -31,15 +31,22 @@ namespace Scorched
 
         // ---- vehicles
         /// <summary>Wheels and tracks turn as far as the vehicle has really gone, the body leans on its springs, the barrel slides back.</summary>
+        /// <summary>How something stiff lies on the land: how high, how far it leans back and to its side. l and w are half its length and width.</summary>
+        float Lay(float x, float z, float h, float l, float w, out float pitch, out float roll)
+        {
+            l *= .8f; w *= .85f; float s = Mathf.Sin(h), c = Mathf.Cos(h), f = Height(x + s * l, z + c * l), b = Height(x - s * l, z - c * l), ri = Height(x + c * w, z - s * w), le = Height(x - c * w, z + s * w);
+            pitch = -Mathf.Atan2(f - b, 2 * l); roll = Mathf.Atan2(ri - le, 2 * w); return Mathf.Max((f + b + ri + le) / 4, Height(x, z) - .10f);
+        }
+        void Lay(ref Art.Look o, string k, float x, float z, float h) { var d = Data.Unit(k.Split('_')[0]); if (d == null) return; var B = d.ar == Ar.Inf ? (w: .4f, l: .8f) : (w: Sim.Body(d).w, l: Sim.Body(d).l); o.gy = Lay(x, z, h, B.l, B.w, out float p, out float r); o.rx += p; o.rz += r; }
         void Drive(Ent u, Rec r, float x, float z, float dt, ref Art.Look o)
         {
-            if (dt <= 0) { o.mv = new Vector4(r.rl, r.rr, r.st, Back(u, r)); o.rx = r.pt; o.rz = r.lt; return; }
+            if (dt <= 0) { o.mv = new Vector4(r.rl, r.rr, r.st, Back(u, r)); o.rx = r.pt + r.gp; o.rz = r.lt + r.gr; o.gy = r.gy; return; }
             float fw = 0, dh = 0; if (r.driven == Time.frameCount - 1) { fw = Mathf.Clamp((x - r.ox) * Mathf.Sin(r.h) + (z - r.oz) * Mathf.Cos(r.h), -3, 3); dh = Sim.Wrap(r.h - r.oh); } r.driven = Time.frameCount; r.ox = x; r.oz = z; r.oh = r.h;
             float w = u.d.r * .62f; r.rl += fw + dh * w; r.rr += fw - dh * w; float v0 = r.v; r.v += (fw / dt - r.v) * Mathf.Min(1, dt * 5); float acc = Mathf.Clamp((r.v - v0) / dt, -9, 9), tw = dh / dt, big = u.d.sup ? .35f : 1, soft = u.d.crush ? 1 : 1.35f;
             r.st += (Mathf.Clamp(Mathf.Atan(2.6f * tw / Mathf.Max(1.2f, Mathf.Abs(r.v))), -.55f, .55f) - r.st) * Mathf.Min(1, dt * 7); r.shot += dt; if (r.kick >= 1) { r.pv -= .95f * Mathf.Cos(r.th) * big; r.lv += .8f * Mathf.Sin(r.th) * big; }
             float bump = Mathf.Clamp01(Mathf.Abs(r.v) / 4) * big * soft, along = r.rl * .55f + u.id * 13; float tp = Mathf.Clamp(-acc * .009f, -.05f, .05f) * big * soft + (Mathf.PerlinNoise(along, .3f) - .5f) * .035f * bump, tl = Mathf.Clamp(r.v * tw * .010f, -.045f, .045f) * big * soft + (Mathf.PerlinNoise(along, 7.7f) - .5f) * .030f * bump;
             for (float left = Mathf.Min(dt, .2f); left > 0; left -= .02f) { float q = Mathf.Min(.02f, left); r.pv += ((tp - r.pt) * 110 - r.pv * 9) * q; r.pt += r.pv * q; r.lv += ((tl - r.lt) * 110 - r.lv * 9) * q; r.lt += r.lv * q; }
-            o.rx = Mathf.Clamp(r.pt, -.09f, .09f); o.rz = Mathf.Clamp(r.lt, -.09f, .09f); o.mv = new Vector4(r.rl, r.rr, r.st, Back(u, r));
+            o.rx = Mathf.Clamp(r.pt, -.09f, .09f) + r.gp; o.rz = Mathf.Clamp(r.lt, -.09f, .09f) + r.gr; o.gy = r.gy; o.mv = new Vector4(r.rl, r.rr, r.st, Back(u, r));
         }
         /// <summary>How far the barrel is back now: it jumps and creeps home.</summary>
         static float Back(Ent u, Rec r) { float t = r.shot, m = u.d.w != null && u.d.w.gun ? .75f : u.d.w != null && u.d.w.fx == Fx.Shell ? .42f : .10f; if (u.d.sup) m *= 1.6f; float len = m > .3f ? .75f : .12f; return t < .045f ? m * t / .045f : t < len ? m * Mathf.Pow(1 - (t - .045f) / (len - .045f), 1.7f) : 0; }
@@ -54,13 +61,13 @@ namespace Scorched
         void Fallen(ref Wreck w, float dt, float sink)
         {
             if (w.vy != 0 || w.y > 0) { w.vy -= 16 * dt; w.y += w.vy * dt; w.x += w.vx * dt; w.z += w.vz * dt; if (w.y <= 0) { w.y = 0; w.vy = 0; w.vx = w.vz = 0; Dust(w.x, w.z, 2, .6f); } } if (!On(w.x, w.z, 3)) return;
-            var o = L(w.pl); float f = Mathf.Min(13, w.t * (w.thrown ? 15 : 19)); o.mv = new Vector4(0, Clip.Die + w.clip * 14 + f, 1, 1); Art.Draw(w.k, w.x, w.y - sink * .5f, w.z, w.h, o);
+            var o = L(w.pl); float f = Mathf.Min(13, w.t * (w.thrown ? 15 : 19)); o.mv = new Vector4(0, Clip.Die + w.clip * 14 + f, 1, 1); if (w.y < .5f) Lay(ref o, w.k, w.x, w.z, w.h); Art.Draw(w.k, w.x, w.y - sink * .5f, w.z, w.h, o);
         }
         /// <summary>The turret of a tank that blew up: it turns over in the air and stays where it lands.</summary>
         void Turret(ref Wreck w, float dt, float sink)
         {
             if (w.vy != 0 || w.y > .02f) { w.vy -= 15 * dt; w.y += w.vy * dt; w.x += w.vx * dt; w.z += w.vz * dt; w.h += dt * 1.4f * w.d; if (Rnd(0, 1) < dt * 40) Smoke(w.x, w.y + .6f, w.z, .55f, true); if (Rnd(0, 1) < dt * 26) Fire(w.x, w.y + .5f, w.z, .6f); if (w.y <= 0) { w.y = 0; w.vy = 0; w.vx = w.vz = 0; Dust(w.x, w.z, 9, 1.5f); Shake(.06f * Near(w.x, w.z)); } else w.v = Mathf.Min(1, w.t / w.rz); }
-            if (!On(w.x, w.z, 5)) return; var o = L(w.pl); o.only = 2; o.th = w.th; o.burn = 1; o.fire = Mathf.Max(0, 1 - w.t / 14); o.rx = Mathf.Lerp(0, w.th3 < .5f ? 2.95f : .22f, w.v); o.rz = .12f * w.d * w.v; Art.Draw(w.k, w.x, w.y + Mathf.Lerp(.85f, w.th3 < .5f ? .62f : .10f, w.v) - sink, w.z, w.h, o);
+            if (!On(w.x, w.z, 5)) return; var o = L(w.pl); o.only = 2; o.th = w.th; o.burn = 1; o.fire = Mathf.Max(0, 1 - w.t / 14); o.rx = Mathf.Lerp(0, w.th3 < .5f ? 2.95f : .22f, w.v); o.rz = .12f * w.d * w.v; if (w.y <= 0) Lay(ref o, w.k, w.x, w.z, w.h); Art.Draw(w.k, w.x, w.y + Mathf.Lerp(.85f, w.th3 < .5f ? .62f : .10f, w.v) - sink, w.z, w.h, o);
         }
 
         // ---- smoke behind missiles

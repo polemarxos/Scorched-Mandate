@@ -11,7 +11,7 @@ namespace Scorched
     /// A battlefield. Only one slice is written by hand; Fold copies it round the centre,
     /// so every player starts with exactly the same ground: 2 = half turn, 4 = quarter turns, 8 = quarter turns and mirrors.
     /// </summary>
-    public class MapDef
+    public partial class MapDef
     {
         public string id, en, el; public int N, fold; public Theme theme; public Spot[] start, piles, derricks, houses; public float[][] rocks; public float[][] roads, river; public float riverW; public float[][] sea; public float coast; public Spot[] bridges; public int palms; public uint seed; public bool big;
         public int Players => start.Length * fold;
@@ -110,7 +110,9 @@ namespace Scorched
                 X = Z = 0; return false;
             }
             bool any = false; for (int i = 0; i < per; i++) if (Find(21, 0, out var x, out var z)) // a village on a road of its own, with oil next to it
-                { float a0 = Rn() * 6.28f; int n = 4 + (int)(Rn() * 2); for (int j = 0; j < n; j++) { float a = a0 + j * 6.283f / n, d = 9 + Rn() * 2; ho.Add(new Spot(x + Co(a) * d, z + Si(a) * d, j == 0 ? 2 : j % 2)); } de.Add(new Spot(x + Co(a0 + .6f) * 17, z + Si(a0 + .6f) * 17, 0)); Use(x, z, 21); any = true; float bd = 1e9f; (float x, float z) to = (C, C); foreach (var l in rd) for (int j = 0; j + 1 < l.Length; j += 2) foreach (var q in Fold(l[j], l[j + 1])) { float d = H(q.x - x, q.z - z); if (d < bd) { bd = d; to = (q.x, q.z); } } rd.Add(new[] { x, z, (x + to.x) / 2 + (Rn() - .5f) * bd * .2f, (z + to.z) / 2 + (Rn() - .5f) * bd * .2f, to.x, to.z }); }
+                { int n = 4 + (int)(Rn() * 2); Use(x, z, 21); any = true; float bd = 1e9f; (float x, float z) to = (C, C); foreach (var l in rd) for (int j = 0; j + 1 < l.Length; j += 2) foreach (var q in Fold(l[j], l[j + 1])) { float d = H(q.x - x, q.z - z); if (d < bd) { bd = d; to = (q.x, q.z); } } // one street, with the houses on both sides of it
+                  bool we = Math.Abs(to.x - x) > Math.Abs(to.z - z); float ux = we ? Math.Sign(to.x - x) : 0, uz = we ? 0 : Math.Sign(to.z - z); if (ux == 0 && uz == 0) uz = 1; float sd = Rn() < .5f ? 1 : -1, sh = Rn() * 2; for (int j = 0; j < n; j++) { float s = -10 + j / 2 * 9 + (j % 2) * (2 + sh), e = (j % 2 == 0 ? sd : -sd) * (6.6f + Rn() * .8f); ho.Add(new Spot(x + ux * s - uz * e, z + uz * s + ux * e, j == n - 1 ? 2 : j % 2)); } de.Add(new Spot(x + ux * 7 + uz * sd * 15, z + uz * 7 - ux * sd * 15, 0));
+                  rd.Add(new[] { x - ux * 15, z - uz * 15, x + ux * 15, z + uz * 15, (x + to.x) / 2 + (Rn() - .5f) * bd * .2f, (z + to.z) / 2 + (Rn() - .5f) * bd * .2f, to.x, to.z }); }
             for (int i = 0; i < 2 && !any; i++) if (Find(12, 0, out var x, out var z)) { for (int j = 0; j < 3; j++) ho.Add(new Spot(x + Co(j * 2.1f) * 6.5f, z + Si(j * 2.1f) * 6.5f, j)); Use(x, z, 12); }
             for (int i = 0; i < per * 2; i++) if (Find(9, 6, out var x, out var z)) { pi.Add(new Spot((float)Math.Round(x), (float)Math.Round(z), 26000)); Use(x, z, 9); }
             for (int i = 0; i < per; i++) if (Find(6, 5, out var x, out var z)) { de.Add(new Spot(x, z, 0)); Use(x, z, 7); }
