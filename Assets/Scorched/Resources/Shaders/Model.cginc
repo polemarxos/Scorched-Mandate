@@ -116,7 +116,7 @@ void surf(Input i, inout SurfaceOutputStandard o)
     o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao;
     #ifdef VEIL
     // invisible for the others: its owner looks through it, the edges stay a little stronger
-    float fr = 1 - abs(dot(normalize(_WorldSpaceCameraPos - i.worldPos), wn)); o.Alpha = .34 + .34 * fr * fr + .25 * saturate(ia.x); o.Albedo = lerp(o.Albedo, dot(o.Albedo, float3(.3, .59, .11)) * float3(.9, 1.05, 1.15), .35); o.Emission += float3(.10, .20, .26) * fr * fr * fr;
+    float fr = 1 - abs(dot(normalize(_WorldSpaceCameraPos - i.worldPos), wn)); o.Alpha = .46 + .30 * fr * fr + .25 * saturate(ia.x); o.Albedo = lerp(o.Albedo, dot(o.Albedo, float3(.3, .59, .11)) * float3(.9, 1.05, 1.15), .35); o.Emission += float3(.10, .20, .26) * fr * fr * fr;
     #endif
 }
 void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + (o.Albedo + .01) * LitAt(p, i.worldPos.y - i.ty.z)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); }
