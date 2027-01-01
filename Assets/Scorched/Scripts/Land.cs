@@ -84,9 +84,9 @@ namespace Scorched
             // every house stands in a yard and has its own way to the road; the fields are ploughed
             foreach (var b in S.blds) if (b.d.neutral)
                 {
-                    float hw = b.W / 2f + .7f; Strip(b.x, b.z - .1f, b.x, b.z + .1f, hw + .5f, .17f, 0); float fx = Mathf.Sin(b.h), fz = Mathf.Cos(b.h), t = 0; for (float q = b.W / 2f; q < 20; q += .5f) { float X = b.x + fx * q, Z = b.z + fz * q; if (X < 2 || Z < 2 || X > N - 2 || Z > N - 2 || S.water[(int)Z * N + (int)X] || q > b.W / 2f + 1.5f && S.block[(int)Z * N + (int)X] != 0) break; if (S.map.RoadD(X, Z) < 2) { t = q; break; } } if (t > 0) Strip(b.x + fx * 2, b.z + fz * 2, b.x + fx * t, b.z + fz * t, .75f, .17f, 0);
+                    float hw = b.W / 2f + .7f; Strip(b.x, b.z - .1f, b.x, b.z + .1f, hw + .5f, .26f, 0); float fx = Mathf.Sin(b.Hd), fz = Mathf.Cos(b.Hd), t = 0; for (float q = b.W / 2f; q < 20; q += .5f) { float X = b.x + fx * q, Z = b.z + fz * q; if (X < 2 || Z < 2 || X > N - 2 || Z > N - 2 || S.water[(int)Z * N + (int)X] || q > b.W / 2f + 1.5f && S.block[(int)Z * N + (int)X] != 0) break; if (S.map.RoadD(X, Z) < 2) { t = q; break; } } if (t > 0) Strip(b.x + fx * 2, b.z + fz * 2, b.x + fx * t, b.z + fz * t, .8f, .30f, 0);
                 }
-            foreach (var f in S.map.Farms) { float c0 = Mathf.Cos(f.a), s0 = Mathf.Sin(f.a); for (float a = -f.w / 2 + .3f; a <= f.w / 2; a += .78f) Strip(f.x + a * c0 + f.l / 2 * s0, f.z + a * s0 - f.l / 2 * c0, f.x + a * c0 - f.l / 2 * s0, f.z + a * s0 + f.l / 2 * c0, -.66f, 2.2f, 2); }
+            foreach (var f in S.map.Farms) { float c0 = Mathf.Cos(f.a), s0 = Mathf.Sin(f.a); for (float a = -f.w / 2 + .3f; a <= f.w / 2; a += .78f) Strip(f.x + a * c0 + f.l / 2 * s0, f.z + a * s0 - f.l / 2 * c0, f.x + a * c0 - f.l / 2 * s0, f.z + a * s0 + f.l / 2 * c0, -.66f, 3.2f, 2); }
             if (map2) Destroy(map2); map2 = new Texture2D(R, R, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, name = "roads" }; map2.SetPixels32(c); map2.Apply(true, true); gm.SetTexture("_Map2", map2);
         }
         /// <summary>Dirt roads from every base to the middle, around rocks and water.</summary>
