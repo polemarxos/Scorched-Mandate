@@ -12,10 +12,15 @@ namespace Scorched
         public const float JamR = 36, HearR = 120;
         /// <summary>How far somebody sees at this moment.</summary>
         public float Eye(Ent u) { float s = u.d.sight; if (!u.U || !u.d.emit) return s; if (!Emit(u)) return Math.Min(14, s); return u.jam > t ? Math.Max(14, s * .5f) : s; }
+        /// <summary>How far the radar of this one reaches right now. 0 when it has none or is off.</summary>
+        public float Scope(Ent q)
+        {
+            if (!q.U) return q.k == "iflak" && q.prog >= 1 && !Off(q) ? 32 : 0; if (!q.d.detect || q.emp > t || q.d.emit && !Emit(q)) return 0; float r = q.d.id == "radar" ? 44 : q.d.kind != null ? 36 : q.k == "recon" ? 30 : 34; return q.jam > t ? r * .5f : r;
+        }
         /// <summary>How far away this one finds a drone, a radar that stands still or a stealth aircraft. Small drones only from half the distance.</summary>
         public float Radar(Ent q, Ent dr)
         {
-            if (q.d.emit && !Emit(q)) return 0; float r = q.d.id == "radar" ? 44 : q.d.kind != null ? 36 : q.k == "recon" ? 30 : 34; if (q.jam > t) r *= .5f; if (!dr.d.drone && dr.d.fly) r *= .75f; return dr.k == "recon" && q.d.kind == null ? r * .5f : r;
+            float r = Scope(q); if (r <= 0) return 0; if (!dr.d.drone && dr.d.fly) r *= .75f; return dr.k == "recon" && q.d.kind == null ? r * .5f : r;
         }
         /// <summary>Whoever carries missiles against radar hears every radar that transmits, far beyond what he sees.</summary>
         public bool Hears(int pl, Ent e) => pl >= 0 && Emit(e) && Foe(pl, e.pl) && (e.heard >> P[pl].team & 1) != 0;

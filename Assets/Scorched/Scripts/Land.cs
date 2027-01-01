@@ -48,7 +48,7 @@ namespace Scorched
         /// <summary>A hole that stays, with a rim of thrown up earth.</summary>
         public void Crater(float x, float z, float s)
         {
-            if (hgt == null || x < 1 || z < 1 || x > S.N - 1 || z > S.N - 1 || S.water[(int)z * S.N + (int)x]) return; Burnt(x, z, s * 2.6f, .85f); float dp = s > 4 ? Mathf.Min(.55f * s, 2.9f) : Mathf.Min(.30f * s, 1.3f), r = s * 1.45f, low = s > 4 ? -4 : -1.1f; decor.RemoveAll(q => (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < r * r * 2.2f); int c = S.bown[(int)z * S.N + (int)x]; if (c != 0) return; foreach (var b in S.blds) if (Mathf.Abs(b.x - x) < b.W / 2f + r && Mathf.Abs(b.z - z) < b.H / 2f + r) return;
+            if (hgt == null || x < 1 || z < 1 || x > S.N - 1 || z > S.N - 1 || S.water[(int)z * S.N + (int)x]) return; Burnt(x, z, s * 2.6f, .85f); float dp = s > 4 ? Mathf.Min(.55f * s, 2.9f) : Mathf.Min(.30f * s, 1.3f), r = s * 1.45f, low = s > 4 ? -4 : -1.1f; Blow(x, z, s * 2.1f); decor.RemoveAll(q => (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < r * r * 2.2f); int c = S.bown[(int)z * S.N + (int)x]; if (c != 0) return; foreach (var b in S.blds) if (Mathf.Abs(b.x - x) < b.W / 2f + r && Mathf.Abs(b.z - z) < b.H / 2f + r) return;
             Each(x, z, r * 1.7f, (a, b, v) => { float q = Mathf.Sqrt(a * a + b * b) / r; float d = q < 1 ? -(1 - q * q) * dp : 0; d += dp * .34f * Mathf.Exp(-(q - 1.08f) * (q - 1.08f) * 14); return Mathf.Max(v + d, Mathf.Min(v, low)); });
         }
         public void Burnt(float x, float z, float r, float a) => stamps.Add(new St { x = x, z = z, w = r * 2, l = r * 2, h = Rnd(0, 6.28f), a = a, k = 2 });

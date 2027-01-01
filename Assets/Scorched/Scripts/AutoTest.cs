@@ -53,7 +53,7 @@ namespace Scorched
                 yield return Burnt();
                 Set("cross", (9, 4, 0), (2, 3, 1), (3, 2, 0), (1, 6, 1)); g.StartBattle(5); Skip(700, new AI(g.S, 0, 300)); g.won = true; g.mode = Mode.End; yield return Shot("graph"); g.Demo(); g.H.page = 2; g.Scan(); yield return Shot("menu_saves"); g.H.page = 0; foreach (var f in g.saves.ToArray()) g.Forget(f); yield return Menus();
             }
-            if (sc == "all" || sc == "veil") yield return Veiled(); if (sc == "slope") yield return Slope(); if (sc == "roads") yield return RoadsOf();
+            if (sc == "all" || sc == "veil") yield return Veiled(); if (sc == "all" || sc == "lively") yield return Lively(); if (sc == "slope") yield return Slope(); if (sc == "roads") yield return RoadsOf();
             if (sc == "tips") yield return Tips(); if (sc == "land") yield return Lands(); if (sc == "menus") yield return Menus(); if (sc == "online") yield return Online(); if (sc == "extras") yield return Extras(); if (sc == "signals") yield return Signals(); if (sc == "powers") yield return Powers(); if (sc == "films") yield return Films(); if (sc == "moves") yield return Moves();
             if (sc == "all" || sc == "maps") foreach (var (m, n) in new[] { ("pass", 0), ("river", 1), ("cross", 3), ("ring", 5), ("isles", 6), ("ice6", 1), ("great8", 0), ("strait12", 4), ("giants16", 2) })
                 {

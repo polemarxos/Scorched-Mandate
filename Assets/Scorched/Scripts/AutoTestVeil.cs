@@ -41,6 +41,21 @@ namespace Scorched
                 foreach (var q in got) { int i = 0; foreach (var k in ks) { var u = S.AddU(k, 0, q.x - 7 + i % 4 * 5, q.z - 3 + i / 4 * 7); u.h = u.th = q.a + (i - 3) * .5f; i++; } g.V.dist = 26; g.GoTo(q.x, q.z - 2); yield return Run(.4f); yield return Shot("slope_" + m + n++); Debug.Log("[Test] steepness " + q.s / 4); }
             }
         }
+        /// <summary>Villages with all that stands in them, the camera close to the ground and turned, and what the radars cover.</summary>
+        IEnumerator Lively()
+        {
+            foreach (var m in new[] { "basin", "river", "ice6", "fronts6" })
+            {
+                Set(m, Enumerable.Range(0, MapDef.Of(m).Players).Select(i => (i == 0 ? 9 : 2, i % 7, i % 2)).ToArray()); g.StartBattle(5); g.ai.Clear(); Reveal(); var S = g.S; var h = S.blds.Where(b => b.d.neutral && b.k != "derrick").OrderByDescending(b => S.blds.Count(q => q.d.neutral && q.k != "derrick" && Mathf.Abs(q.x - b.x) + Mathf.Abs(q.z - b.z) < 24)).First(); int fx = Mathf.RoundToInt(Mathf.Sin(h.Hd)), fz = Mathf.RoundToInt(Mathf.Cos(h.Hd)); float X = h.x + fx * 6, Z = h.z + fz * 6;
+                g.V.dist = 46; g.GoTo(X, Z); yield return Run(.3f); yield return Shot("live_" + m); g.V.dist = 13; g.GoTo(X, Z); g.V.yaw = .7f; yield return Shot("near_" + m); g.V.yaw = 3.6f; g.V.dist = 22; yield return Shot("back_" + m);
+                if (m != "basin") { g.StraightCam(); continue; }
+                var t = S.AddU("mauler", 0, X - 9, Z); var t2 = S.AddU("apc", 0, X - 9, Z + 4); g.sel = new List<int> { t.id }; S.Move(0, new[] { t.id, t2.id }, X + 30, Z + 4, false); g.V.dist = 11; g.V.yaw = 1.2f; g.follow = t.id; for (int i = 0; i < 20; i++) { yield return Run(.15f); var r = g.V.rec[t.id]; g.V.tx = r.x; g.V.tz = r.z; } yield return Shot("follow"); g.V.dist = 30; yield return Run(2); g.V.tx = t.x; g.V.tz = t.z; yield return Shot("crushed"); g.StraightCam(); Is("the camera is straight again", g.V.yaw == 0 && g.V.tilt == 0);
+                foreach (float y in new[] { 0f, 1f, 2.5f, -2f }) foreach (float d in new[] { 8f, 20f, 60f }) { g.V.yaw = y; g.V.dist = d; g.V.tx = 80; g.V.tz = 80; g.V.Place(); bool all = true; for (int i = 0; i < 25; i++) { var sp = new Vector2(Screen.width * (.04f + .23f * (i % 5)), Screen.height * (.04f + .23f * (i / 5))); if (g.V.Pick(sp, 0, out var px, out var pz) && !g.V.On(px, pz, 0)) all = false; } Is($"all that is in the picture is drawn, turned {y}, {d} m away", all); } g.StraightCam();
+            }
+            {
+                Set("basin", (9, 4, 0), (2, 3, 1)); g.StartBattle(5); g.ai.Clear(); var S = g.S; var P = S.P[0]; var ra = S.AddU("radar", 0, 52, 104); S.AddU("recon", 0, 84, 96).y = 13; S.AddB("iflak", 0, P.sx - 12, P.sz - 12, true); g.SetCover(true); yield return Run(1.5f); g.V.dist = 78; g.GoTo(60, 104); yield return Shot("cover"); int n = g.V.cov.Count(v => v > 128); Is("the radars cover something", n > 500); ra.byHand = true; ra.roff = true; yield return Run(1); yield return Shot("cover_off"); Is("less with the radar off", g.V.cov.Count(v => v > 128) < n); g.SetCover(false);
+            }
+        }
         IEnumerator RoadsOf()
         {
             foreach (var m in new[] { "basin", "cross", "fronts6", "river", "great8", "ice6" })

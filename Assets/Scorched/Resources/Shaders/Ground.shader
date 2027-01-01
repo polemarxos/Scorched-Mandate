@@ -60,7 +60,7 @@ Shader "Scorched/Ground"
             { float2 sl = n.xy / max(n.z, .05); float l = length(sl); n = float3(sl * (min(l, .62 + .25 * saturate(l - .62)) / max(l, 1e-4)), 1); } // no grain steeper than light can reach
             c = lerp(dot(c, float3(.3, .59, .11)), c, _Theme < .5 ? .84 : _Theme > 1.5 ? .62 : .84); o.Albedo = c; o.Normal = normalize(n); o.Smoothness = sm; o.Metallic = 0; o.Occlusion = lerp(1, ao, 1 - wa);
         }
-        void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + o.Albedo * LitAt(p, 0)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); }
+        void fin(Input i, SurfaceOutputStandard o, inout fixed4 c) { float2 p = float2(i.worldPos.x, -i.worldPos.z); c.rgb = (c.rgb + o.Albedo * LitAt(p, 0)) * FowAt(p) * lerp(Clouds(p), 1, _Night * .7); c.rgb += CoverAt(p); }
         ENDCG
     }
     FallBack "Diffuse"
