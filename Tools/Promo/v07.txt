@@ -1,0 +1,9 @@
+map cross 0 4:0 2:1 0:0 1:1
+row f goliath 1 82 148 250 3 6 2 .4
+row e mauler 1 78 155 250 4 5 1 .4
+u g0 flaktrack 1 96 158 250
+at -2 power 0 airstrike 86 152
+pre 2.5
+film 4
+cam 0 84 151 42 -30 -16
+cam 4 84 150 36 -14 -16

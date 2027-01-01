@@ -1,0 +1,14 @@
+map cross 0 4:0 2:1 0:0 1:1
+u t0 goliath 0 50 142 45
+u t1 goliath 0 45 146 45
+u t2 mauler 0 47 150 45
+u t3 goliath 2 41 150 45
+u t4 mauler 2 43 155 45
+u t5 apc 0 38 154 45
+u t6 flaktrack 0 36 160 45
+at 0 group t* 92 104
+pre 2
+film 3
+follow t0
+cam 0 -2 1.5 17 52 -8
+cam 3 -3 2.5 20 26 -12

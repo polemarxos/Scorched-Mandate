@@ -1,0 +1,21 @@
+map cross 0 4:0 2:1 0:0 1:1
+u m0 conscript 0 84.0 108.0 60
+u m1 conscript 0 82.6 106.6 60
+u m2 irocket 0 82.0 109.6 60
+u m3 conscript 0 80.5 108.0 60
+u m4 sniper 0 79.6 111.0 60
+u m5 conscript 0 78.6 109.0 60
+u m6 irocket 0 77.0 111.5 60
+u t mauler 0 70.0 115.0 50
+at 0 move m0 106 98
+at 0 move m1 104 97
+at 0 move m2 104 100
+at 0 move m3 102 99
+at 0 move m4 101 101
+at 0 move m5 100 100
+at 0 move m6 99 102
+at 0 move t 98 102
+pre 2.7
+film 3
+cam 0 89 104 15 84 -4
+cam 3 91 103 13 94 -4

@@ -79,7 +79,7 @@ namespace Scorched
             while (now < end - .001f)
             {
                 while (todo.Count > 0 && todo[0].t <= now - pre + .0001f) { Do(todo[0].a); todo.RemoveAt(0); }
-                float ft = now - pre; bool want = ft >= -.0001f && (stills == null || stills.Count > 0 && ft >= stills[0] - .0001f); Cam(Mathf.Max(0, ft)); Art.Mute = !want; if (want) g.V.Draw(true); foreach (var q in grow) { var e = name[q.n]; e.prog = Mathf.Lerp(q.a, q.b, Mathf.Clamp01(ft / dur)); e.hp = e.mhp; } g.Tick(dt * slow); now += dt;
+                float ft = now - pre; bool want = ft >= -.0001f && (stills == null || stills.Count > 0 && ft >= stills[0] - .0001f); Cam(Mathf.Max(0, ft)); Art.Mute = !want; if (want) { yield return null; g.V.Draw(true); } foreach (var q in grow) { var e = name[q.n]; e.prog = Mathf.Lerp(q.a, q.b, Mathf.Clamp01(ft / dur)); e.hp = e.mhp; } g.Tick(dt * slow); now += dt;
                 if (want)
                 {
                     yield return new WaitForEndOfFrame(); tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(); File.WriteAllBytes(Path.Combine(dir, stills == null ? $"f{frame:0000}.jpg" : $"s{ft:00.00}.jpg"), tex.EncodeToJPG(stills == null ? 96 : 88)); frame++; if (stills != null) { stills.RemoveAt(0); if (stills.Count == 0) break; } if (frame % 10 == 1) Debug.Log($"[Film] picture {frame}, {Time.realtimeSinceStartup:0} s, {S.units.Count} units");

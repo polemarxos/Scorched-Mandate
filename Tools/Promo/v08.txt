@@ -1,0 +1,10 @@
+map cross 0 4:0 2:1 0:0 1:1
+u k kerberos 0 82 152 60 8
+row i conscript 0 78 157 60 4 1.5 1 8
+u h goliath 0 75 150 60 8
+row r rockettruck 1 112 128 225 3 6 4
+at -.4 attack r* k
+pre 1
+film 4
+cam 0 82.5 151 25 -40 -12
+cam 4 82.5 151 21 -20 -10

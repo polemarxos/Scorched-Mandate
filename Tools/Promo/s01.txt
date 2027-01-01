@@ -9,6 +9,6 @@ u t1 goliath 0 37 166 135
 u a1 apc 0 24 166 90
 at 0 move a1 46 166
 pre 1
-film 6
-cam 0 32 168 30 24 -6
-cam 6 32 169 23 2 -8
+film 5.5
+cam 0 31 169 30 30 -14
+cam 5.5 31 170 21 6 -14
