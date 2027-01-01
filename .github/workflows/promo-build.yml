@@ -1,0 +1,51 @@
+name: Promo build
+
+on:
+  push:
+    branches: [promo]
+    paths: ['Assets/**', '.github/workflows/promo-build.yml']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost || true
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-linux-${{ hashFiles('Assets/**/Resources/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-linux-
+
+      - name: Docker Hub login (avoids the anonymous pull limit; skipped until the secrets exist)
+        if: ${{ env.DOCKERHUB_USERNAME != '' }}
+        run: echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          unityVersion: 6000.0.84f1
+          buildName: ScorchedMandate
+          buildMethod: Scorched.EditorTools.BuildScript.BuildCI
+          versioning: Custom
+          version: 0.0.0
+
+      - name: Pack the Linux build
+        run: tar -C build/StandaloneLinux64 -czf scorched-linux.tgz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: scorched-linux.tgz
+          compression-level: 0
+          retention-days: 5
+

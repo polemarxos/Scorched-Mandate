@@ -1,0 +1,38 @@
+name: Promo film
+
+on:
+  push:
+    branches: [promo]
+    paths: ['Tools/Promo/list.txt']
+
+permissions: { contents: read, actions: read }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { shots: "${{ steps.p.outputs.shots }}", run: "${{ steps.p.outputs.run }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          echo "shots=$(grep -v '^#' Tools/Promo/list.txt | grep . | jq -R . | jq -sc .)" >> $GITHUB_OUTPUT
+          echo "run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/promo-build.yml/runs?branch=promo&status=success&per_page=1" --jq '.workflow_runs[0].id')" >> $GITHUB_OUTPUT
+  film:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: { fail-fast: false, matrix: { shot: "${{ fromJson(needs.plan.outputs.shots) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: linux, run-id: "${{ needs.plan.outputs.run }}", github-token: "${{ github.token }}" }
+      - env: { SHOT: "${{ matrix.shot }}" }
+        run: |
+          set -- $SHOT; N=$1; F=$2; W=$3; H=$4
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri > /dev/null
+          mkdir g out pics; tar -xzf scorched-linux.tgz -C g; E=$(find g -maxdepth 1 -type f -name 'ScorchedMandate*' ! -name '*.so' | head -1); chmod +x "$E"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 ${W}x${H}x24" "$E" -screen-fullscreen 0 -screen-width $W -screen-height $H -force-glcore -gfx 2 -aa 4 -noicons 1 -autotest film -film "$PWD/Tools/Promo/$F.txt" -shots "$PWD/pics" -logFile "$PWD/out/$N.log" || echo "exit $?"
+          grep -E "\[Film\]|\[Test\]|Exception" out/$N.log | tail -20; cp pics/sound.txt out/$N.sound.txt
+          ffmpeg -loglevel error -framerate 30 -i pics/f%04d.jpg -c:v libx264 -crf 11 -preset medium -pix_fmt yuv420p out/$N.mp4; ls -la out; echo "NAME=$N" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: { name: "shot-${{ env.NAME }}", path: out, retention-days: 5, compression-level: 0 }
