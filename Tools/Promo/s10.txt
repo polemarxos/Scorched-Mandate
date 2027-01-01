@@ -1,11 +1,10 @@
 map cross 0 4:0 2:1 0:0 1:1
-b silo isilo 3 168 158
-b p ipower 3 178 158
-b p2 ipower 3 180 170
-b p3 ipower 3 166 172
+b silo isilo 1 160 160
+b p ipower 1 172 158
+b p2 ipower 1 176 168
+b p3 ipower 1 162 176
 pre 1.5
-at 0 super 3 silo 100 100
-film 6
-follow silo
-cam 0 0 1 24 20 -5
-cam 6 0 1 30 32 -8
+at 0 super 1 silo 86 150
+film 8
+cam 0 161 160 22 -25 -4
+cam 8 161 159 30 -12 -8

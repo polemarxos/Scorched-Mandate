@@ -174,7 +174,7 @@ namespace Scorched
             r += 7; for (int i = 0; i < 4; i++) { var a = seenQ[i]; var b = seenQ[(i + 1) & 3]; float ex = b.x - a.x, ez = b.y - a.y, l = Mathf.Sqrt(ex * ex + ez * ez); if (l < .01f) continue; /* towards the camera tall things reach into the picture from further away */ if (((z - a.y) * ex - (x - a.x) * ez) / l > r + (i == 0 ? 6 : 0)) return false; } return true;
         }
         /// <summary>How steep the camera looks down: from above as always, and flatter the closer it comes. "tilt" is what the player added.</summary>
-        public float Pitch() { float d = Mathf.SmoothStep(0, 1, (dist - 8) / 17), low = Mathf.Lerp(.39f, .74f, d); return Mathf.Clamp(Mathf.Lerp(.44f, .93f, d) + tilt, low, 1.42f); }
+        public float Pitch() { float d = Mathf.SmoothStep(0, 1, (dist - 8) / 17), low = Film ? .36f : Mathf.Lerp(.39f, .74f, d); return Mathf.Clamp(Mathf.Lerp(.44f, .93f, d) + tilt, low, 1.42f); }
         public float tilt; readonly Vector2[] seenQ = new Vector2[4]; float seenF = 80;
         /// <summary>From the middle of the picture towards the camera, and to the right of the picture, on the map.</summary>
         public Vector2 Near2 => new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw)); public Vector2 Side => new Vector2(Mathf.Cos(yaw), -Mathf.Sin(yaw));

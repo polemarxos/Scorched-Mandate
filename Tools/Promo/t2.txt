@@ -1,9 +1,0 @@
-map cross 0 4:0 2:1 0:0 1:1
-row r rockettruck 0 52 132 60 3 4.5 4.5 4
-u f0 goliath 1 84 104 200 40
-u f1 goliath 1 90 110 200 40
-u f2 mauler 1 80 98 200 40
-at 1 attack r* f*
-at 2 power 0 airstrike 102 90
-film 14
-cam 0 57 136 24 20 -3
