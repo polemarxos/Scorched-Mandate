@@ -114,6 +114,8 @@ void surf(Input i, inout SurfaceOutputStandard o)
     float3 wn = rock ? normalize(wn0 + tn * .9) : leaf ? wn0 : normalize(wn0 + UnityObjectToWorldDir(tn + float3(0, 1e-6, 0)) * length(tn) * .75 * (1 - sn));
     o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), dot(wn, wN)));
     o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao;
+    // the side away from the sun, which the turned or low camera looks at, gets light from sky and ground
+    o.Emission += c * ao * _Fill * lerp(.16, .05, _Night) * (1.15 - .35 * wn0.y) * float3(.95, 1, 1.1) * (1 - burn * .6);
     #ifdef VEIL
     // invisible for the others: its owner looks through it, the edges stay a little stronger
     float fr = 1 - abs(dot(normalize(_WorldSpaceCameraPos - i.worldPos), wn)); o.Alpha = .46 + .30 * fr * fr + .25 * saturate(ia.x); o.Albedo = lerp(o.Albedo, dot(o.Albedo, float3(.3, .59, .11)) * float3(.9, 1.05, 1.15), .35); o.Emission += float3(.10, .20, .26) * fr * fr * fr;

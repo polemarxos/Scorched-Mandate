@@ -23,7 +23,7 @@ float3 Lift(float3 w) { w.y += Hgt(float2(w.x, -w.z)) * saturate(1 - (w.y - 3) /
 // what the player can see here: 1 now, .4 seen before, dark = never
 float FowAt(float2 p) { float2 u = p / _MapN.x; float a = FLOD(_FogT, u).r; float2 e = smoothstep(-3, 4, p) * smoothstep(-3, 4, _MapN.x - p); return lerp(1, a * e.x * e.y, _MapN.y); }
 // the edge of what our radars see, and a faint tint inside
-float _Cover; float3 CoverAt(float2 p) { float v = FLOD(_FogT, p / _MapN.x).g; float2 e = step(0, p) * step(p, _MapN.x); return float3(.10, .95, .80) * (.045 * smoothstep(.48, .54, v) + .55 * smoothstep(.045, .01, abs(v - .5))) * _Cover * e.x * e.y * _MapN.y; }
+float _Fill, _Cover; float3 CoverAt(float2 p) { float v = FLOD(_FogT, p / _MapN.x).g; float2 e = step(0, p) * step(p, _MapN.x); return float3(.10, .95, .80) * (.06 * smoothstep(.48, .54, v) + .95 * smoothstep(.045, .01, abs(v - .5))) * _Cover * e.x * e.y * _MapN.y; }
 // lamps, headlights and fires, seen from above. Weaker the higher something is
 float _Night;
 float3 LitAt(float2 p, float y) { return FLOD(_LitT, p / _MapN.x).rgb * saturate(1.12 - y * .17) * step(0, p.x) * step(0, p.y) * step(p.x, _MapN.x) * step(p.y, _MapN.x); }

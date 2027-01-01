@@ -182,13 +182,18 @@ namespace Scorched
         public Vector2[] Corners => seenQ;
         public void Place()
         {
-            float t = Pitch(), sx = 0, sz = 0; if (shake > .01f) { float k = Mathf.Min(1, dist / 30); sx = Rnd(-1, 1) * shake * k; sz = Rnd(-1, 1) * shake * k; } var b = Near2; float X = tx + sx + b.x * dist * Mathf.Cos(t), Z = tz + sz + b.y * dist * Mathf.Cos(t), y = camH + dist * Mathf.Sin(t);
-            // never inside a hill or a house
-            if (S != null && hgt != null && dist < 30) { float g = Height(X, Z) + 1.5f; int cx = (int)X, cz = (int)Z; if (cx >= 0 && cz >= 0 && cx < S.N && cz < S.N && S.bown[cz * S.N + cx] != 0) g += 5; lift += (Mathf.Max(0, g - y) - lift) * (Art.Mute ? 1 : Mathf.Min(1, Time.unscaledDeltaTime * 6)); y += lift; } else lift = 0;
+            float sx = 0, sz = 0; if (shake > .01f) { float k = Mathf.Min(1, dist / 30); sx = Rnd(-1, 1) * shake * k; sz = Rnd(-1, 1) * shake * k; } var b = Near2; float t = Pitch(), want = 0;
+            // no house and no hill between the camera and what it looks at: then it looks down more steeply
+            if (S != null && hgt != null && dist < 34) while (want < 1.05f && t + want < 1.38f && Shut(t + want, b)) want += .07f; lift += (want - lift) * (Art.Mute ? 1 : Mathf.Min(1, Time.unscaledDeltaTime * (want > lift ? 7 : 2))); t = Mathf.Min(1.42f, t + lift);
+            float X = tx + sx + b.x * dist * Mathf.Cos(t), Z = tz + sz + b.y * dist * Mathf.Cos(t), y = camH + dist * Mathf.Sin(t); if (S != null && hgt != null && dist < 34) y = Mathf.Max(y, Height(X, Z) + 1.3f); Shader.SetGlobalFloat(FILL, Mathf.Clamp01(Mathf.Max((1 - Mathf.Cos(yaw)) * .6f, (26 - dist) / 30)));
             cam.transform.position = Art.W(X, y, Z); cam.transform.LookAt(Art.W(tx + sx, camH + (1 - Mathf.SmoothStep(0, 1, (dist - 8) / 14)) * .9f, tz + sz)); cam.nearClipPlane = dist < 20 ? .6f : 1.5f;
             float ta = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), far = 0; var tr = cam.transform; for (int i = 0; i < 4; i++) { var d = tr.forward + tr.right * (ta * cam.aspect * (i == 1 || i == 2 ? 1 : -1)) + tr.up * (ta * (i > 1 ? 1 : -1)); float q = d.y > -.03f ? 200 : Mathf.Min(200, (tr.position.y - camH) / -d.y); var p = tr.position + d * q; seenQ[i] = new Vector2(p.x, -p.z); far = Mathf.Max(far, q * d.magnitude); } seenF = far; QualitySettings.shadowDistance = Mathf.Min(150, far * 1.04f + 6);
         }
-        float lift;
+        float lift; static readonly int FILL = Shader.PropertyToID("_Fill");
+        bool Shut(float t, Vector2 b)
+        {
+            float c = Mathf.Cos(t), n = Mathf.Sin(t); for (float q = 1.5f; q <= dist + .6f; q += 1.1f) { float X = tx + b.x * q * c, Z = tz + b.y * q * c, y = camH + .9f + q * n; int i = (int)X, j = (int)Z; if (i < 0 || j < 0 || i >= S.N || j >= S.N) continue; float h = y - Height(X, Z); if (h < .9f && q > 3) return true; int o = S.bown[j * S.N + i]; if (o != 0 ? h < (S.Get(o) is Ent e && (e.k == "tower" || e.k == "ihq") ? 7.5f : 5) : S.rock[j * S.N + i] && h < 4.5f) return true; } return false;
+        }
         public bool Pick(Vector2 p, float y, out float x, out float z) { var r = cam.ScreenPointToRay(p * up.K); x = z = 0; if (Mathf.Abs(r.direction.y) < 1e-4f) return false; float d = (y - r.origin.y) / r.direction.y; if (d < 0) return false; var q = r.origin + r.direction * d; for (int i = 0; i < 5; i++) { d = (y + Height(q.x, -q.z) - r.origin.y) / r.direction.y; q = r.origin + r.direction * d; } x = q.x; z = -q.z; return true; }
         /// <summary>Screen point (y from the top) of a spot in the world.</summary>
         public Vector2 Proj(float x, float y, float z) { var p = cam.WorldToScreenPoint(Art.W(x, y + Height(x, z) * Mathf.Clamp01(1 - (y - 4) / 5), z)); { float k = up.K; p.x /= k; p.y /= k; } return p.z < 0 ? new Vector2(-999, -999) : new Vector2(p.x, Screen.height - p.y); }
