@@ -4,7 +4,7 @@ Shader "Scorched/Glow"
     Properties { _Color ("", Color) = (.3,1,.3,.4) _Dome ("", Float) = 0 }
     SubShader
     {
-        Tags { "Queue"="Transparent+5" "RenderType"="Transparent" } ZWrite Off Cull Back Blend SrcAlpha One
+        Tags { "Queue"="Transparent+5" "RenderType"="Transparent" } ZWrite Off Cull Back Blend SrcAlpha One, Zero One
         Pass
         {
             CGPROGRAM

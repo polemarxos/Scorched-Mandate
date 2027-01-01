@@ -3,7 +3,7 @@ Shader "Scorched/Decal"
     Properties { _MainTex ("", 2D) = "white" {} }
     SubShader
     {
-        Tags { "Queue"="Geometry+10" "RenderType"="Transparent" } ZWrite Off Cull Off Blend SrcAlpha OneMinusSrcAlpha Offset -2, -2
+        Tags { "Queue"="Geometry+10" "RenderType"="Transparent" } ZWrite Off Cull Off Blend SrcAlpha OneMinusSrcAlpha, Zero One Offset -2, -2
         Pass
         {
             CGPROGRAM

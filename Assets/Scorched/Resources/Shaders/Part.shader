@@ -3,7 +3,7 @@ Shader "Scorched/Part"
     Properties { _MainTex ("", 2D) = "white" {} _Sim ("", 2D) = "black" {} }
     SubShader
     {
-        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" } ZWrite Off Cull Off Blend One OneMinusSrcAlpha
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" } ZWrite Off Cull Off Blend One OneMinusSrcAlpha, Zero OneMinusSrcAlpha
         Pass
         {
             CGPROGRAM

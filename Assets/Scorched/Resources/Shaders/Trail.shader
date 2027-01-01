@@ -3,7 +3,7 @@ Shader "Scorched/Trail"
     // the smoke behind a missile: one closed band that turns towards the camera, widens and falls apart
     SubShader
     {
-        Tags { "Queue"="Transparent-5" "RenderType"="Transparent" "IgnoreProjector"="True" } ZWrite Off Cull Off Blend One OneMinusSrcAlpha
+        Tags { "Queue"="Transparent-5" "RenderType"="Transparent" "IgnoreProjector"="True" } ZWrite Off Cull Off Blend One OneMinusSrcAlpha, Zero OneMinusSrcAlpha
         Pass
         {
             CGPROGRAM
