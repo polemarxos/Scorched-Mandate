@@ -34,6 +34,7 @@ namespace Scorched
                     var fa = S.blds.FirstOrDefault(b => b.pl == 0 && b.k == "ifactory" && b.prog >= 1); if (fa != null) { g.sel = new System.Collections.Generic.List<int> { fa.id }; Hud.Peek = "rockettruck"; yield return Run(.3f); yield return Shot("tip"); Hud.Peek = null; }
                     var af = S.blds.FirstOrDefault(b => b.pl == 0 && b.k == "iair" && b.prog >= 1); if (af != null) { foreach (var u in S.units.Where(u => u.d.fly && u.home == af.id).ToList()) S.units.Remove(u); var J = new System.Collections.Generic.List<Ent>(); for (int i = 0; i < 4; i++) { var u = S.AddU("jet", 0, 0, 0); S.PadT(u, af); J.Add(u); } g.sel = new System.Collections.Generic.List<int> { J[0].id }; g.V.dist = 34; g.GoTo(af.x, af.z); yield return Run(.6f); yield return Shot("jets_park"); var tg = S.blds.First(b => b.pl == 1 && b.k == "ihq"); S.P[0].seen.AsSpan().Fill(1); S.Attack(0, J.Take(3).Select(u => u.id).ToArray(), tg.id); yield return Run(7); yield return Shot("jets_taxi"); int w8 = 0; while (w8++ < 3000 && !J.Any(u => u.gp == 3)) S.Step(); yield return Run(.2f); yield return Shot("jets_land"); var ra = S.AddU("radar", 0, af.x, af.z + 12); g.sel = new System.Collections.Generic.List<int> { ra.id }; g.V.dist = 22; g.GoTo(af.x, af.z + 12); yield return Run(.4f); yield return Shot("radar"); g.sel.Clear(); } } Reveal(); var ds = g.S.blds.Where(b => b.k == "derrick").Take(2).ToList(); ds[0].pl = 0; if (ds.Count > 1) ds[1].pl = 1; var hs = g.S.blds.First(b => b.d.ports); g.V.dist = 26; g.GoTo(ds[0].x, ds[0].z); yield return Run(.9f); yield return Shot("flag_up"); yield return Run(2); yield return Shot("flag_on"); if (ds.Count > 1) { g.GoTo(ds[1].x, ds[1].z); yield return Run(2.5f); yield return Shot("flag_foe"); }
             }
+            if (sc == "eyes") yield return Eyes();
             if (sc == "show") { yield return Parade(); yield return Crowd(); yield return Burnt(); yield return Blasts(); yield return Extras(); yield return Signals(); }
             if (sc == "all" || sc == "new")
             {
@@ -209,6 +210,24 @@ namespace Scorched
             Hud.Off = false;
         }
         /// <summary>Close pictures of how everything moves: soldiers, wheels and tracks, barrels, the fallen, smoke and building sites.</summary>
+        /// <summary>Ten pictures that show the graphics: every kind of land, close and far, day and night, fire and smoke. X="-only 0,3" for some.</summary>
+        IEnumerator Eyes()
+        {
+            string only = Arg("-only", ""); bool Do(int n) => only == "" || only.Split(',').Contains(n.ToString()); Hud.Off = true;
+            void Base(string map, int a, int b, int sky = 0) { Set(map, Enumerable.Range(0, MapDef.Of(map).Players).Select(i => (i == 0 ? 9 : 2, i == 0 ? a : (b + i - 1) % 7, i % 2)).ToArray()); g.set.sky = sky; g.StartBattle(5); g.ai.Clear(); Reveal(); g.set.sky = 0; }
+            Ent Put(string k, int pl, float x, float z, float h) { var u = g.S.AddU(k, pl, x, z); u.h = u.th = h; u.px = x; u.pz = z; if (u.d.hover) u.y = u.d.alt; u.emp = 1e9f; u.mhp = u.hp = 1e5f; return u; }
+            void Town(float x, float z) { var S = g.S; S.AddB("ifactory", 0, x - 9, z - 1, true); S.AddB("ipower", 0, x + 9, z - 2, true); S.AddB("ibarracks", 0, x + 9, z + 6, true); S.AddB("iflak", 0, x + 1, z - 9, true); Put("goliath", 0, x + 1, z + 9, 2.3f); Put("apc", 0, x - 4, z + 9, 2.1f); for (int i = 0; i < 5; i++) Put("conscript", 0, x + 5 + i % 3 * 1.1f, z + 11 + i / 3 * 1.2f, 2.2f); }
+            void Row(float x, float z) { Put("goliath", 0, x - 4, z, 2.2f); Put("mauler", 0, x + 1.5f, z + .5f, 2.5f); Put("flaktrack", 0, x + 6.5f, z, 2.0f); for (int i = 0; i < 4; i++) Put(i == 2 ? "irocket" : i == 3 ? "sniper" : "conscript", 0, x - 3 + i * 1.5f, z + 4.6f, 2.2f); }
+            if (Do(0)) { Base("basin", 4, 3); var P = g.S.P[0]; Town(P.sx, P.sz); yield return Run(.6f); g.V.dist = 40; g.GoTo(P.sx, P.sz + 2); yield return Shot("eye_0base", 2); }
+            if (Do(1)) { Base("basin", 4, 3); Row(80, 92); yield return Run(.5f); g.V.dist = 19; g.GoTo(81, 91); yield return Shot("eye_1tanks", 2); }
+            if (Do(2)) { Base("basin", 0, 2); Row(74, 96); for (int i = 0; i < 4; i++) Put("mauler", 1, 74 + i * 6, 80, 0); yield return Run(.5f); g.V.Boom(80, 80, 1.9f); g.V.Boom(70, 84, 1.2f); g.V.Boom(92, 82, 2.6f); g.V.dist = 38; g.GoTo(81, 86); yield return Run(.30f); yield return Shot("eye_2blast_a"); yield return Run(.45f); yield return Shot("eye_2blast_b"); yield return Run(.9f); yield return Shot("eye_2blast_c"); }
+            if (Do(3)) { Base("river", 2, 1); var P = g.S.P[0]; Town(P.sx, P.sz); yield return Run(.6f); g.V.dist = 44; g.GoTo(P.sx, P.sz + 2); yield return Shot("eye_3green", 2); }
+            if (Do(4)) { Base("ice6", 2, 1); var P = g.S.P[0]; Town(P.sx, P.sz); yield return Run(.6f); g.V.dist = 40; g.GoTo(P.sx, P.sz + 2); yield return Shot("eye_4snow", 2); }
+            if (Do(5)) { Base("basin", 6, 3, 1); var P = g.S.P[0]; Town(P.sx, P.sz); yield return Run(.6f); g.V.Boom(P.sx - 3, P.sz - 9, 1.6f); g.V.dist = 40; g.GoTo(P.sx, P.sz + 1); yield return Run(.35f); yield return Shot("eye_5night", 2); }
+            if (Do(6)) { Base("basin", 4, 3); g.V.dist = 78; g.GoTo(84, 92); Row(84, 92); yield return Run(.5f); yield return Shot("eye_6far", 2); }
+            if (Do(7)) { Base("isle2", 1, 0); var P = g.S.P[0]; yield return Run(.5f); g.V.dist = 60; g.GoTo(P.sx - 16, P.sz + 14); yield return Shot("eye_7sea", 2); }
+            Hud.Off = false;
+        }
         IEnumerator Moves()
         {
             string only = Arg("-only", ""); bool Do(string n) => only == "" || only.Split(',').Contains(n);

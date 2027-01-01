@@ -81,6 +81,7 @@ Shader "Scorched/Model"
                 float st = pal.a; float3 B = _Pal[(int)(nt - .5) * 3 + 1].rgb; bool man = _Sk > .5 && _Sk < 1.5; float fs = man ? 6.5 : ty == 5 ? 2.6 : 1; if (man) st = max(st, 1); float2 u = (L.xz * .21 + L.y * float2(.13, .17)) * fs; if (st > 1.5 && st < 2.5) u = floor(u * 34) / 34; if (st > 2.5) u = u * float2(1.9, .5) + L.y * .1;
                 float a = tex2Dlod(_Nz, float4(u, 0, 0)).r, b = tex2Dlod(_Nz, float4(u * 1.3 + .37, 0, 0)).g; float k = st > 1.5 && st < 2.5 ? .004 : .012; float m = st > .5 ? 1 : .25; c = lerp(c, B, smoothstep(.53 - k, .53 + k, a) * m); c = lerp(c, B * .55, smoothstep(.565 - k, .565 + k, b) * m); c = lerp(c, pal.rgb * 1.2 + .015, smoothstep(.40 + k, .40 - k, a) * m * .6);
             }
+            if (ty == 5 && _Sk > .5 && _Sk < 1.5) { float2 u = (L.xy * 1.7 + L.z * float2(1.1, .6)); float a = tex2Dlod(_Nz, float4(u, 0, 0)).r, b = tex2Dlod(_Nz, float4(u * 1.27 + .31, 0, 0)).g; c = lerp(c, c * float3(.50, .46, .36), smoothstep(.525, .55, a) * .85); c = lerp(c, c * float3(1.45, 1.35, 1.15), smoothstep(.45, .425, b) * .7); c *= float3(.92, .88, .80); } // printed cloth
             if (nt > .5) { float gy = dot(c, float3(.3, .59, .11)); c = lerp(gy, c, part == 3 ? .80 : .86); if (part == 3) { float chip = smoothstep(.55, .63, q.r * .6 + q.b * .4 + edge * .10); c = lerp(c * (.55 + .45 * q2.b + .12 * q.g), _Pal[(int)(nt - .5) * 3 + 1].rgb * .8, chip * .8); } }
             float3 tn = 0; float3 onn = on;
             if (rock)
