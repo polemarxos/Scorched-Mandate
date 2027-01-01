@@ -117,7 +117,7 @@ namespace Scorched
         struct D { public float x, z, s, a, l, t, r, asp, lit, y; public int k; public Color c; } readonly List<D> dl = new List<D>(), once = new List<D>(); const int DQ = 9000; Vector3[] dv = new Vector3[DQ * 4]; Color[] dc = new Color[DQ * 4]; Vector3[] du = new Vector3[DQ * 4]; int[] di;
         public void Mark(float x, float z, float s, int k, Color c, float a, float l, float r = -99, float asp = 1) { if (dl.Count > 1300) { int i = dl.FindIndex(d => d.k == 1); dl.RemoveAt(i < 0 ? 0 : i); } dl.Add(new D { x = x, z = z, s = s, k = k, c = c, a = a, l = l, r = r < -90 ? Rnd(0, 6.28f) : r, asp = asp }); }
         /// <summary>A ring for this frame only.</summary>
-        public void Ring(float x, float z, float s, Color c, float a = 1, float y = 0) => once.Add(new D { x = x, z = z, s = s, k = 3, c = c, a = a, asp = 1, lit = 1, y = y });
+        public void Ring(float x, float z, float s, Color c, float a = 1, float y = 0) { if (!Film) once.Add(new D { x = x, z = z, s = s, k = 3, c = c, a = a, asp = 1, lit = 1, y = y }); }
         void StepMarks(float dt)
         {
             if (di == null) { di = new int[DQ * 6]; for (int i = 0; i < DQ; i++) { di[i * 6] = i * 4; di[i * 6 + 1] = i * 4 + 1; di[i * 6 + 2] = i * 4 + 2; di[i * 6 + 3] = i * 4; di[i * 6 + 4] = i * 4 + 2; di[i * 6 + 5] = i * 4 + 3; } }
