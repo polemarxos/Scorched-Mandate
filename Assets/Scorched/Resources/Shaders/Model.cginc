@@ -113,7 +113,7 @@ void surf(Input i, inout SurfaceOutputStandard o)
     // surface normal: bent in the space of the model, then into the frame that the light uses
     float3 wn = rock ? normalize(wn0 + tn * .9) : leaf ? wn0 : normalize(wn0 + UnityObjectToWorldDir(tn + float3(0, 1e-6, 0)) * length(tn) * .75 * (1 - sn));
     o.Normal = normalize(float3(dot(wn, wT), dot(wn, wB), dot(wn, wN)));
-    o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao;
+    o.Albedo = c; o.Smoothness = 1 - clamp(rough + burn * .4, .06, 1); o.Metallic = metal * (1 - burn); o.Occlusion = ao = lerp(ao, max(ao, .62), _Fill);
     // the side away from the sun, which the turned or low camera looks at, gets light from sky and ground
     o.Emission += c * ao * _Fill * lerp(.16, .05, _Night) * (1.15 - .35 * wn0.y) * float3(.95, 1, 1.1) * (1 - burn * .6);
     #ifdef VEIL
