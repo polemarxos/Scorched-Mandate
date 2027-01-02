@@ -40,7 +40,7 @@ namespace Scorched
                 var a = raw.Split('#')[0].Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries); if (a.Length == 0) continue;
                 switch (a[0])
                 {
-                    case "map": { Set(a[1], a.Skip(3).Where(q => q != "ai").Select((q, i) => (i == 0 && !a.Contains("ai") ? 9 : 2, int.Parse(q.Split(':')[0]), int.Parse(q.Split(':')[1]))).ToArray()); ais = a.Contains("ai"); g.set.sky = int.Parse(a[2]); g.StartBattle(5); g.set.sky = 0; if (!ais) g.ai.Clear(); S = g.S; Eyes0(); g.sel.Clear(); Hud.Off = true; View.Film = true; foreach (var p in S.P) Debug.Log($"[Film] player {p.nat.id} at {p.sx:0} {p.sz:0}"); } break;
+                    case "map": { Set(a[1], a.Skip(3).Where(q => q != "ai").Select((q, i) => (i == 0 && !a.Contains("ai") ? 9 : 2, int.Parse(q.Split(':')[0]), int.Parse(q.Split(':')[1]))).ToArray()); for (int i = 0; i < 16; i++) { g.slots[i].spot = i; g.slots[i].color = -1; } ais = a.Contains("ai"); g.set.sky = int.Parse(a[2]); g.StartBattle(5); g.set.sky = 0; if (!ais) g.ai.Clear(); S = g.S; Eyes0(); g.sel.Clear(); Hud.Off = true; View.Film = true; foreach (var p in S.P) Debug.Log($"[Film] player {p.nat.id} at {p.sx:0} {p.sz:0}"); } break;
                     case "neutral": foreach (var b in S.blds.Where(b => b.d.neutral).ToList()) if (a.Length < 4 || (b.x - F(a[1])) * (b.x - F(a[1])) + (b.z - F(a[2])) * (b.z - F(a[2])) < F(a[3]) * F(a[3])) S.Kill(b, null, true); S.ev.Clear(); break;
                     case "props": S.props.RemoveAll(p => (p.x - F(a[1])) * (p.x - F(a[1])) + (p.z - F(a[2])) * (p.z - F(a[2])) < F(a[3]) * F(a[3])); break;
                     case "u": case "row":
