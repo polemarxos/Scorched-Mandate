@@ -46,7 +46,7 @@ namespace Scorched
                     case "u": case "row":
                         {   // u NAME KIND PLAYER X Z ANGLE [LIFE]    row NAME KIND PLAYER X Z ANGLE COUNT DX DZ [LIFE]
                             int n = a[0] == "row" ? int.Parse(a[7]) : 1; float hp = a[0] == "row" ? a.Length > 10 ? F(a[10]) : 1 : a.Length > 7 ? F(a[7]) : 1;
-                            for (int i = 0; i < n; i++) { var u = S.AddU(a[2], int.Parse(a[3]), F(a[4]) + (n > 1 ? F(a[8]) * i : 0), F(a[5]) + (n > 1 ? F(a[9]) * i : 0)); u.h = u.th = F(a[6]) * Mathf.Deg2Rad; u.px = u.x; u.pz = u.z; if (u.d.hover) u.y = u.d.alt; u.mhp *= hp; u.hp = u.mhp; name[a[0] == "row" ? a[1] + i : a[1]] = u; }
+                            for (int i = 0; i < n; i++) { var u = S.AddU(a[2], int.Parse(a[3]), F(a[4]) + (n > 1 ? F(a[8]) * i : 0), F(a[5]) + (n > 1 ? F(a[9]) * i : 0)); u.h = F(a[6]) * Mathf.Deg2Rad; /* th counts from the front of the vehicle: 0 is straight ahead */ u.px = u.x; u.pz = u.z; if (u.d.hover) u.y = u.d.alt; u.mhp *= hp; u.hp = u.mhp; name[a[0] == "row" ? a[1] + i : a[1]] = u; }
                         }
                         break;
                     case "b":
