@@ -1,0 +1,14 @@
+map cross 0 1:0 2:1 0:2 6:3
+b fac ifactory 0 42 158 .1
+b pw ipower 0 44 171
+u d1 dozer 0 48.5 163 230
+u d2 dozer 0 35 161 160
+u t1 goliath 0 38 177 120
+u t2 goliath 0 32 180 120
+u tr itruck 0 54 168 270
+at 0 move tr 38 167
+grow fac .25 .9
+pre .5
+film 3.6
+cam 0 35 168.5 35 -26 -14
+cam 3.6 34.5 169 29 -10 -14

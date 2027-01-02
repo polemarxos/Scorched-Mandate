@@ -1,0 +1,75 @@
+map ring 0 4:0 1:1 3:2 0:3 5:4 2:5 6:6
+neutral 128 128 40
+props 128 128 30
+u grs goliath 0 131.8 154.7 188 4
+u gr0 goliath 0 126.8 148.4 188 2.5
+u gr1 mauler 0 134.8 147.7 188 2.5
+u gr2 hornet 0 139.4 151.6 188 2.5
+u gri0 conscript 0 127.3 144.8 188 2
+u gri1 conscript 0 129.3 144.5 188 2
+u gri2 conscript 0 131.3 144.2 188 2
+u gri3 irocket 0 133.3 143.9 188 2
+u cns colossus 1 151.2 141.7 239 4
+u cn0 goliath 1 143.2 141.6 239 2.5
+u cn1 stormrack 1 147.7 135.0 239 2.5
+u cn2 goliath 1 153.6 133.8 239 2.5
+u cni0 conscript 1 140.7 139.0 239 2
+u cni1 conscript 1 141.7 137.3 239 2
+u cni2 conscript 1 142.7 135.5 239 2
+u cni3 irocket 1 143.7 133.8 239 2
+u trs hive 2 153.2 118.4 291 4
+u tr0 goliath 2 148.1 124.6 291 2.5
+u tr1 mauler 2 145.7 117.0 291 2.5
+u tr2 guntruck 2 148.5 111.6 291 2.5
+u tri0 conscript 2 144.5 124.9 291 2
+u tri1 conscript 2 143.8 123.1 291 2
+u tri2 conscript 2 143.1 121.2 291 2
+u tri3 irocket 2 142.4 119.3 291 2
+u uss valkyrie 3 136.2 102.3 342 4
+u us0 goliath 3 137.9 110.2 342 2.5
+u us1 mauler 3 130.4 107.3 342 2.5
+u us2 hornet 3 128.0 101.8 342 2.5
+u usi0 conscript 3 135.9 113.2 342 2
+u usi1 conscript 3 134.0 112.6 342 2
+u usi2 conscript 3 132.1 112.0 342 2
+u usi3 irocket 3 130.2 111.4 342 2
+u irs longbow 4 113.0 105.5 394 4
+u ir0 mauler 4 120.2 109.1 394 2.5
+u ir1 rockettruck 4 113.3 113.2 394 2.5
+u ir2 guntruck 4 107.5 111.6 394 2.5
+u iri0 conscript 4 121.3 112.6 394 2
+u iri1 conscript 4 119.7 113.7 394 2
+u iri2 conscript 4 118.0 114.8 394 2
+u iri3 irocket 4 116.3 115.9 394 2
+u rus leviathan 5 101.1 125.7 445 4
+u ru0 behemoth 5 108.4 122.3 445 2.5
+u ru1 mauler 5 107.2 130.2 445 2.5
+u ru2 hornet 5 102.4 133.9 445 2.5
+u rui0 conscript 5 111.8 123.6 445 2
+u rui1 conscript 5 111.6 125.6 445 2
+u rui2 conscript 5 111.5 127.6 445 2
+u rui3 irocket 5 111.3 129.6 445 2
+u ils goliath 6 109.4 147.6 497 4
+u il0 rampart 6 111.3 139.8 497 2.5
+u il1 goliath 6 116.8 145.6 497 2.5
+u il2 mauler 6 116.6 151.7 497 2.5
+u ili0 conscript 6 114.5 137.9 497 2
+u ili1 conscript 6 115.9 139.3 497 2
+u ili2 conscript 6 117.4 140.7 497 2
+u ili3 irocket 6 118.8 142.0 497 2
+at -2.50 attack gr* us*
+at -2.20 attack cn* ir*
+at -1.90 attack tr* ru*
+at -1.60 attack us* il*
+at -1.30 attack ir* gr*
+at -1.00 attack ru* cn*
+at -0.70 attack il* tr*
+b silo isilo 5 150 60
+b p ipower 5 160 66
+b p2 ipower 5 140 52
+b p3 ipower 5 160 52
+at -7.4 super 5 silo 128 128
+pre 8
+film 4.3
+cam 0 128 124 92 -20 -16
+cam 4.3 128 119 104 -8 -18

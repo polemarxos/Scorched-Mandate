@@ -1,0 +1,27 @@
+map cross 0 0:0 1:1 2:2 6:3
+u a0 goliath 0 77 150 90 8
+u a1 goliath 0 74 156 90 8
+u a2 mauler 0 70 146 90 8
+u a3 mauler 0 68 151 90 8
+u v valkyrie 0 80 145 90 8
+row i conscript 0 79 152.5 90 4 .5 1.5 5
+u b0 goliath 1 97 148 270 .55
+u b1 mauler 1 99 154 270 .8
+u b2 goliath 1 102 143 270 1.2
+u b3 mauler 1 103 151 270 1.5
+u b4 apc 1 96 158 270 .9
+row j conscript 1 94 146 270 5 .5 1.5 1.5
+at -.4 attack a0 b0
+at -.2 attack b3 a0
+at .1 attack b1 a1
+at .2 attack v b2
+at .5 attack a1 b1
+at .6 attack i* j*
+at 1 attack j* a*
+at 1.1 attack a2 b2
+at 1.5 attack b2 a2
+at 1.7 attack a3 b0
+pre .8
+film 4.2
+cam 0 82.5 150 22 -64 -12
+cam 4.2 86 149.5 25 -44 -13

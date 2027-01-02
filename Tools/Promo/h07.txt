@@ -1,0 +1,19 @@
+map cross 0 2:0 3:1 0:2 6:3
+u l leviathan 0 78 151 75 8
+u a0 behemoth 0 74 143 80 8
+u a1 mauler 0 73 158 80 8
+row i conscript 0 82 156 80 4 1 1.5 5
+u b0 goliath 1 98 146 260 .5
+u b1 goliath 1 100 153 260 .6
+u b2 mauler 1 97 159 260 .6
+at -.8 attack l b0
+at -.5 attack a0 b1
+at 0 attack a1 b2
+at .2 attack i* b2
+at .6 attack b* l
+at .9 boom 98 146 1.5
+at 1.9 boom 100 153 1.7
+pre 1
+film 3.8
+cam 0 82 151 23 -46 -12
+cam 3.8 85 151 22 -24 -12
