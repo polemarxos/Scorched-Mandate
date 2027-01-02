@@ -5,17 +5,17 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter
 V,L=sys.argv[1],sys.argv[2]; el=L=='el'; W,H=(1920,1080) if V=='h' else (1080,1920); SR=48000
 A='/home/claude/scorched-mandate/Assets/Scorched/Resources/Audio/'; FT='/home/claude/scorched-mandate/Assets/Scorched/Resources/Fonts/'; S='/home/claude/film/src/'
 # shot, from, length
-CUT={'h':[('s01',.3,4.6),('s02',.1,3.5),('s03',1.0,2.5),('s04',.2,3.9),('s05',.3,4.3),('s06',0.2,2.7),('s07',0,3.5),('s08',.1,3.4),('s09',.2,5.3),('s10',0,3.5),('s11',.15,5.9)],
-     'v':[('v01',.2,2.3),('v04',.1,2.5),('v05',.2,2.9),('v06',.2,2.2),('v07',.1,2.5),('v08',.2,2.4),('v09',.1,3.1),('v10',0,2.9),('v11',.15,4.0)]}[V]
+CUT={'h':[('s01',.3,3.6),('h02',.1,3.2),('h03',.1,3.6),('h05',.2,3.8),('h06',.1,3.1),('h07',.1,3.4),('h08',.2,3.5),('h09',.1,5.8),('s10',0,3.5),('h11',.1,5.9)],
+     'v':[('v01',.2,2.1),('k02',.1,2.2),('k03',.1,2.5),('k05',.2,2.7),('k06',.1,2.4),('k07',.1,2.6),('k08',.1,2.7),('k09',.1,4.0),('v10',0,2.9),('k11',.1,4.1)]}[V]
+NAT={'01':'gr','02':'cn','03':'tr','05':'us','06':'ir','07':'ru','08':'il'}
 END=4.6 if V=='h' else 3.6
 t=0; at={}
 for n,a,l in CUT: at[n[1:]]=(t,a,l); t+=l
 body=t; total=body+END; drop=at['05'][0]
 T=lambda e,g:e if el else g
 # ---------------- words on the picture: (from, to, text, size)
-cap=[(at['01'][0]+.9,at['01'][0]+at['01'][2]-.15,T('Επτά χώρες. Μία εντολή.','Seven countries. One mandate.')),
-     (at['04'][0]+.3,at['04'][0]+at['04'][2]-.1,T('Χτίσε τον στρατό σου','Build your army')),
-     (at['06'][0]+.2,at['06'][0]+at['06'][2]-.1,T('Μόνος ή online με φίλους','Alone or online with friends')),
+cap=[(at[k][0]+(.5 if k=='01' else .12),at[k][0]+at[k][2]-.05,n) for k,n in NAT.items()]
+cap+=[(at['09'][0]+.3,at['09'][0]+at['09'][2]-.1,T('Όλοι εναντίον όλων','Everyone against everyone')),
      (at['10'][0]+.45,at['10'][0]+at['10'][2]-.05,T('Ο εχθρός εκτόξευσε υπερόπλο','The enemy has launched a superweapon'))]
 F=lambda f,s:ImageFont.truetype(FT+f+'.ttf',s)
 def words(path,text,red=False):
@@ -27,13 +27,20 @@ def words(path,text,red=False):
         x=110 if V=='h' else (W-d.textlength(q,font=f))/2
         ImageDraw.Draw(sh).text((x,y+3),q,font=f,fill=(0,0,0,255)); d.text((x,y),q,font=f,fill=(255,138,114,255) if red else (255,240,214,255)); y+=lh
     b=sh.filter(ImageFilter.GaussianBlur(16)); b2=sh.filter(ImageFilter.GaussianBlur(4)); o=Image.alpha_composite(Image.alpha_composite(Image.alpha_composite(b,b),b2),im); o.save(path)
-for i,c in enumerate(cap): words(f'/tmp/cap_{V}{L}{i}.png',c[2],i==3)
+def nation(path,n):
+    im=Image.new('RGBA',(W,H)); f=F('Head',104 if V=='h' else 112); name=dict(gr='GREECE',cn='CHINA',tr='TURKEY',us='USA',ir='IRAN',ru='RUSSIA',il='ISRAEL')[n]; fl=Image.open(FT+'../Flags/'+n+'.png').convert('RGB'); fh=92 if V=='h' else 104; fl=fl.resize((int(fh*1.5),fh),Image.LANCZOS)
+    d=ImageDraw.Draw(im); tw=d.textlength(name,font=f); w=fl.width+32+tw; x=int(110 if V=='h' else (W-w)/2); y=H-230 if V=='h' else int(H*.72)
+    sh=Image.new('RGBA',(W,H)); q=ImageDraw.Draw(sh); q.rectangle((x,y,x+fl.width,y+fh),fill=(0,0,0,255)); q.text((x+fl.width+32,y+fh/2),name,font=f,fill=(0,0,0,255),anchor='lm')
+    b=sh.filter(ImageFilter.GaussianBlur(18)); b2=sh.filter(ImageFilter.GaussianBlur(4)); im.paste(fl,(x,y)); d.text((x+fl.width+32,y+fh/2),name,font=f,fill=(255,240,214,255),anchor='lm'); Image.alpha_composite(Image.alpha_composite(Image.alpha_composite(b,b),b2),im).save(path)
+for i,c in enumerate(cap):
+    if c[2] in NAT.values(): nation(f'/tmp/cap_{V}{L}{i}.png',c[2])
+    else: words(f'/tmp/cap_{V}{L}{i}.png',c[2],i==len(cap)-1)
 def card(path):
     im=Image.new('RGBA',(W,H)); d=ImageDraw.Draw(im); ic=Image.open('/home/claude/site/icons/scorched-mandate.png').convert('RGBA'); s=300 if V=='h' else 360; ic=ic.resize((s,s),Image.LANCZOS)
     cy=H*(.17 if V=='h' else .24); im.alpha_composite(ic,((W-s)//2,int(cy))); y=cy+s+(34 if V=='h' else 50)
     def line(t,f,c,gap):
         nonlocal y; d.text(((W-d.textlength(t,font=f))/2,y),t,font=f,fill=c); y+=f.size*1.12+gap
-    line('Scorched Mandate',F('Head',170 if V=='h' else 138),(255,240,214,255),14 if V=='h' else 26); line(T('Δωρεάν για Windows','Free for Windows'),F('Bold',62),(255,210,122,255),10 if V=='h' else 20); line('polemarxos.github.io',F('Text',52),(241,232,214,255),0)
+    line('Scorched Mandate',F('Head',170 if V=='h' else 138),(255,240,214,255),14 if V=='h' else 26); line(T('Επτά χώρες. Μόνος ή online με φίλους.','Seven countries. Alone or online with friends.'),F('Bold',50 if V=='h' else 44),(241,232,214,255),10 if V=='h' else 20); line(T('Δωρεάν για Windows','Free for Windows'),F('Bold',62),(255,210,122,255),10 if V=='h' else 20); line('polemarxos.github.io',F('Text',52),(241,232,214,255),0)
     m=T('Μουσική','Music')+': "Rynos Theme", Kevin MacLeod (incompetech.com), CC BY 4.0'; f=F('Text',26); d.text(((W-d.textlength(m,font=f))/2,H-64 if V=='h' else H*.80),m,font=f,fill=(183,169,142,255)); im.save(path)
 card(f'/tmp/card_{V}{L}.png')
 # ---------------- sound
@@ -52,7 +59,7 @@ def put(b,x,t,v=1,pan=0):
 Gap=dict(mg=.05,mg2=.045,flak=.05,shell=.06,rocket=.07,boom=.05,hit=.05,big=.2,laser=.08,zap=.1)
 missing=set()
 for k,(t0,a,l) in at.items():
-    n=V+k if V=='v' else 's'+k; last={}; loops=[]
+    n=[c[0] for c in CUT if c[0][1:]==k][0]; last={}; loops=[]
     for q in open(S+n+'.sound.txt'):
         p=q.split(); ft=float(p[0])
         if p[1]=='=': loops.append((ft,[float(x) for x in p[2:]])); continue
@@ -69,18 +76,15 @@ for k,(t0,a,l) in at.items():
         c=load(A+nm+'.ogg'); m=int(l*SR); x=np.tile(c,(m//len(c)+1,1))[:m]; env=np.interp(np.arange(m)/SR+a,[x0[0] for x0 in loops],w); ed=int(.12*SR); env[:ed]*=np.linspace(0,1,ed); env[-ed:]*=np.linspace(1,0,ed); put(fx,x*env[:,None],t0,.9)
 wind=load(A+'w_desert.ogg'); wind=np.tile(wind,(N//len(wind)+1,1))[:N]; ew=np.interp(np.arange(N)/SR,[0,1,drop-.5,drop+.5,body,total],[0,.55,.5,.15,.15,0]); fx+=wind*ew[:,None]
 nukeT=at['11'][0]
-for q in open(S+(V if V=='v' else 's')+'11.sound.txt'):
+for q in open(S+CUT[-1][0]+'.sound.txt'):
     p=q.split()
     if p[1]=='nuke': nukeT=at['11'][0]+float(p[0])-at['11'][1]
 m=load(A+'music_war_3.ogg'); s0=int((120.0-drop)*SR); mm=m[s0:s0+N]; mm=np.pad(mm,((0,N-len(mm)),(0,0)))
 cutT=at['10'][0]; em=np.interp(np.arange(N)/SR,[0,1.2,drop-.05,drop,cutT-.02,cutT+.5,nukeT,total],[0,1.5,1.7,1,1,.16,0,0]); mus+=mm*em[:,None]
 en=m[int(160.0*SR):int(160.0*SR)+N]; hit=m[int(120.0*SR):int((120+END+1)*SR)].copy(); fo=int(2.4*SR); e=int((END+.1)*SR); hit=hit[:e]; hit[-fo:]*=np.linspace(1,0,fo)[:,None]; put(mus,hit,body+.05,.95)
 def say(f,t,v=1): put(vo,load(A+f+'.ogg'),t,v)
-say(f'a_{L}_start',at['01'][0]+1.0); say(f'a_{L}_launchE',at['10'][0]+.35)
-if V=='h': say('v_gr_o2',at['04'][0]+.5,.75); say(f'a_{L}_attack',drop-1.95)
-else: say('v_gr_o2',at['04'][0]+.3,.75)
-if V=='h': say(f'a_{L}_super',at['08'][0]+.15)
-say('v_gr_a2',drop+(2.2 if V=='h' else 1.4),.6)
+say(f'a_{L}_start',at['01'][0]+.5); say(f'a_{L}_launchE',at['10'][0]+.35)
+for k,n,c,d,v in [('02','cn','o2',.5,.65),('03','tr','o2',.5,.7),('05','us','a1',.5,.7),('06','ir','a1',.4,.7),('07','ru','a2',.4,.7),('08','il','a1',.4,.7)]: say(f'v_{n}_{c}',at[k][0]+d,v)
 # the voice lowers the rest
 p=np.abs(vo).max(1); k=int(.15*SR); cs=np.cumsum(np.pad(p,(k,k))); sm=(cs[2*k:]-cs[:-2*k])/(2*k); duck=1-.5*np.clip(sm[:N]/.04,0,1)
 g=lambda x:np.sqrt((x**2).mean())+1e-9
